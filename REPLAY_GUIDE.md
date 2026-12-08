@@ -4,11 +4,13 @@
 **Scope:** the 20 strict Grade A cases in `prep/phase5/grade_a_expansion2.*` — 10 Aider, 10 OpenCode. Each case has a recorded pre-fix tree, a fix branch, a regression test, and an expected base-FAIL / fix-PASS result.
 **Outcome being reproduced:** for every case, the upstream regression test fails on the recorded pre-fix tree and passes on the fix branch, with no model call and no network access during a test run.
 
-Two earlier strict-A cases (`AIDER-513`, `OPENCODE-54577`) are replayed by the Phase 2 and Phase 4 artifacts, not by this guide; pointers are in §7.
+Two earlier strict-A cases (`AIDER-513`, `OPENCODE-54577`) are replayed by the Phase 2 and Phase 4 artifacts, not by this guide; pointers are in §8.
 
 ---
 
 ## 0. TL;DR
+
+Fast path: `.\replay.ps1` runs all 20 cases end to end (§5). The manual setup below shows what the script automates and is the reference if you want to run a case by hand.
 
 ```powershell
 # 1. Work outside the thesis repo so clones are never committed
@@ -26,7 +28,7 @@ foreach ($p in 5881,5892,5689,6048,5410,6017,5845,5085,5987) {
   git fetch origin "pull/$p/head:pr$p"
 }
 
-# OpenCode: one clone, 11 PR branches
+# OpenCode: one clone, 10 PR branches
 cd C:\replay
 git clone --filter=blob:none https://github.com/anomalyco/opencode.git opencode
 cd opencode
@@ -308,7 +310,7 @@ Use the **replay pre-fix tree** in this table. For `54150`, `62027`, and `61189`
 | `OPENCODE-61550` | `fe04656465` | `pr61551` | `packages/core/test/session-projector.test.ts`, `packages/core/test/session-runner.test.ts` | `packages/core` | 6 fail / 273 pass → 279 pass |
 | `OPENCODE-62027` | `3698a9b43f` | `pr62028` | `packages/core/test/session-projector.test.ts`, `packages/core/test/session-runner.test.ts` | `packages/core` | 5 fail / 289 pass → 294 pass |
 | `OPENCODE-62138` | `8bad789e11` | `pr62504` | `packages/core/test/plugin/goal.test.ts` | `packages/core` | 2 fail / 17 pass → 19 pass |
-| `OPENCODE-63282` | `e0bf30832b` | `pr66405` | `packages/core/test/session-projector.test.ts` | `packages/core` | 2 fail / 4 pass → 6 pass |
+| `OPENCODE-63282` | `e0bf30832b` | `pr66405` | `packages/core/test/session-projector.test.ts` (`-t revert`) | `packages/core` | 2 fail / 4 pass → 6 pass |
 | `OPENCODE-61189` | `70c69f06f9` | `pr57581` | `packages/client/test/solid-data.test.ts`, `packages/app/src/session/session-domain.test.ts`, `packages/app/src/session/timeline/controller-projection.test.ts`, `packages/tui/test/cli/tui/session-rows.test.ts` | `packages/client`, `packages/app`, `packages/tui` | client 4 fail / 32 pass; app 1 behavioural fail + load error; TUI load error → client 36, app 20, TUI 28, 0 fail |
 | `OPENCODE-37751` | `8c173a8f38` | `pr55394` | `packages/core/test/session-owned.test.ts`, `packages/core/test/session-runner.test.ts` | `packages/core` | 7 fail / 251 pass → 258 pass |
 | `OPENCODE-44357` | `8c173a8f38` | `pr55403` | `packages/client/test/solid-data.test.ts` | `packages/client` | 11 fail / 31 pass → 42 pass |
@@ -333,13 +335,95 @@ The app and TUI files import the fix's new `messagesBefore` export and therefore
 These are part of the recorded method. Apply them identically to both trees and note them in your run log.
 
 - **`OPENCODE-56667` on Windows.** `echo accepted after undo` puts each word on its own line under `cmd.exe`, so the literal substring assertion cannot pass. Change both the command and the expected substring to `accepted-after-undo` in the transplanted test file on base and on the fix branch. The product assertion at `session-revert.test.ts:119` is untouched and still separates base from fix. On a POSIX shell this adaptation is not needed.
+- **`OPENCODE-63282`.** The recorded replay ran the projector file with `bun test test/session-projector.test.ts -t revert` (six tests: two new failures plus four pre-existing revert tests). Running the whole file also works and shows the same two failures on base, but the counts are larger. `replay.ps1` applies the `-t revert` filter to match the table.
 - **`OPENCODE-39736`.** Use the core fix PR #62727, not the client-side PR #65831. The client test failed on base only because `data.session.undo` did not exist, which proves API absence rather than the reported boundary failure. The four core failures with `Session.MessageNotFoundError` are the behavioural evidence.
 - **`OPENCODE-54150`.** The fixed TUI run prints `Refusing to release: lock is compromised (metadata missing)` during teardown. All four assertions pass; this is a teardown warning, not a failure.
 - **`OPENCODE-62027`, `OPENCODE-61189`, `OPENCODE-54150`.** Use the fix parent from the table, not the PR-creation base recorded in the JSON `fix_parent` field. The PR branches were rebased onto a newer `dev`; the fix parent is the correct pre-fix tree.
 
+## 5. Running all 20 with `replay.ps1`
+
+`replay.ps1` at the repo root automates everything in §3 and §4: clone, venv, PR refs, per-era installs, transplant, base run, fix run, logs, and report. Use it to reproduce the set; the manual steps above remain the reference for what each stage does.
+
+### 5.1 Requirements
+
+- Windows PowerShell 5.1 or PowerShell 7+ (one OpenCode adaptation is Windows-specific; see §5.6).
+- Git on `PATH`.
+- Python 3.10–3.14 (3.12/3.13 recommended; see §3.2).
+- Bun 1.4.5 or newer for OpenCode.
+- About 5 GB free (Aider venv plus OpenCode `node_modules` across eras).
+- Network for the clones, PR fetches, `pip`, and `bun install`. The tests themselves are offline.
+
+### 5.2 Commands
+
+```powershell
+cd "C:\Users\<you>\Desktop\thesis work\agent-harness-contracts"
+
+.\replay.ps1 -Plan                  # print the case/era plan, do nothing else
+.\replay.ps1                        # all 20 cases into C:\replay
+.\replay.ps1 -Harness Aider         # the 10 Aider cases
+.\replay.ps1 -Harness OpenCode      # the 10 OpenCode cases
+.\replay.ps1 -Case OPENCODE-63282   # one case; -CaseId is the parameter, -Case its alias
+.\replay.ps1 -Case AIDER-882,AIDER-5874
+.\replay.ps1 -Root D:\replay        # different work directory
+```
+
+| Parameter | Meaning |
+|---|---|
+| `-Root` | Work directory (default `C:\replay`). Clones, venv, logs, and reports live here; keep it outside the repo. |
+| `-Harness` | `All` (default), `Aider`, or `OpenCode`. |
+| `-Case` / `-CaseId` | One or more case ids. Unknown ids fail fast. |
+| `-Plan` | Resolve and print the plan (case, base tree, fix ref, test files, install era), then exit. |
+| `-Reinstall` | Force the Aider editable install and the OpenCode installs even if they look present. |
+| `-SkipFetch` | Do not fetch PR refs; use the refs already in the clones. |
+| `-SkipInstall` | Do not run `bun install`; assume the current `node_modules` fits the case. |
+
+### 5.3 What a run does
+
+1. Clones `Aider-AI/aider` and/or `anomalyco/opencode` into `-Root` if absent.
+2. Aider: creates or reuses `.venv`, writes the Python 3.14 tree-sitter stub, installs editable **at `5dc9490bb3`** (never at whatever commit the clone happens to be on; `AIDER-882`'s base has no `pyproject.toml`), and fetches the nine PR heads.
+3. OpenCode: checks Bun ≥ 1.4.5, fetches the ten PR heads, and installs once per dependency era (§4.2). The script sets `HUSKY=0` so Bun's `prepare` script does not fail copying Husky's shell script on Windows. If `bun install` fails on the photon patch, the script removes the patch entry, installs, and resets the tree.
+4. Per case: resolve and `git reset --hard` the recorded pre-fix tree, remove a transplanted file that does not exist there, transplant the fix branch's test file, run it (expect FAIL), reset to the fix commit, run the same command again (expect PASS).
+5. `OPENCODE-63282` runs with `-t revert`, matching the recorded six-test run (2 fail / 4 pass → 6 pass).
+6. Writes per-case logs and a report; exits non-zero unless every selected case is `REPRODUCED`.
+
+The clones are scratch checkouts. The script resets them hard and expects no local work in them.
+
+### 5.4 Outputs
+
+| Path | Content |
+|---|---|
+| `replay-results.md` / `.json` | Full run: one row per case with base/fix SHAs and exit codes. |
+| `replay-results-<scope>.md` | Filtered run: `replay-results-aider.md`, `replay-results-opencode.md`, `replay-results-opencode-63282.md`, `replay-results-cases-2.md`. |
+| `logs/<CASE>.base.txt` / `logs/<CASE>.fix.txt` | Full test output, the tree SHA, and the command used. |
+| `logs/install-<tree>.txt` | `bun install` output per era. |
+
+A report row looks like:
+
+```text
+| AIDER-5874 | Aider | 5dc9490bb35f | 02b8799e9797 | 1 | 0 | REPRODUCED | base exit 1, fix exit 0 |
+```
+
+### 5.5 Verdicts
+
+| Verdict | Meaning | Action |
+|---|---|---|
+| `REPRODUCED` | Base failed, fix passed, and for Aider the expected base error marker was present. | None; this is strict-A evidence. |
+| `DIRECTION-ONLY` | Base failed and fix passed, but the expected Aider error marker was absent. | Inspect the base log; the failure may be environmental. |
+| `FAIL` | Base passed, the fix failed, or an OpenCode package did not split base/fix as expected. | Inspect the per-case logs. |
+| `SETUP-ERROR` | Missing module/package, collection error, or no tests ran. | Install at that tree (drop `-SkipInstall`) or fix the environment. |
+| `ERROR` | Clone, fetch, install, or git operation failed. | Read the message; see §7. |
+
+The invariant is the named failing test and the FAIL→PASS direction, not the exact counts (§6). The script records the SHAs it actually tested, so a moved PR head is visible in the report.
+
+### 5.6 Validation
+
+The script was run end-to-end on 2026-12-08 on Windows 11 with Git 2.33, Python 3.14.10, and Bun 1.4.5: **20 / 20 `REPRODUCED`** (10 Aider, 10 OpenCode), with the recorded base/fix SHAs. Every OpenCode count matched the tables in §4.5.
+
+The manual commands in §3 and §4 produce the same results and remain the way to inspect a single step.
+
 ---
 
-## 5. Verifying a replay
+## 6. Verifying a replay
 
 A run counts only if all of these are true:
 
@@ -371,13 +455,14 @@ PR heads move. `git fetch origin pull/<n>/head:pr<n>` resolves the current head;
 
 ---
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `RangeError: Out of memory` loading `psychoscript` | Bun 1.3.14 | `bun upgrade` to 1.4.5 |
 | `bun install` fails applying `patches/@silvia-odwyer%2Fphoton-node@0.3.4.patch` | old lockfile under Bun 1.4.5 | run `remove_patch.py`, install, then restore the tree (§4.2) |
-| `Cannot find module '@opencode-ai/...'` during a test | wrong dependency era | `bun install` at that case's pre-fix tree |
+| `bun install` fails in Husky's `prepare` script (`copyfile ... .husky/_/h`) | Bun 1.4.5 does not unpack Husky's shell script on Windows | `$env:HUSKY='0'` before installing (the script sets it) |
+| `Cannot find module '@opencode-ai/...'` during a test | wrong dependency era | `bun install` at that case's pre-fix tree (or re-run without `-SkipInstall`) |
 | `ModuleNotFoundError: tree_sitter_languages` on Python 3.14 | no wheel for 3.14 | set the stub on `PYTHONPATH` (§3.2) or use Python 3.12/3.13 |
 | Unicode path assertion fails with `caf\303\251.py` on fix tree too | Git `core.quotePath` differs | check out the recorded tree; the test expects NUL-delimited output after the fix |
 | `echo` assertion fails on fix tree | Windows splits words | apply the `56667` token change on both trees |
@@ -388,7 +473,7 @@ Long paths, antivirus, and Windows file locks can slow `bun install`; retry once
 
 ---
 
-## 7. Related strict-A cases
+## 8. Related strict-A cases
 
 The BILF matrix counts **22 strict-A Aider/OpenCode cases**. The 20 in this guide plus:
 
@@ -404,7 +489,7 @@ Do not count them as Grade A or mix them into this replay set.
 
 ---
 
-## 8. Machine-readable index
+## 9. Machine-readable index
 
 For scripting or cross-checking, each case in `prep/phase5/grade_a_expansion2.json` carries:
 
