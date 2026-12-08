@@ -1,0 +1,8 @@
+﻿gh : gh: Not Found (HTTP 404)
+At line:1 char:274
++ ... ssue.json"; gh api repos/QwenLM/qwen-code/pulls/13730 --jq '{number,t ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (gh: Not Found (HTTP 404):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/pulls/pulls#get-a-pull-request","status":"404"}

@@ -1,0 +1,122 @@
+{
+  "repo:anomalyco/opencode undo in:title": {
+    "total_count": 199,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode redo in:title": {
+    "total_count": 45,
+    "returned": 45
+  },
+  "repo:anomalyco/opencode revert in:title": {
+    "total_count": 283,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode restore in:title": {
+    "total_count": 561,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode rollback in:title": {
+    "total_count": 17,
+    "returned": 17
+  },
+  "repo:anomalyco/opencode checkpoint in:title": {
+    "total_count": 27,
+    "returned": 27
+  },
+  "repo:anomalyco/opencode snapshot in:title": {
+    "total_count": 346,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode compaction in:title": {
+    "total_count": 811,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode compact in:title": {
+    "total_count": 1022,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode transcript in:title": {
+    "total_count": 176,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode import in:title": {
+    "total_count": 303,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode export in:title": {
+    "total_count": 390,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"session\" in:title": {
+    "total_count": 6234,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode resume in:title": {
+    "total_count": 244,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode crash in:title": {
+    "total_count": 913,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode interrupt in:title": {
+    "total_count": 333,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"lost\" in:title": {
+    "total_count": 125,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"data loss\" in:title": {
+    "total_count": 30,
+    "returned": 30
+  },
+  "repo:anomalyco/opencode discard in:title": {
+    "total_count": 62,
+    "returned": 62
+  },
+  "repo:anomalyco/opencode stale in:title": {
+    "total_count": 408,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode subagent in:title": {
+    "total_count": 1196,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode fork in:title": {
+    "total_count": 232,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"message\" in:title": {
+    "total_count": 2132,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"history\" in:title": {
+    "total_count": 476,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"snapshot\" in:title": {
+    "total_count": 346,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"git\" in:title": {
+    "total_count": 743,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"worktree\" in:title": {
+    "total_count": 464,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"symlink\" in:title": {
+    "total_count": 112,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"queue\" in:title": {
+    "total_count": 275,
+    "returned": 100
+  },
+  "repo:anomalyco/opencode \"attach\" in:title": {
+    "total_count": 265,
+    "returned": 100
+  }
+}

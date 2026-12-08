@@ -1,0 +1,62 @@
+{
+  "scenario": "staged",
+  "F1_restore_target": {
+    "head": "0fdbc028c3daf7b6ed11e1dc8df4e3411d972ea0",
+    "restore_base": "HEAD~1",
+    "parent": "70385c76ca13dfadd4bb1155dd0f3c3d354186f5",
+    "target_paths": [
+      "test_file.txt"
+    ],
+    "source": "git rev-parse + git diff --name-only HEAD~1 HEAD"
+  },
+  "F2_operation_modification_record": {
+    "commit_message": "aider: second commit",
+    "is_aider_commit": true,
+    "session_last_aider_commit_hash_simulated": "0fdbc02",
+    "head_matches_session": true,
+    "planned_path_set": [
+      "test_file.txt"
+    ],
+    "source": "commit metadata + harness session field"
+  },
+  "F3_current_file_version": {
+    "other_file.txt": {
+      "exists": true,
+      "worktree_sha256": "47f9cdfb1001a80a4e6ca888961319967a319219ce86ae607fb087f58fa5143b",
+      "index_blob": "6279968e02c9ec9c899e513658d4976d49c24315",
+      "head_blob": "8b6d43996f99146d3f7a45e51c5d6af1f2974bb0",
+      "parent_blob": "8b6d43996f99146d3f7a45e51c5d6af1f2974bb0",
+      "in_undo_delta": false,
+      "dirty": true,
+      "staged": true,
+      "untracked": false
+    },
+    "test_file.txt": {
+      "exists": true,
+      "worktree_sha256": "0c53a0a7185bfeea22b387128a366163f8c124f0f5a7c74a08edea29834c8dfc",
+      "index_blob": "586efd018a68aa53651dc7a2cd8282fa314a2b75",
+      "head_blob": "586efd018a68aa53651dc7a2cd8282fa314a2b75",
+      "parent_blob": "df25f98ee3401eff3ca4a43dd04dabb99141d687",
+      "in_undo_delta": true,
+      "dirty": false,
+      "staged": false,
+      "untracked": false
+    }
+  },
+  "F4_user_subsequent_modifications": {
+    "status_porcelain": [
+      "M  other_file.txt"
+    ],
+    "dirty_paths": [
+      "other_file.txt"
+    ],
+    "staged_paths": [
+      "other_file.txt"
+    ],
+    "untracked_paths": [],
+    "outside_undo_delta": [
+      "other_file.txt"
+    ],
+    "source": "git status --porcelain (index vs worktree vs HEAD)"
+  }
+}

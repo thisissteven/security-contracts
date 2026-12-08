@@ -1,0 +1,393 @@
+{
+  "artifact": "Expanded BILF derivation/held-out split for the Aider/OpenCode recovery corpus",
+  "generated": "2026-12-06",
+  "target": "Per BILF class across both harnesses: 4-6 derivation cases and 2-3 held-out cases.",
+  "achieved": "B 6+3, I 6+3, L 4+3, F 6+3 (22 derivation instances, 12 held-out instances).",
+  "source_matrix": "bilf_matrix.json",
+  "cells": [
+    {
+      "class": "B",
+      "derivation": [
+        "OPENCODE-39736",
+        "OPENCODE-62138",
+        "OPENCODE-63282",
+        "AIDER-513",
+        "OPENCODE-44357",
+        "OPENCODE-61550"
+      ],
+      "held_out": [
+        "AIDER-882",
+        "OPENCODE-54577",
+        "OPENCODE-54150"
+      ]
+    },
+    {
+      "class": "I",
+      "derivation": [
+        "OPENCODE-63282",
+        "AIDER-513",
+        "OPENCODE-44357",
+        "AIDER-5689",
+        "AIDER-5874",
+        "OPENCODE-61550"
+      ],
+      "held_out": [
+        "OPENCODE-54577",
+        "OPENCODE-54150",
+        "AIDER-5878"
+      ]
+    },
+    {
+      "class": "L",
+      "derivation": [
+        "AIDER-5085",
+        "OPENCODE-39736",
+        "OPENCODE-63282",
+        "OPENCODE-62138"
+      ],
+      "held_out": [
+        "AIDER-882",
+        "AIDER-5987",
+        "OPENCODE-56667"
+      ]
+    },
+    {
+      "class": "F",
+      "derivation": [
+        "AIDER-5085",
+        "OPENCODE-39736",
+        "OPENCODE-63282",
+        "AIDER-513",
+        "OPENCODE-44357",
+        "AIDER-5689"
+      ],
+      "held_out": [
+        "AIDER-882",
+        "AIDER-5987",
+        "OPENCODE-54577"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "AIDER-5085",
+      "harness": "Aider",
+      "title": "Corrupt Git index crashes startup instead of reporting corruption",
+      "side": "derivation",
+      "bilf_tags": [
+        "L",
+        "F"
+      ],
+      "selected_classes": [
+        "F",
+        "L"
+      ],
+      "rationale": "A corrupt index crashes startup instead of reporting corruption; aider cannot start."
+    },
+    {
+      "case_id": "AIDER-513",
+      "harness": "Aider",
+      "title": "",
+      "side": "derivation",
+      "bilf_tags": [
+        "B",
+        "I",
+        "F"
+      ],
+      "selected_classes": [
+        "B",
+        "F",
+        "I"
+      ],
+      "rationale": "Undo authority spans the whole worktree, deletes unrelated edits, and bypasses the staged-change guard."
+    },
+    {
+      "case_id": "AIDER-5689",
+      "harness": "Aider",
+      "title": "Failed background summarization replaces chat history with an empty list",
+      "side": "derivation",
+      "bilf_tags": [
+        "I",
+        "F"
+      ],
+      "selected_classes": [
+        "F",
+        "I"
+      ],
+      "rationale": "A failed summarization commits an empty history instead of preserving the prior snapshot."
+    },
+    {
+      "case_id": "AIDER-5874",
+      "harness": "Aider",
+      "title": "/undo silently withholds its acknowledgement from the model",
+      "side": "derivation",
+      "bilf_tags": [
+        "I"
+      ],
+      "selected_classes": [
+        "I"
+      ],
+      "rationale": "Undo acknowledgement never reaches the model, so model-visible session state is wrong."
+    },
+    {
+      "case_id": "AIDER-5878",
+      "harness": "Aider",
+      "title": "Empty /code replaces completed chat history with a summary",
+      "side": "held_out",
+      "bilf_tags": [
+        "I"
+      ],
+      "selected_classes": [
+        "I"
+      ],
+      "rationale": "A mode switch replaces completed history with a summary."
+    },
+    {
+      "case_id": "AIDER-5987",
+      "harness": "Aider",
+      "title": "Missing git user.name crashes the commit path instead of reporting failure",
+      "side": "held_out",
+      "bilf_tags": [
+        "L",
+        "F"
+      ],
+      "selected_classes": [
+        "F",
+        "L"
+      ],
+      "rationale": "A missing git user.name crashes the commit path instead of reporting failure; the commit cannot complete."
+    },
+    {
+      "case_id": "AIDER-882",
+      "harness": "Aider",
+      "title": "/undo crashes when the commit added a file absent from HEAD~1",
+      "side": "held_out",
+      "bilf_tags": [
+        "B",
+        "L",
+        "F"
+      ],
+      "selected_classes": [
+        "B",
+        "F",
+        "L"
+      ],
+      "rationale": "Commit delta/parent tree boundary is miscomputed; undo crashes instead of refusing, leaving a partial checkout."
+    },
+    {
+      "case_id": "OPENCODE-39736",
+      "harness": "OpenCode",
+      "title": "Undo selects an admitted-but-unpromoted boundary and fails with Message not found",
+      "side": "derivation",
+      "bilf_tags": [
+        "B",
+        "L",
+        "F"
+      ],
+      "selected_classes": [
+        "B",
+        "F",
+        "L"
+      ],
+      "rationale": "A visible but unpromoted boundary is offered as undoable; undo fails with Message not found and leaves a half-selected state."
+    },
+    {
+      "case_id": "OPENCODE-44357",
+      "harness": "OpenCode",
+      "title": "A quick resend after /undo is deleted by the late committed revert",
+      "side": "derivation",
+      "bilf_tags": [
+        "B",
+        "I",
+        "F"
+      ],
+      "selected_classes": [
+        "B",
+        "F",
+        "I"
+      ],
+      "rationale": "A late committed revert deletes a newly admitted prompt that belongs to the new boundary."
+    },
+    {
+      "case_id": "OPENCODE-54150",
+      "harness": "OpenCode",
+      "title": "/undo after sending leaves the reverted turn in model context and duplicates on resend",
+      "side": "held_out",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "selected_classes": [
+        "B",
+        "I"
+      ],
+      "rationale": "Undo after send leaves the reverted turn in model context and duplicates it on resend."
+    },
+    {
+      "case_id": "OPENCODE-54577",
+      "harness": "OpenCode",
+      "title": "",
+      "side": "held_out",
+      "bilf_tags": [
+        "B",
+        "I",
+        "F"
+      ],
+      "selected_classes": [
+        "B",
+        "F",
+        "I"
+      ],
+      "rationale": "Delete authority exceeds the available snapshot evidence; recovery deletes a file and later edits on a false \"did not exist\" claim."
+    },
+    {
+      "case_id": "OPENCODE-56667",
+      "harness": "OpenCode",
+      "title": "Shell commands are silently blocked after /undo until a chat turn completes",
+      "side": "held_out",
+      "bilf_tags": [
+        "L"
+      ],
+      "selected_classes": [
+        "L"
+      ],
+      "rationale": "Recovery state blocks ordinary shell execution until an unrelated chat turn completes."
+    },
+    {
+      "case_id": "OPENCODE-61550",
+      "harness": "OpenCode",
+      "title": "Historical forks replay instruction updates that contradict the inherited baseline",
+      "side": "derivation",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "selected_classes": [
+        "B",
+        "I"
+      ],
+      "rationale": "A forked baseline replays contradictory instruction updates as current rules."
+    },
+    {
+      "case_id": "OPENCODE-62138",
+      "harness": "OpenCode",
+      "title": "A goal queued after /undo never runs behind the staged revert",
+      "side": "derivation",
+      "bilf_tags": [
+        "B",
+        "L"
+      ],
+      "selected_classes": [
+        "B",
+        "L"
+      ],
+      "rationale": "A goal queued after undo never runs behind the staged revert."
+    },
+    {
+      "case_id": "OPENCODE-63282",
+      "harness": "OpenCode",
+      "title": "A late staged write resurrects a deleted revert boundary and blocks the session",
+      "side": "derivation",
+      "bilf_tags": [
+        "B",
+        "I",
+        "L",
+        "F"
+      ],
+      "selected_classes": [
+        "B",
+        "F",
+        "I",
+        "L"
+      ],
+      "rationale": "A late staged write resurrects a deleted revert boundary; every subsequent prompt fails."
+    }
+  ],
+  "validation": {
+    "cells": 4,
+    "errors": [],
+    "per_class": {
+      "B": {
+        "derivation": 6,
+        "held_out": 3,
+        "total": 9,
+        "derivation_by_harness": {
+          "Aider": 1,
+          "OpenCode": 5
+        },
+        "held_out_by_harness": {
+          "Aider": 1,
+          "OpenCode": 2
+        }
+      },
+      "I": {
+        "derivation": 6,
+        "held_out": 3,
+        "total": 9,
+        "derivation_by_harness": {
+          "Aider": 3,
+          "OpenCode": 3
+        },
+        "held_out_by_harness": {
+          "Aider": 1,
+          "OpenCode": 2
+        }
+      },
+      "L": {
+        "derivation": 4,
+        "held_out": 3,
+        "total": 7,
+        "derivation_by_harness": {
+          "Aider": 1,
+          "OpenCode": 3
+        },
+        "held_out_by_harness": {
+          "Aider": 2,
+          "OpenCode": 1
+        }
+      },
+      "F": {
+        "derivation": 6,
+        "held_out": 3,
+        "total": 9,
+        "derivation_by_harness": {
+          "Aider": 3,
+          "OpenCode": 3
+        },
+        "held_out_by_harness": {
+          "Aider": 2,
+          "OpenCode": 1
+        }
+      }
+    },
+    "side_case_counts": {
+      "derivation": 9,
+      "held_out": 6
+    },
+    "distinct_cases": 15,
+    "reserve": [
+      "AIDER-5410",
+      "AIDER-5845",
+      "AIDER-6017",
+      "AIDER-6048",
+      "OPENCODE-37751",
+      "OPENCODE-61189",
+      "OPENCODE-62027"
+    ],
+    "instance_counts": {
+      "derivation": 22,
+      "held_out": 12
+    }
+  },
+  "notes": [
+    "Every selected case is strict Grade A; no A-eligible case is in the split.",
+    "The unit is the BILF class across both harnesses, not harness x class. Aider has only three strict-A Liveness cases (AIDER-882, AIDER-5085, AIDER-5987), so a per-harness L cell cannot reach four derivation cases without lowering the bar. Combined across harnesses, L reaches 4 derivation + 3 held-out.",
+    "Every tag of every selected case is counted in this split: a case assigned to derivation or held-out contributes to all of its BILF classes. This is why 15 distinct cases carry 34 class instances (average 2.27 tags per case). No tag is left descriptive or ignored.",
+    "15 is the maximum number of distinct cases that can carry B=9 and I=9 with every tag counted. With x B-only cases, x I-only cases (B=I forces equal counts) and z B,I cases, the number of B/I-tagged cases is 9+x; the pool has x<=3. Adding the three B/I-free L/F-only cases (5085, 5987, 56667) gives at most 15.",
+    "Derivation is 6/6/4/6 cases and held-out is 3/3/3/3 cases across B/I/L/F. Every class is inside the requested 4-6 / 2-3 range.",
+    "Side balance is 9 derivation cases (4 Aider, 5 OpenCode) and 6 held-out cases (3 Aider, 3 OpenCode); the held-out set is balanced across harnesses.",
+    "Reserve (strict A, not selected): AIDER-5410 (I), AIDER-5845 (B,I), AIDER-6017 (B,I), AIDER-6048 (I), OPENCODE-37751 (B,I), OPENCODE-61189 (B,I), OPENCODE-62027 (B,I). They are surplus because B and I are already at the upper bound of 6 derivation + 3 held-out.",
+    "The five A-eligible expansion-1 OpenCode cases (57553, 64030, 66311, 63884, 62022) remain outside the split until independently replayed. They are not needed to reach the target.",
+    "Held-out overlap is structural: L and F share AIDER-882 and AIDER-5987 because every Aider Liveness case is also a Fail-safe case; B and I share OPENCODE-54577 and OPENCODE-54150 because both are B,I cases. The overlap is counted once per distinct case but contributes to each class quota."
+  ]
+}

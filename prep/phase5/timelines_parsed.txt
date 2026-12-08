@@ -1,0 +1,147 @@
+
+== aaif-goose/goose#10764
+ cross-referenced: https://github.com/aaif-goose/goose/issues/10763 [closed] ACP: /clear and /compact don't reach the agent — context is only cleared goose-side, and the token counter lie merged=None
+ mentioned None
+ cross-referenced: https://github.com/aaif-goose/goose/pull/10379 [closed] fix(acp): resume provider-native sessions merged=2026-08-10T10:16:05Z
+ cross-referenced: https://github.com/aaif-goose/goose/issues/11095 [closed] ACP reconnect storm: every reconnect re-initializes all streamable-HTTP extensions of every resumed session (4 merged=None
+ cross-referenced: https://github.com/aaif-goose/goose/pull/11204 [closed] fix(acp): bound the handoff memo so long sessions stay resumable merged=2026-08-19T16:50:49Z
+ cross-referenced: https://github.com/aaif-goose/goose/issues/11348 [closed] Desktop: large sessions load beginning-to-end and stay expensive after open merged=None
+ cross-referenced: https://github.com/aaif-goose/goose/pull/11349 [closed] fix(desktop): open large sessions at the latest messages merged=None
+ closed by None 2026-08-19T16:50:51Z
+
+== aaif-goose/goose#13817
+ cross-referenced: https://github.com/aaif-goose/goose/pull/13818 [open] fix(session): restore visibility when truncate removes a compaction summary merged=None
+
+== openai/codex#32851
+
+== openai/codex#51749
+ cross-referenced: https://github.com/inanna-malick/codex/pull/7 [open] Rollback chooses the wrong equal-valued occurrence merged=None
+
+== openai/codex#51748
+ cross-referenced: https://github.com/inanna-malick/codex/pull/6 [open] Rollback with no visible user clears preserved review history merged=None
+
+== google-gemini/gemini-cli#29072
+ cross-referenced: https://github.com/google-gemini/gemini-cli/pull/29527 [closed] fix(core): ensure request contents do not end with a model turn merged=None
+ closed by None 2026-11-10T01:36:14Z
+
+== google-gemini/gemini-cli#30016
+ cross-referenced: https://github.com/google-gemini/gemini-cli/pull/30017 [closed] fix(core): keep committed turns when cancelling a tool-result continuation merged=None
+ cross-referenced: https://github.com/google-gemini/gemini-cli/pull/29799 [closed] fix(cli): preserve quota-interrupted sessions and stop on Escape merged=None
+
+== google-gemini/gemini-cli#30495
+ cross-referenced: https://github.com/google-gemini/gemini-cli/pull/30496 [open] fix(cli): preserve history and stop replay when checkpoint restore fails merged=None
+
+== anomalyco/opencode#57553
+ cross-referenced: https://github.com/anomalyco/opencode/pull/57555 [closed] fix(core): preserve undo on conflicting compaction merged=None
+ cross-referenced: https://github.com/anomalyco/opencode/issues/59473 [closed] Manual compact broken after network interrupt: context loss, undo needed to recover merged=None
+ cross-referenced: https://github.com/anomalyco/opencode/issues/62022 [open] session: importing an exported session drops its staged undo merged=None
+ cross-referenced: https://github.com/anomalyco/opencode/pull/62023 [open] fix(core): preserve staged undo when importing sessions merged=None
+ cross-referenced: https://github.com/anomalyco/opencode/pull/62504 [closed] fix(core): commit a staged revert before a goal command queues work merged=None
+
+== anomalyco/opencode#64030
+ cross-referenced: https://github.com/anomalyco/opencode/pull/64359 [open] fix(core): revert background subagent file changes merged=None
+ cross-referenced: https://github.com/anomalyco/opencode/issues/64758 [closed] snapshot: git init inside an open session is not detected, /undo cannot restore files until the location resta merged=None
+ cross-referenced: https://github.com/anomalyco/opencode/issues/65752 [open] /undo Issue with directories and git-free projects merged=None
+ cross-referenced: https://github.com/anomalyco/opencode/pull/66198 [open] fix(core): restore files from the reverted assistant message merged=None
+
+== anomalyco/opencode#66311
+ cross-referenced: https://github.com/anomalyco/opencode/pull/66312 [open] fix(core): keep CRLF bytes when restoring snapshots under core.autocrlf merged=None
+
+== anomalyco/opencode#62022
+ cross-referenced: https://github.com/anomalyco/opencode/pull/62023 [open] fix(core): preserve staged undo when importing sessions merged=None
+
+== QwenLM/qwen-code#8885
+ cross-referenced: https://github.com/QwenLM/qwen-code/issues/12842 [closed] Deferred review findings from PR #8838: fix(cli): persist scheduled cron prompts merged=None
+
+== QwenLM/qwen-code#15386
+ committed 95888f8b91 fix(cli): align OpenTUI cancellation and retry with Ink
+ committed 6a1ff9fb91 fix(cli): discard abandoned OpenTUI tool attempts
+ committed 0273e8f3cd Merge main into OpenTUI interaction lifecycle batch
+ committed 9ba4f32bb6 Merge remote-tracking branch 'origin/main' into feat/opentui-owned-interactions
+ committed 3d37a3ae1e feat(cli): preserve OpenTUI session replay and rewind
+ committed c3b4a17c22 fix(cli): preserve checkpoint restore ownership and cold continuation
+ committed 9670eb848b test(cli): cover committed conversation rewind across renderers
+ committed 50b66105f3 test(cli): retain parent session rewind coverage
+ cross-referenced: https://github.com/QwenLM/qwen-code/pull/15389 [closed] feat(cli): capture and restore complete OpenTUI checkpoints merged=2026-10-25T03:20:08Z
+ cross-referenced: https://github.com/QwenLM/qwen-code/pull/15396 [closed] fix(cli): preserve OpenTUI clipboard source across draft recovery merged=2026-10-25T05:51:23Z
+ cross-referenced: https://github.com/QwenLM/qwen-code/issues/8662 [open] Migrate TUI rendering layer from ink to OpenTUI (tracking) merged=None
+ cross-referenced: https://github.com/QwenLM/qwen-code/pull/15387 [closed] fix(cli): run OpenTUI on private Bun 1.4.4 merged=2026-10-25T03:50:17Z
+ cross-referenced: https://github.com/QwenLM/qwen-code/pull/15283 [closed] fix(cli): align OpenTUI cancellation and retry with Ink merged=2026-10-24T15:46:46Z
+ committed 83213983b7 fix(cli): preserve logical restore identity across authorized edits
+ committed da8d8d6117 test(cli): assert saved restore call identity in permanent acceptance
+ committed 4f006cc966 fix(cli): retain source identities when syncing session replay
+ committed 16b774fddf test(cli): align native tool result provenance assertion
+ committed 06d49357f8 fix(cli): preserve rewind identities after checkpoint restore
+ committed 4f42aeb5bc chore(cli): sync replay provenance assertion
+ committed 78e5d2fd6a fix(cli): integrate merged replay delivery into checkpoint restore
+ mentioned None
+ mentioned None
+ closed by None 2026-10-25T00:50:53Z
+ cross-referenced: https://github.com/QwenLM/qwen-code/pull/13599 [closed] feat(core): shrink tool results to the headroom left before auto-compaction merged=2026-10-27T14:08:55Z
+ cross-referenced: https://github.com/QwenLM/qwen-code/issues/15491 [closed] Main CI failed: E2E Tests — interactive/tui-checkpoint-restore.test.ts > H11a real model edit creates, hot-res merged=None
+ cross-referenced: https://github.com/QwenLM/qwen-code/pull/15422 [closed] feat: add persistent session Workflow mode (DW-04A) merged=2026-10-27T17:09:38Z
+
+== RooCodeInc/Roo-Code#11340
+ cross-referenced: https://github.com/RooCodeInc/Roo-Code/pull/11341 [closed] fix(checkpoints): detect nested repos via .git/HEAD and .git pointer files merged=None
+ mentioned None
+ cross-referenced: https://github.com/RooCodeInc/Roo-Code/pull/11344 [open] fix: checkpoint nested-repo detection handles .git files and avoids symlink follow merged=None
+ mentioned None
+ mentioned None
+ mentioned None
+ cross-referenced: https://github.com/RooCodeInc/Roo-Code/pull/11360 [closed] fix(checkpoints): allow checkpoints in workspaces with nested git repositories merged=None
+ cross-referenced: https://github.com/Zoo-Code-Org/Zoo-Code/issues/1068 [open] [BUG] Checkpoint restore button not visible in projects with existing git repository as a submodule merged=None
+
+== Kilo-Org/kilocode#15355
+ cross-referenced: https://github.com/Kilo-Org/kilocode/issues/15165 [closed] Context compaction looping merged=None
+ cross-referenced: https://github.com/Kilo-Org/kilocode/issues/15357 [open] kilo session delete cascades to child sessions, silently deleting subagent runs (undocumented) merged=None
+ cross-referenced: https://github.com/Kilo-Org/kilocode/pull/15388 [open] fix(cli): validate the whole file before kilo import writes anything merged=None
+ cross-referenced: https://github.com/Kilo-Org/kilocode/pull/15490 [open] fix(cli): make `kilo import` atomic so a malformed document leaves no partial session merged=None
+
+== Kilo-Org/kilocode#14331
+ cross-referenced: https://github.com/Kilo-Org/kilocode/pull/14332 [open] fix(id): keep ids monotonic when the system clock steps backwards merged=None
+
+== charmbracelet/crush#2682
+ mentioned None
+ cross-referenced: https://github.com/charmbracelet/crush/pull/2690 [closed] fix(db): prevent SQLITE_NOTADB corruption under concurrent sub-agents merged=2026-05-04T14:22:10Z
+ cross-referenced: https://github.com/charmbracelet/crush/pull/2691 [closed] fix(db): cap SQLite pool to one writer to prevent NOTADB corruption merged=None
+ cross-referenced: https://github.com/Chemsorly/coding-agent-automation/issues/10 [closed] [AGT-01] Crush as Alternative Agent Provider merged=None
+ closed by None 2026-05-04T14:22:11Z
+
+== orion-agents/orion-code#182
+ cross-referenced: https://github.com/orion-agents/orion-code/pull/205 [closed] release: prepare Orion Code v0.1.8 merged=2026-08-15T02:32:55Z
+ closed by None 2026-08-15T02:33:01Z
+
+== orion-agents/orion-code#276
+ cross-referenced: https://github.com/orion-agents/orion-code/pull/278 [closed] fix: v0.3.26 — structured diff integrity and Session lifecycle (#274-#277) merged=2026-10-17T03:03:15Z
+ closed by None 2026-10-17T03:03:17Z
+
+== orion-agents/orion-code#282
+ cross-referenced: https://github.com/orion-agents/orion-code/pull/327 [closed] fix: v0.3.67 — three confirmed bugs (Git viewer, history search, LSP hover) merged=2026-11-22T12:48:26Z
+ cross-referenced: https://github.com/orion-agents/orion-code/pull/330 [closed] feat!: prepare v0.4.0 CLI/TUI release merged=2026-11-30T06:40:06Z
+ closed by None 2026-11-30T06:40:11Z
+
+== orion-agents/orion-code#338
+ cross-referenced: https://github.com/orion-agents/orion-code/pull/340 [closed] fix: recover interrupted long sessions merged=2026-12-01T05:38:08Z
+ closed by None 2026-12-01T05:34:23Z
+ cross-referenced: https://github.com/orion-agents/orion-code/issues/342 [closed] [Feature] Implement Codex-style transparent background auto-compaction merged=None
+
+== zed-industries/zed#5369
+ cross-referenced: https://github.com/zed-industries/zed/issues/461 [closed] Undoing a rename that caused a file name to change doesn't revert the file name merged=None
+ cross-referenced: https://github.com/zed-industries/zed/issues/2004 [closed] Quality week candidates merged=None
+ mentioned None
+ mentioned None
+ mentioned None
+ cross-referenced: https://github.com/zed-industries/zed/pull/63416 [closed] fs: Stop FakeFs deleting files it should leave alone merged=2026-08-29T22:21:40Z
+ cross-referenced: https://github.com/zed-industries/zed/pull/63481 [closed] project: Fix deleting directories in workspace edits merged=None
+ cross-referenced: https://github.com/zed-industries/zed/pull/63483 [closed] editor: Warn when undo leaves a file renamed merged=None
+ mentioned None
+ mentioned None
+ cross-referenced: https://github.com/zed-industries/zed/issues/63925 [closed] rename then undo doesn't seem to work merged=None
+ mentioned None
+
+== zed-industries/zed#38130
+ cross-referenced: https://github.com/zed-industries/zed/issues/5393 [open] Top-Ranking Issues (All Time) 📊 merged=None
+ cross-referenced: https://github.com/zed-industries/zed/issues/6952 [open] Top-Ranking Issues (last 7 days) 📊 merged=None
+ mentioned None
+ closed by None 2026-07-31T03:04:29Z
+ mentioned None

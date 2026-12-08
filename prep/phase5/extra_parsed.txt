@@ -1,0 +1,80 @@
+
+== opencode#64359
+ title: fix(core): revert background subagent file changes
+ state: open merged: None
+ body: ### Issue for this PR |  | Closes #63884 |  | ### Type of change |  | - [x] Bug fix |  | ### What does this PR do? |  | Reverting a parent prompt now includes file snapshots from its background subagent calls, including nested children. Each path uses the earliest included snapshot, so later parent edits do not hide the child's original state. |  | Subagent metadata records the child prompt ID to bound continued sessions without undoing earlier work. Existing calls fall back to their dispatch time. Child snapshots are restricted to the parent's Location. |  | ### How did you verify your code works? |  | - Added six real Git/SQLite regression scenarios covering background edits, clear, transcript-only revert, parent/child ordering, continued and nested children, earlier delegated work, and another project. | - Against the original revert implementation: five regressions fail; the existing rename case and project-isolation control pass. | - Related Core tests: 163 passed, 1 skipped across 10 files. | - Root `bun run check`: passed, including all 35 type-check tasks. | - Core `bun run typecheck:tsc`: passed. | - Prettier and `git diff --check`: passed. |  | ### Checklist |  | - [x] I have tested my changes locally | - [x] I have not in
+
+== crush#2690/files
+ file: internal/db/connect.go status: modified add: 7 del: 0
+ file: internal/db/connect_modernc.go status: modified add: 3 del: 0
+ file: internal/db/connect_ncruces.go status: modified add: 5 del: 1
+
+== crush#3461
+ title: SQLite locking protocol (15) error when data directory is on NFS
+ state: open merged: None
+ body: ### Description |  | ## Describe the bug |  | Crush fails during startup when its SQLite data directory is located on an NFS-mounted filesystem: |  | ``` |   ERROR |  |   Failed to connect to database: locking protocol (15). | ``` |  | SQLite error 15 is  SQLITE_PROTOCOL . The failure appears to result from SQLite locking/WAL behavior on NFS. |  | This is common on compute clusters where  $HOME  and project directories are NFS-mounted. Crush defaults to storing project state in  .crush , so the database is placed on NFS unless  options.data_directory  is explicitly changed. |  | ## Environment |  | • Crush: v0.87.0<br>• OS: Ubuntu 24.04.3 LTS<br>• Kernel: Linux 6.8.0-63-generic x86_64<br>• Filesystem for  $HOME  and project directory: NFS<br>• Single Crush process |  | ## To reproduce |  | 1. Use a home or project directory mounted over NFS. | 2. Leave  options.data_directory  at its default, or point it to the NFS filesystem. | 3. Run  crush . | 4. Startup fails with: |  | Failed to connect to database: locking protocol (15). |  | ## Workaround |  | Moving the data directory to node-local storage resolves the error: |  | ```json |   { |     "options": { |       "data_directory": "/var/tmp/crush-$UID" |     } |   } | ``` |  | This workaround has a cluster-specif
+
+== gemini#29028/timeline
+ ERROR 403
+
+== gemini#30403
+ title: bug(core): checkpoint names are mangled when the edited file name contains .json
+ state: open merged: None
+ body: ### What happened? |  | Checkpoint names are mangled when the edited file's name contains `.json` (for example `package.json` or `tsconfig.json`). |  | In `packages/core/src/utils/checkpointUtils.ts`, `processRestorableToolCalls` and `getCheckpointInfoList` both derive the checkpoint name with `String.replace('.json', '')`. That removes the **first** `.json`, not the extension. Checkpoint file names embed the edited file's basename (`<timestamp>-<basename>-<toolName>.json`), so: |  | - written file: `2026-11-22T12-23-32_834Z-package.json-replace.json` | - name returned in `toolCallToCheckpointMap` and by `getCheckpointInfoList`: `2026-11-22T12-23-32_834Z-package-replace.json` |  | `/restore` (ACP and a2a-server) appends `.json` to the name it is given and reads that file, so restoring by the reported name fails with `File not found`. |  | ### What did you expect to happen? |  | The reported checkpoint name should be the file name minus only the trailing `.json`, so it points back at the file that was written. |  | ### Client information |  | Reproduced on current `main` with a unit-level reproduction (no live session needed): call `processRestorableToolCalls` with `args: { file_path: 'src/package.json' }` and compa
+
+== gemini#30404
+ title: fix(core): only strip the trailing .json from checkpoint names
+ state: open merged: None
+ body: ## Summary |  | Checkpoint names were mangled whenever the edited file's name contains `.json` (e.g. `package.json`), so `/restore <name>` failed with "File not found". This strips only the trailing `.json`. |  | ## Details |  | `processRestorableToolCalls` and `getCheckpointInfoList` used `String.replace('.json', '')`, which removes the first occurrence. Checkpoint names embed the edited file's basename, so `<ts>-package.json-replace.json` became `<ts>-package-replace.json`. `/restore` appends `.json` to the name it is given, so the reported name no longer pointed at the written file. Both calls now use `/\.json$/`. |  | ## Related Issues |  | Fixes #30403 |  | ## How to Validate |  | ``` | cd packages/core && npx vitest run src/utils/checkpointUtils.test.ts | ``` |  | Expected: 17 passing. The two new tests fail on `main` (mapped name and listed name lose the `.json` inside `package.json`) and pass with this change. The downstream consumers also pass: `packages/a2a-server` (`src/commands/restore.test.ts`, `src/agent/task.test.ts`) and `packages/cli` (`src/acp/commands/restore.test.ts`, `src/ui/commands/restoreCommand.test.ts`). |  | ## Pre-Merge Checklist |  | - [ ] Updated relevant documentation and README (if needed) | - [
+
+== goose#13942
+ title: CLI session resume starts an extension disabled in the current configuration
+ state: closed merged: None
+ body: **Describe the bug** |  | `goose run --resume` can start a stdio MCP extension saved in the session after the user disables that extension in `config.yaml`. The extension process starts and its tools become available to the model. A fresh CLI session honors the current setting. |  | --- |  | **To Reproduce** |  | 1. Start a CLI session with an enabled, configured stdio MCP extension and end the session. | 2. Disable that extension in `config.yaml`. | 3. Resume the same session with `goose run --resume`. The extension starts and its tools are available. |  | --- |  | **Expected behavior** |  | Goose should surface the difference between the saved session and current settings before starting the extension. The resume policy should specify whether an explicit disable takes precedence or whether the user can explicitly opt to restore the extension. |  | --- |  | **Please provide the following information** |  | - **OS & Arch:** Debian 12, x86_64 | - **Interface:** CLI | - **Version:** Reported on v1.60.2, with a source check against v1.61.1 by the reporter | - **Extensions enabled:** A configured stdio MCP server | - **Provider & Model:** Anthropic API, Claude Opus 5 |  | --- |  | **Additional context** |  | Split from #13902, originally reported b
+
+== goose#13958
+ title: fix(cli): honor disabled extensions on session resume
+ state: closed merged: 2026-12-02T12:11:58Z
+ body: Fixes #13942 |  | ## Summary |  | Resuming a CLI session could start an extension that the user had since disabled in `config.yaml`. The CLI now skips that extension before it starts and prints a warning explaining why. |  | The saved extension list is preserved, so re-enabling the extension restores it on the next resume. Extensions added only to the session still load when there’s no matching disabled entry in the current config. |  | ### Testing |  | - Tested both `goose session --resume` and `goose run --resume` on macOS with real local stdio extensions and a mock provider. In both modes, the disabled extension stayed stopped and its tools were absent from the provider request. | - Verified that the session-only extension still loaded and that the disabled extension came back after re-enabling it and resuming again. | - 30 CLI session-builder tests and the saved-selection regression passed. Rust formatting and Clippy passed.
+
+== openhands#18898
+ title: [Bug]: Reset an open conversation after an active connection edit
+ state: open merged: None
+ body: ### Operating System |  | Linux |  | ### Installation Method |  | From source (`npm run dev` / `npm run dev:minimal`) |  | ### Agent Canvas Version |  | Current main at `11eba891cb2455f87253888d9d3bf3f6b0f12bc1` |  | ### Bug Description |  | Editing the active backend host or API key increments its `connectionRevision`, but the open conversation route and its conversation query keys do not use that revision. The route can therefore keep the current conversation mounted with the old runtime URL and session API key. Its WebSocket provider can also stay connected to the old runtime. |  | This can mix data from two saved connection configurations that share one backend ID. It requires a user to edit the active backend while a conversation is open. |  | ### Steps to Reproduce |  | Run method: source checkout. I reproduced this with the React integration harness. I did not reproduce it against a live backend. |  | 1. Check out `11eba891cb2455f87253888d9d3bf3f6b0f12bc1`. | 2. Run `npm ci`. | 3. Open a conversation under a configured backend. | 4. Edit that active backend's host or API key without changing its saved backend ID. | 5. Observe the open route and the cached parent, child, and list conversation queries. |  | ### Actual Behavior |  | The
+
+== openhands#18894
+ title: fix(conversation): reset state after connection edits
+ state: open merged: None
+ body: <!-- Keep this PR as draft until it is ready for review. -->
+ | 
+ | HUMAN:
+ | 
+ | Editing the active connection closes the conversation view, unmounts its WebSocket provider, clears event state, and refreshes revision-scoped caches. The four focused suites passed, and I reviewed six killed mutations covering cache keys, the origin guard, route teardown, and event clearing.
+ | 
+ | ---
+ | 
+ | AGENT:
+ | 
+ | ## Why
+ | 
+ | Editing the active backend host or API key changes its connection revision. The open conversation route and its caches did not use that revision. They could keep the old runtime URL, session API key, and WebSocket provider active under the edited backend ID.
+ | 
+ | ## Summary
+ | 
+ | - Include the connection revision in parent, child, and list conversation query keys.
+ | - Treat an in-place connection edit as a route ownership change.
+ | - Clear the old event state and leave the open conversation route. This unmounts its main and planning WebSocket providers.
+ | - Prevent the old conversation ID from loading against the edited connection before navigation completes.
+ | 
+ | ## Issue Number
+ | 
+ | Fixes #18898
+ | 
+ | ## How to Test
+ | 
+ | The new regressions failed on current `main`. They showed stale detail data, stale chi
+
+== qwen#8838
+ title: fix(cli): persist scheduled cron prompts
+ state: closed merged: 2026-10-01T05:13:46Z
+ body: ## What this PR does |  | Automatically fired scheduled prompts are now recorded in the session transcript through the existing cron-message contract before the model turn runs. The persisted entry keeps the same model text and safe display text used by the live ACP echo, while subsequent ordinary prompts continue through the normal user-message path. |  | ## Why it's needed |  | The ACP scheduled-task path echoed the prompt only to connected clients and then invoked the model without recording the cron prompt. Assistant output was durable, so reopening a cold session could show the result without the task content that produced it. |  | ## Reviewer Test Plan |  | ### How to verify |  | Trigger an automatic non-sentinel scheduled prompt, wait for the turn to finish, and then send an ordinary follow-up in the same ACP session. Confirm that the transcript records the exact scheduled task once as a cron-sourced message, the model receives the unchanged task text, and the follow-up uses the normal user-message path without duplicating the cron entry. |  | ### Evidence (Before & After) |  | Before: a cold transcript could contain the scheduled assistant result without the scheduled task prompt. After: the task content 

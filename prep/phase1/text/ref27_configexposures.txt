@@ -1,0 +1,863 @@
+
+
+===== PAGE 1 =====
+Scanning the Harness: Configuration Exposures in AI
+Coding-Agent Supply Chains
+Benjamin Kapner1,2
+Carmel Soceanu1
+Alicia Petrunin1
+Hofni Gartner1
+1Red Hat
+2Stein Faculty of Computer and Information Science, Ben-Gurion University of the Negev
+Abstract
+AI coding agents rely on repository instructions, skills, hooks,
+tool-server declarations, and subagent definitions. These artifacts
+distribute both behavior and access to executable dependencies,
+making configuration review part of the agent software supply
+chain. We study 3,171 public GitHub repositories: 2,660 assembled
+setups and 511 skill collections. Deterministic analysis, mechani-
+cal re-derivation, model-assisted adjudication, human review, and
+platform documentation checks identify six categories of configu-
+ration exposure and conformance issues. Unpinned MCP package
+declarations occur in 9.8% of setups, broad execution grants in
+2.5%, and broad skill tool preapproval in 3.8%. Their union cov-
+ers 409 setups (15.4%); among setups with MCP configuration,
+24.5% contain an unpinned declaration. Including required-field
+and skill-format issues brings the setup rate to 17.9% and the
+collection rate to 6.8%. Holding the six categories fixed, contextual
+review changes the setup rate from 18.3% to 17.9%; rule selection
+explains most of the reduction from the broader candidate set.
+The findings identify concrete opportunities to pin dependencies,
+review execution preapproval, and check component conformance
+before distribution or use. A documented permission exception
+also exposes a shared error in the scanner and its mechanical audit,
+motivating version-specific semantic checks. The study provides
+reproducible evidence about repository declarations; agreement
+with human judgments informs label validation, while runtime
+consequences and recall remain unmeasured.
+CCS Concepts
+• Security and privacy →Software and application security;
+• Software and its engineering →Software verification and vali-
+dation.
+Keywords
+AI coding agents, agent skills, software supply chain, configuration
+analysis, empirical software engineering
+1
+Introduction
+AI coding agents increasingly obtain their behavior from artifacts
+outside the model: repository instructions, reusable skills, lifecy-
+cle hooks, commands, MCP server declarations, and subagent def-
+initions. We call this configuration layer the agent’s harness. Its
+contents determine which instructions are supplied, which exter-
+nal tools can be started, and which permissions are requested or
+preapproved. Shared conventions such as AGENTS.md make parts
+of this layer portable across clients [1].
+Harness artifacts are distributed through repositories and mar-
+ketplaces. A skill can bundle instructions and scripts; a server dec-
+laration can select an executable package; a permission entry can
+preapprove a broad class of commands. These choices make config-
+uration an actionable part of the software supply chain. Published
+studies examine vulnerability patterns in skill marketplaces and
+agent susceptibility to injected skill instructions [3–5]. We inves-
+tigate how dependency declarations, execution permissions, and
+component-format issues occur across both assembled setups and
+reusable skill collections.
+We analyze a released snapshot of 3,171 repositories with
+harness-eval. A separate implementation checks the scanner’s
+predicates at pinned repository commits; model-assisted adju-
+dication examines disagreements and contextual cases; human
+review assesses the repository-rule judgments; and documenta-
+tion review checks platform behavior. The resulting six categories
+cover three security exposures, one required agent field, and two
+skill-specification issues.
+The central result is that 409 of 2,660 setups (15.4%) contain
+an unpinned MCP package declaration or a broad execution-
+preapproval declaration. Among setups with MCP configuration,
+the unpinned-declaration rate is 24.5%. These findings locate
+decisions that maintainers can inspect before adopting or sharing
+a harness: which package version will be selected, and how much
+execution capability is preapproved. Including required-field and
+skill-format issues raises the setup rate to 17.9%. The unit of
+measurement is the repository declaration; effective permissions
+and runtime consequences depend on the client and deployment.
+Reliable measurement also requires accurate client semantics.
+During review, we found that wildcard find grants had been clas-
+sified as arbitrary execution because the utility supports -exec.
+Claude Code explicitly excludes that form from wildcard approval
+rules [23]. Correcting this shared scanner and audit error removes
+62 findings. Separately, accounting for a fixed rule set shows that
+category selection explains most of the difference between raw and
+reported repository rates. These results make the interpretation of
+a warning, as well as its detection, part of the measurement prob-
+lem.
+The paper contributes (1) a reproducible measurement of six
+configuration categories across assembled setups and skill collec-
+tions; (2) an accounting that separates category selection, contex-
+tual review, and semantic correction; and (3) practical guidance on
+dependency pinning, permission review, and component confor-
+mance. All six categories are detectable at file scope. Cross-file and
+graph alerts provide complementary evidence about where contex-
+tual or runtime analysis is still needed.
+2
+Background and Related Work
+Harness components. Context files supply persistent instruc-
+tions. Examples include CLAUDE.md, AGENTS.md, and assistant-
+specific rules. Skills supply task-specific instructions and may
+bundle scripts. Commands are user-triggered workflows. Hooks
+arXiv:2609.07360v3  [cs.SE]  25 Sep 2026
+
+
+===== PAGE 2 =====
+Kapner et al.
+execute code at lifecycle events. Subagent files describe dele-
+gated agents. MCP declarations configure external tool providers.
+Loading, inheritance, and permission semantics vary by client;
+recognizing a file format does not establish its behavior in every
+client.
+Skill and agent security. Liu et al. [3] analyze 31,132 skills
+using static checks and model-based classification, with a 200-
+skill manually annotated validation set and reported precision
+and recall. Their subsequent work examines malicious skills [4].
+Skill-Inject [5] is an attack benchmark measuring agent responses
+to injected skills, not a marketplace prevalence study. Work on
+cross-tool attacks, taint-style analysis, and MCP red-teaming stud-
+ies runtime composition risks [6–8]. Indirect prompt injection and
+AgentDojo establish related attack and evaluation settings [9, 10].
+Our study combines repository-level measurement, mechani-
+cal re-derivation of the audited findings, and author-conducted
+manual review of repository-rule classifications. These checks
+complement runtime evaluation of agent behavior.
+Configuration and harness evaluation.
+Infrastructure-
+as-code analysis and configuration-smell studies establish a
+precedent for structural checks on declarative artifacts [11–13].
+Studies of agent context files examine their contents, smells, and
+effect on coding performance [14–17]. AutoSaddler optimizes
+harnesses using execution traces [18], while ACES evaluates skills
+through paired execution [2]. We address the different question
+of configuration exposure and conformance across component
+types.
+Analyzer evaluation. Prior work documents the difficulty of
+turning warnings into useful developer findings [19–22]. Our pred-
+icate/consequence distinction applies that concern to agent config-
+uration. Mechanical agreement measures consistency between im-
+plementations; human–pipeline agreement compares the recorded
+review judgments with the pipeline labels. Neither is, by itself, a
+precision estimate against independent ground truth.
+3
+Study Design
+We ask: RQ1, how often do selected configuration conditions occur
+in the corpus? RQ2, how do rates change with repository stratum,
+component availability, and review policy? RQ3, which claims can
+static analysis support, and which need additional runtime or con-
+textual evidence?
+3.1
+Corpus and Units of Analysis
+The discovery pipeline uses assistant-specific GitHub topics,
+README references to configuration filenames, thirty public
+curated lists, and plugin marketplaces. These channels favor
+repositories that advertise or distribute agent tooling. Of 9,295
+candidates, the recorded funnel removes 3,065 with no detected
+component, 1,633 containing only instruction files, 1,322 with a
+single component type and fewer than five skills, 65 duplicates
+or derived copies, and 22 clone/scan failures. A subsequent pass
+removes 17 more, leaving 3,171. These exclusion counts come from
+the released funnel record; the artifact contains full scan results
+for the retained corpus, rather than every excluded candidate.
+The strata are mutually exclusive. A collection has at least five
+skills and no non-instruction component other than skills; a con-
+tributor context file is allowed. This classification takes precedence.
+A setup otherwise has at least two detected component types. The
+result is 2,660 setups and 511 collections. Instruction-only and
+sparse repositories are outside this operational population, al-
+though some measured rules could apply to them. The two groups
+are useful views of distributed artifacts and assembled configura-
+tions, but are not matched suppliers and consumers.
+The primary unit is a repository at a pinned commit. It con-
+tributes at most once to each rule and once to a union, regardless
+of its number of findings. The published deduplication uses com-
+mit identity and heuristics based on repository name, component
+inventory, and descriptions; it does not establish independence
+among copied skills or configurations.
+3.2
+Instrument and Analysis Scope
+harness-eval discovers and parses component formats from sev-
+eral agent clients and emits deterministic findings with rule, file,
+severity, and remediation. The released records identify version
+7.15.0 and two scanner commits: 2,861 records name eda472a, and
+310 name fad4a74. Their recorded scan timestamps are Septem-
+ber 6, 2026. We reanalyze these archived records and preserve both
+scanner identifiers so that each result remains traceable to its gen-
+erating version.
+The original analysis considers 31 candidate rules in four fam-
+ilies: security exposure (S), configuration integrity (Q), specifica-
+tion conformance (P), and cross-assistant consistency (C). Twenty
+read one file (FILE), seven also resolve filesystem context (FILE_FS),
+and four compare components (PAIRWISE). An exploratory graph
+analysis (SETUP), discussed separately, searches explicit invoca-
+tion edges between components. This taxonomy describes the in-
+puts the implemented check reads, not proof that it completely cap-
+tures the underlying security property.
+3.3
+Exposure Definitions and Evidence
+A security exposure here is a recorded declaration that leaves a de-
+pendency version unspecified or requests broad execution preap-
+proval. The threat scenario is that a changed dependency or un-
+trusted instruction can exercise capability available to the agent.
+We do not assume that a broad grant is accidental, that every com-
+ponent is loaded, or that the declaration overrides the surrounding
+security policy. A configuration issue identifies an omitted field re-
+quired for the intended component; a specification issue identifies
+a selected format deviation even when a client tolerates it.
+We distinguish three layers of evidence: the declaration exists;
+a documented client gives that declaration a particular meaning;
+and an actual deployment exercises it. The scan and re-derivation
+address the first layer. Documentation review informs the second.
+This study does not measure the third. A reported finding is a dec-
+laration or field omission included by the counting policy below.1
+1We reserve retained for pair-level inclusion decisions in the audit.
+
+
+===== PAGE 3 =====
+Scanning the Harness: Configuration Exposures in AI Coding-Agent Supply Chains
+3.4
+Mechanical, Model-Assisted, and Human
+Review
+Mechanical re-derivation. A separate script re-clones flagged
+repositories at their pinned commits and implements the docu-
+mented predicates. The full released audit contains 8,549 records
+over 1,115 corpus repositories: 8,435 marked re-derived, 112 re-
+futed, and two unverifiable. The number of determinate outcomes
+is therefore 8,547. The audit also covers advisory checks outside the
+final candidate set. Both implementations were developed by the
+study team; agreement can expose implementation discrepancies
+but cannot exclude shared errors.
+Contextual adjudication. The original pipeline groups find-
+ings into (repository, rule) pairs. A pair is agreed when all its find-
+ings are re-derived and at least one is outside the predefined ex-
+clusions. A pair is disputed if re-derivation fails, all findings be-
+long to an excluded subclass, or its consequence requires intent or
+external context. Examples include fixtures, shipped templates, lo-
+cally resolved packages, generated files, and differences between
+assistants. A model receives the rule definition and extracted evi-
+dence and returns defect, not_defect, or uncertain; only the first re-
+tains a disputed pair. These are historical label names, not claims
+of ground truth.
+The historical table contains 744 pairs across the primary, provi-
+sional, and observation categories: 586 agreed and 158 adjudicated,
+with 640 pairs included by the original analysis. The saved adjudica-
+tions identify the model as claude-fable-5-1; the current script’s
+default model is different, so reproductions must use the recorded
+metadata rather than assume that default describes the original
+run. No new model verdicts were generated for this revision.
+Author-conducted manual review. One author manually as-
+sessed the repository-rule findings and recorded 752 human ver-
+dicts. Joining this review to the final 744-pair historical table by
+repository and rule yields 743 matched pairs. Agreement between
+human verdicts and the historical pipeline labels is 93.3% (𝜅=
+0.76); for the 157 matched pairs requiring model adjudication, it
+is 70.7% (𝜅= 0.23). This manual review provides a human check
+of the pipeline’s classifications, distinct from the automated adju-
+dication described above. The comparison uses the final historical
+labels.
+Rule selection. The original primary tier, called “gating” in the
+artifact, requires at least 50 determinate findings, at least 97% me-
+chanical agreement, and at least 80% retained repository-rule pairs.
+Six rules meet those thresholds. A provisional rule has 13–49 de-
+terminate findings and complete mechanical agreement; it is ex-
+cluded from headline unions. Six mechanically consistent rules fail
+the consequence threshold and are reported as contextual observa-
+tions. The remaining candidates have inadequate counts, disagree-
+ment, or no findings. These are descriptive selection rules, not cali-
+brated deployment guarantees or a preregistered test of a detector.
+3.5
+Semantic Correction and Reanalysis
+We interpret declarations against documentation accessed Septem-
+ber 24, 2026. The original execution categories included wildcard
+find grants because the program can execute another command.
+However, Claude Code documents that these wildcard grants
+do not auto-approve its -exec and -delete forms. We therefore
+Table 1: Repository counts and within-stratum proportions
+after the semantic correction. S: security exposure; Q: con-
+figuration integrity; P: specification conformance. Denomi-
+nators are 2,660 setups and 511 collections. Zero counts can
+reflect absent component types.
+Finding
+Setups
+Collections
+Unpinned MCP declaration (S)
+260 (9.8%)
+0 (0.0%)
+Broad execution grant (S)
+67 (2.5%)
+0 (0.0%)
+Broad skill tool preapproval (S)
+101 (3.8%)
+19 (3.7%)
+Agent description missing (Q)
+22 (0.8%)
+0 (0.0%)
+Skill without frontmatter (P)
+60 (2.3%)
+18 (3.5%)
+Skill description missing (P)
+4 (0.2%)
+0 (0.0%)
+Any security exposure (S)
+409 (15.4%)
+19 (3.7%)
+Any configuration issue (Q)
+22 (0.8%)
+0 (0.0%)
+Any specification issue (P)
+63 (2.4%)
+18 (3.5%)
+Any reported finding
+475 (17.9%)
+35 (6.8%)
+exclude that pattern in both settings and skill preapproval cate-
+gories [23]. This removes 36 settings findings and 26 skill findings,
+eliminating 16 settings pairs and one skill pair. A repository with
+another eligible finding remains counted. The remaining grant
+patterns are interpreted as broad capability declarations under the
+evidence model in Section 3.3.
+All other historical inclusion decisions remain fixed. The re-
+analysis script verifies the artifact commit, reproduces the original
+headline counts, applies the exclusion, and writes revised counts,
+input hashes, excluded findings, and retained pairs. Table 5 reports
+the remaining findings. The exclusion ledger makes the semantic
+correction reproducible at both finding and repository-rule level.
+We report exact counts and proportions of this corpus. We omit
+population confidence intervals because discovery is not probabil-
+ity sampling and repositories can share components. For context,
+we also report proportions among setups in which the scanner de-
+tects the relevant component type. Those denominators describe
+opportunities for the check to apply, not observed runtime expo-
+sure.
+4
+Results
+4.1
+Corpus Composition and Findings
+The median setup contains six components and 7,057 estimated to-
+kens; the largest recorded values are 500 components and 1,611,649
+tokens. The scanner’s median estimate of always-loaded content is
+1,198 tokens for setups and 189 for collections. These are inventory
+estimates, not measurements of actual model context after client
+loading and truncation. Among setups, 1,988 contain skills, 1,063
+MCP configuration, 773 subagents, and 533 hook/settings compo-
+nents.
+Table 1 and Figure 1 summarize the six reported categories. The
+three security-exposure categories affect 409 setups (15.4%). Miss-
+ing agent descriptions affect 22 (0.8%); selected skill-specification
+deviations affect 63 (2.4%). Their union is 475 (17.9%). Categories
+overlap, so row counts cannot be added. Collections contain 35
+repositories with a reported finding (6.8%).
+
+
+===== PAGE 4 =====
+Kapner et al.
+Setups
+(n = 2,660)
+Collections
+(n = 511)
+0
+5
+10
+15
+20
+Repositories in stratum (%)
+15.4%
+3.7%
+17.9%
+6.8%
+Observed corpus proportions
+Security exposure
+Any reported finding
+0
+2
+4
+6
+8
+10
+Setups with reported finding (%)
+Unpinned MCP declaration
+Broad skill tool preapproval
+Broad execution grant
+Skill without frontmatter
+Agent description missing
+Skill description missing
+9.8%
+3.8%
+2.5%
+2.3%
+0.8%
+0.2%
+Findings in setups
+Figure 1: Observed proportions in the sampled repositories. The left panel shows the union of security exposures and the union
+of all six categories. The right panel separates the setup categories; repositories can contribute to more than one category.
+4.2
+Dependency and Permission Declarations
+Unpinned MCP packages. 260 setups (9.8%) contain an un-
+pinned package declaration, typically a runner such as npx -y
+@scope/server without a version. Among the 1,063 setups with
+MCP configuration, the proportion is 24.5%. The original review
+included 260 of 272 flagged repository-rule pairs; its exclusions
+include fixtures, templates, and project-local dependencies.
+The exposure is that dependency resolution is left unpinned: in-
+stallations or updates can select different executable versions from
+the same harness declaration.2 Pinning the package version or im-
+age digest makes that choice explicit, while controlling transitive
+dependencies requires an appropriate lockfile or resolved manifest.
+Broad execution grants. 67 setups (2.5%) contain settings en-
+tries for unrestricted Bash or broad access to an execution-capable
+command. The category covers shells, interpreters, package run-
+ners, and selected utilities such as awk and sed. For example,
+Bash(python:*) places no restriction on which Python program
+is named in the grant. Such declarations warrant review of the
+required automation, available credentials, and surrounding pol-
+icy. The conditional proportion is 12.6% among 533 setups with
+hook/settings components, an inventory denominator broader
+than setups with an explicit allow list.
+Skill tool preapproval. 101 setups (3.8%) and 19 collections
+(3.7%) contain broad allowed-tools entries. Among setups with
+skills, the proportion is 5.1%. Claude Code applies this preapproval
+during the invoking turn and clears it at the next user message. The
+field adds preapproval rather than restricting the available tool set;
+ask/deny rules continue to apply [24]. Other clients can interpret
+or support the field differently [28].
+Settings and skill preapproval together occur in 165 setups
+(6.2%). Their security relevance is the breadth of execution capabil-
+ity they request. Maintainers can compare that breadth with the
+intended task and narrow grants where more specific commands
+suffice.
+2Caching affects when resolution occurs: npm exec can use locally installed or cached
+packages, and Docker’s default pull policy reuses an available image [29, 30].
+4.3
+Configuration and Specification Issues
+22 setups lack a required description in a reported subagent find-
+ing. This is 0.8% of all setups and 2.8% of the 773 with subagent
+components. Claude Code documents skipping a named subagent
+without a description; GitHub’s custom-agent format also requires
+a description [25, 27]. A required-field check therefore offers an ac-
+tionable diagnostic before an agent definition is loaded.
+The Agent Skills specification requires frontmatter with name
+and description, whereas Claude Code accepts omitted fields and
+provides fallbacks [24, 28]. Missing frontmatter occurs in 60 setups
+and 18 collections; a present block without a description occurs in
+4 setups. The setup union is 63 because one repository appears in
+both categories. These selected deviations identify portability and
+conformance issues even when a permissive client can load the
+skill.
+4.4
+Separating Rule Selection from Review
+Comparing raw and reviewed rates requires a fixed set of rules.
+Raw output across 31 candidate categories flags 678 setups (25.5%).
+Restricting that output to the six reported categories gives 503
+(18.9%); after correcting the wildcard find interpretation, it gives
+488 (18.3%). Contextual inclusion then yields 475 (17.9%).
+Table 2 separates the effects in an explicit order. Selecting the
+six categories removes 175 repositories from the raw union; exclud-
+ing the find pattern removes another 15; applying the historical
+contextual inclusion decisions removes another 13. Because condi-
+tions overlap, these marginal reductions depend on the order and
+should not be interpreted as independent causal effects. For collec-
+tions, the same six raw categories already yield 35 repositories and
+the subsequent steps do not change that union.
+A sensitivity check that rejects every historically disputed pair
+gives 474 setups (17.8%) in the corrected six-rule union; accepting
+all gives 488 (18.3%). This small band addresses only those recorded
+disagreements. Shared semantic errors require a separate check:
+the find correction affected pairs that the two implementations
+had agreed on.
+
+
+===== PAGE 5 =====
+Scanning the Harness: Configuration Exposures in AI Coding-Agent Supply Chains
+Table 2: Accounting for the setup union, with a fixed denom-
+inator of 2,660. Each row applies the stated restriction to the
+preceding row.
+Analysis stage
+Count
+Share
+Raw output, 31 candidate categories
+678
+25.5%
+Raw output, six selected categories
+503
+18.9%
+Same six, excluding wildcard find
+488
+18.3%
+Same six, historical pair decisions applied
+475
+17.9%
+Table 3: Historical contextual categories, outside the six-
+rule union. Included pairs are those accepted by the original
+model-assisted review.
+Condition
+Pairs
+Included
+Missing context-file import
+23
+11
+Agent references an absent skill
+7
+3
+Context files differ across assistants
+71
+29
+MCP declarations differ across assistants
+22
+8
+MCP endpoint-integrity warning
+5
+1
+MCP structural-validity warning
+13
+1
+4.5
+Comparing Repository Strata
+Collections lack MCP and hook/settings components by definition.
+Their zero counts for server declarations and settings grants are
+consequently structural zeros, not evidence that the supplying
+population is safer. Skill conditions are observable in both strata.
+Broad skill preapproval appears in 3.8% of all setups, but 5.1% of
+setups that actually contain skills, compared with 3.7% of collec-
+tions. Changing the denominator changes the comparison without
+changing a single finding.
+The comparison supports two points of review. Publishers can
+inspect skill fields before distribution; consumers also need to in-
+spect the settings and server declarations in their assembled con-
+figurations. Establishing transfer between the two strata would re-
+quire matched content or installation histories, which this corpus
+does not provide.
+4.6
+Contextual Observations and Graph Alerts
+Six mechanically consistent categories require contextual inter-
+pretation. Table 3 reports their historical model-assisted outcomes
+separately. Differences between instruction files can be assistant-
+specific variants; missing paths can be generated or external; an
+apparently incomplete MCP declaration can be a shipped template.
+The contextual review included some alerts and excluded others,
+motivating case-specific diagnostics for these categories.
+The exploratory credential-to-network graph rule flagged six
+repositories. The released reading describes one token-counting
+pattern mistaken for credential access and five ordinary uses of
+a key with its issuing service. None of the six established the
+claimed cross-component exfiltration path. The result identifies a
+specific challenge for graph analysis: an invocation edge must be
+connected to evidence of sensitive-data transfer before it supports
+an exfiltration claim. Recall remains unmeasured.
+An additional reference-resolution rule flags 33.1% of setups and
+64.0% of collections. An exploratory automated classification of
+112 sampled alerts assigns 49 to dead paths, 21 to a real file ref-
+erenced by the wrong path, and 42 to planned outputs. These ex-
+ploratory labels suggest a useful distinction for future tooling: an
+input expected to exist and an output that an agent is instructed to
+create should not be tested by the same existence check.
+5
+Implications
+Configuration review has concrete targets. The 15.4% result
+locates 409 setups with a dependency-selection or execution-
+preapproval decision worth reviewing. The 24.5% rate among
+MCP-bearing setups makes version pinning a particularly rele-
+vant check for server declarations. These findings can be inspected
+before running an agent, and the six reported categories need only
+file-level checks. Table 4 assigns the corresponding actions to the
+parties able to take them.
+Prioritize by deployment context. Under a threat model in-
+volving untrusted instructions or changing dependencies, execu-
+tion grants and package resolution deserve attention before porta-
+bility warnings. Broad preapproval can increase the actions avail-
+able without another prompt; unpinned resolution can change the
+executable selected by a stable configuration. The practical prior-
+ity depends on activation, sandboxing, credentials, and overriding
+policies. Missing agent descriptions deserve attention when the af-
+fected agent is needed, while skill-format deviations matter partic-
+ularly for distribution across clients. This is a threat-model-based
+review order; the study does not estimate incident likelihood or
+quantify severity.
+Make client semantics part of the instrument. The 62 ex-
+cluded find findings show how a second implementation can re-
+produce the same mistaken model of a client. Versioned behavioral
+cases should cover both broad grants and documented exceptions.
+Scope also matters: Claude Code documents that project/local by-
+passPermissions stopped taking effect in v2.1.257, while dontAsk
+denies actions that would need approval [23, 26]. These settings re-
+quire distinct interpretations and are outside the revised primary
+union. Analyzer reports should expose the matching declaration,
+the applicable client semantics, and the evidence for any claimed
+consequence.
+Separate contextual diagnostics from automatic fixes.
+Cross-file differences can express intentional client variants, and
+referenced paths can name outputs an agent is expected to create.
+Input/output annotations and client-specific validation could
+improve these checks. Additional human assessment of unflagged
+cases and runtime evaluation are needed to measure recall and the
+consequences of the reported exposures.
+6
+Threats to Validity
+Construct validity. The study measures selected declarations and
+field omissions. A security exposure is not an exploit, a broad ca-
+pability need not be unwanted, and a specification deviation need
+not cause a failure. We have not measured users’ expectations, de-
+ployment policies, workspace trust, activation, or attacker control.
+Documented semantics can differ by client version and operating
+
+
+===== PAGE 6 =====
+Kapner et al.
+Table 4: Recommended actions and the parties responsible for them. These recommendations follow from the measured dec-
+larations and documented semantics; their effectiveness has not been experimentally evaluated.
+Responsible party
+Review target
+Recommended action
+Setup maintainers
+MCP dependency declarations
+Pin intended package versions or image digests; record resolved dependencies and
+review updates.
+Setup maintainers and skill
+publishers
+Broad execution preapproval
+Check the commands needed by the task; narrow grants where feasible and docu-
+ment required capabilities.
+Agent and skill publishers
+Required fields and portable formats
+Supply agent descriptions and specification-required skill metadata; check the for-
+mats of intended clients before release.
+Agent-client developers
+Dependency and permission review
+Show resolved versions and the effective scope of grants, including the effect of
+trust, deny/ask rules, and sandboxing.
+Analyzer authors and evalu-
+ators
+Rule semantics and measurement
+Version client-specific rules, test documented exceptions, and report fixed-rule
+counts alongside independent validation.
+system. Our correction addresses a known find exception; the re-
+maining permission patterns have not been exhaustively tested.
+The rule vocabulary omits some code-executing build tools and
+Git grants. Selected skill-field checks likewise do not cover every
+specification requirement, and transitive dependency resolution is
+outside the measurement.
+Label validity. Shared rule definitions can induce correlated er-
+rors in both implementations and model adjudication. One author
+performed the manual review; familiarity with the instrument
+may introduce confirmation bias. Human–pipeline agreement
+measures neither inter-human reliability nor held-out detector ac-
+curacy or deployment consequences. The adjudicator’s judgment
+of whether a maintainer would fix a condition does not substitute
+for maintainer feedback. The exploratory reference-resolution
+labels lack separate human assessment. The disagreement sensi-
+tivity band covers recorded disputes, not shared errors. Reviewing
+unflagged cases is necessary to assess recall.
+Selection and external validity. Discovery favors visible,
+advertised configurations; the inclusion rules exclude instruction-
+only and sparse repositories. Repository size increases the oppor-
+tunity to trigger at least one finding, and the reported proportions
+are not weighted by users, downloads, skills, or installations.
+Heuristic deduplication does not remove every shared template
+and can also merge distinct repositories. Private enterprise con-
+figurations may differ. We therefore report corpus proportions
+without ecosystem-wide sampling claims or confidence intervals.
+Conditional component denominators improve interpretation but
+do not control for these differences.
+Reproducibility and scope. Input repository commits, scan-
+ner commits, and output records are pinned; the snapshot contains
+two scanner commits under one version string. Reanalysis can re-
+produce its counts but is not evidence of an identical fresh scan.
+Historical label corrections and rule selection were performed on
+the same corpus. No held-out detector evaluation, runtime exploit
+study, or installation-provenance analysis was conducted. False
+negatives and residual false positives are unknown, so neither the
+primary proportions nor the zero confirmed graph alerts are for-
+mal bounds on security defects.
+7
+Conclusion
+Agent configuration is an inspectable part of the software supply
+chain. Across 2,660 assembled setups, 409 (15.4%) contain an un-
+pinned MCP package declaration or broad execution preapproval.
+Required agent fields and selected skill-format issues bring the to-
+tal to 475 setups (17.9%); 35 of 511 skill collections (6.8%) also con-
+tain a reported finding. These results identify practical checks for
+dependency selection, permission review, and component confor-
+mance at publication and adoption.
+The study also shows why configuration analysis needs explicit
+semantic validation. Correcting a documented permission excep-
+tion changed counts even where the scanner and mechanical audit
+agreed. Fixed-rule accounting, versioned client semantics, and
+traceable evidence make these measurements reproducible and
+their conclusions assessable.
+Data Availability
+The scanner is available at https://github.com/redhat-community-
+ai-tools/harness-eval. The original corpus, audit, adjudications,
+and reader table are available at https://github.com/Benkapner/
+harness-eval-experiments, commit 217b8620e8a7 (full identifier
+in the supplement). The accompanying revision/ supplement
+provides reanalysis and figure scripts, input hashes, revised
+counts, pair and exclusion tables, reproduction instructions, and
+a proposed validation protocol. Its reader/ directory preserves
+all human verdicts and agreement statistics, restores the original
+human-review column names, and records the author’s confirma-
+tion of their provenance. One credential-like literal is redacted
+from scanner evidence. The public commit remains the immutable
+input baseline.
+Ethical Considerations
+The study uses public repository contents and released records; no
+repository-provided code or exploit was executed for this revision.
+Repository identities and commit links remain in the artifact. The
+revised manuscript and supplement reproduce no credential val-
+ues. Original secret-related alerts require separate handling before
+redistribution, irrespective of the graph-alert results. An author
+performed the manual review; no external human reviewers were
+recruited.
+
+
+===== PAGE 7 =====
+Scanning the Harness: Configuration Exposures in AI Coding-Agent Supply Chains
+Table 5: Mechanical agreement and included pairs after the semantic correction. Re-derived is an implementation-agreement
+count. Included pairs apply the historical inclusion policy plus the documented find exclusion.
+Category
+Audit findings
+Re-derived
+Flagged repository-rule pairs
+Included pairs
+Unpinned MCP declaration
+961
+961
+272
+260
+Broad execution grant
+125
+125
+67
+67
+Broad skill tool preapproval
+872
+872
+120
+120
+Agent description missing
+158
+157
+23
+22
+Skill without frontmatter
+306
+306
+78
+78
+Skill description missing
+63
+63
+4
+4
+Acknowledgment of AI Assistance
+OpenAI Codex [31] assisted with manuscript-wide prose revision,
+reanalysis and visualization code, and formatting. It generated no
+new corpus observations or adjudication labels. Section 3.4 distin-
+guishes model adjudication from the author’s manual review; writ-
+ing assistance did not generate the human verdicts.
+A
+Mechanical Agreement for the Six
+Categories
+Table 5 separates finding-level re-derivation from repository-level
+inclusion. The settings and skill categories exclude the 62 find find-
+ings. A positive pair can contain several findings, and a high agree-
+ment rate does not establish runtime correctness. The historical
+broader review counts in Section 3.4 refer to the original table, not
+a new human or model review of the corrected categories.
+References
+[1] AGENTS.md. 2026. AGENTS.md: An Open Format for Guiding Coding Agents.
+Agentic AI Foundation, The Linux Foundation. https://agents.md
+[2] C. Kevin, N. Raghavan, J.-F. Puget, R. Malani, M. Puvvadi, M. Abramovitch,
+M. Gupta, R. Akkiraju, S. Prabhu, Y. Dangi, W. Luo, and S. H. Lee. 2026.
+Evaluating Skills, Not Just Agents: Agentic Continuous Evaluation of Skills.
+arXiv:2608.20614.
+[3] Y. Liu, W. Wang, R. Feng, Y. Zhang, G. Xu, G. Deng, Y. Li, and L. Zhang. 2026.
+Agent Skills in the Wild: An Empirical Study of Security Vulnerabilities at Scale.
+arXiv:2601.10338.
+[4] Y. Liu, Z. Chen, Y. Zhang, G. Deng, Y. Li, J. Ning, Y. Zhang, and L. Y. Zhang.
+2026. Malicious Agent Skills in the Wild: A Large-Scale Security Empirical Study.
+arXiv:2602.06547.
+[5] D. Schmotz, L. Beurer-Kellner, S. Abdelnabi, and M. Andriushchenko.
+2026. SkillInject: Measuring Agent Vulnerability to Skill File Attacks.
+arXiv:2602.20156.
+[6] Z. Li, J. Cui, X. Liao, and L. Xing. 2026. Les Dissonances: Cross-Tool Harvesting
+and Polluting in Pool-of-Tools Empowered LLM Agents. In Proceedings of the
+Network and Distributed System Security Symposium (NDSS).
+[7] F. Liu, Y. Zhang, J. Luo, J. Dai, T. Chen, L. Yuan, Z. Yu, Y. Shi, K. Li, and C. Zhou.
+2025. Make Agent Defeat Agent: Automatic Detection of Taint-Style Vulnerabili-
+ties in LLM-based Agents. In Proceedings of the 34th USENIX Security Symposium.
+3767–3786.
+[8] P. He, C. Li, B. Zhao, T. Du, and S. Ji. 2026. Automatic Red Teaming LLM-based
+Agents with Model Context Protocol Tools. IEEE Transactions on Information
+Forensics and Security. DOI 10.1109/TIFS.2026.3691201.
+[9] K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, and M. Fritz. 2023. Not
+What You’ve Signed Up For: Compromising Real-World LLM-Integrated Appli-
+cations with Indirect Prompt Injection. In Proceedings of the ACM Workshop on
+Artificial Intelligence and Security (AISec).
+[10] E. Debenedetti, J. Zhang, M. Balunović, L. Beurer-Kellner, M. Fischer, and F.
+Tramèr. 2024. AgentDojo: A Dynamic Environment to Evaluate Prompt Injec-
+tion Attacks and Defenses for LLM Agents. In Advances in Neural Information
+Processing Systems (NeurIPS) 37. 82895–82920.
+[11] M. Chiari, M. De Pascalis, and M. Pradella. 2022. Static Analysis of Infrastructure
+as Code: A Survey. In IEEE International Conference on Software Architecture
+Companion (ICSA-C). 218–225.
+[12] T. Sharma, M. Fragkoulis, and D. Spinellis. 2016. Does Your Configuration Code
+Smell? In Proceedings of the International Conference on Mining Software Reposi-
+tories (MSR).
+[13] A. Rahman, C. Parnin, and L. Williams. 2019. The Seven Sins: Security Smells in
+Infrastructure as Code Scripts. In Proceedings of the International Conference on
+Software Engineering (ICSE).
+[14] H. V. F. dos Santos, V. Costa, J. E. Montandon, L. L. Silva, and M. T. Valente. 2026.
+Configuration Smells in AGENTS.md Files: Common Mistakes in Configuring
+Coding Agents. arXiv:2606.15828.
+[15] W. Chatlatanagulchai, H. Li, Y. Kashiwa, B. Reid, K. Thonglek, P. Leelaprute, A.
+Rungsawang, B. Manaskasemsak, B. Adams, A. E. Hassan, and H. Iida. 2025.
+Agent READMEs: An Empirical Study of Context Files for Agentic Coding.
+arXiv:2511.12884.
+[16] T. Gloaguen, N. Mündler, M. Müller, V. Raychev, and M. Vechev. 2026. Evaluating
+AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?
+arXiv:2602.11988.
+[17] J. L. Lulla, S. Mohsenimofidi, M. Galster, J. M. Zhang, S. Baltes, and C. Treude.
+2026. On the Impact of AGENTS.md Files on the Efficiency of AI Coding Agents.
+arXiv:2601.20404.
+[18] S. Park, W. Kim, R. Tan, J. Zhang, W.-S. Han, P. Gao, C. Park, Y. Yao, R. Fu, E.
+Nallipogu, Q. Lin, S. Rajmohan, and D. Zhang. 2026. AutoSaddler: Automatic
+Harness Optimization with Durable Updates from Agent Execution Traces.
+arXiv:2608.23041.
+[19] B. Johnson, Y. Song, E. Murphy-Hill, and R. Bowdidge. 2013. Why Don’t Soft-
+ware Developers Use Static Analysis Tools to Find Bugs? In Proceedings of the
+35th International Conference on Software Engineering (ICSE). 672–681.
+[20] A. Bessey, K. Block, B. Chelf, A. Chou, B. Fulton, S. Hallem, C. Henri-Gros, A.
+Kamsky, S. McPeak, and D. Engler. 2010. A Few Billion Lines of Code Later:
+Using Static Analysis to Find Bugs in the Real World. Communications of the
+ACM 53, 2, 66–75.
+[21] T. Kremenek, K. Ashcraft, J. Yang, and D. Engler. 2004. Correlation Exploitation
+in Error Ranking. In Proceedings of the 12th ACM SIGSOFT International Sympo-
+sium on Foundations of Software Engineering (FSE). 83–93.
+[22] A. Austin and L. Williams. 2011. One Technique Is Not Enough: A Comparison
+of Vulnerability Discovery Techniques. In Proceedings of the International Sym-
+posium on Empirical Software Engineering and Measurement (ESEM). 97–106.
+[23] Anthropic. 2026. Configure permissions. Claude Code documentation. Accessed
+September 24, 2026. https://code.claude.com/docs/en/permissions
+[24] Anthropic. 2026. Extend Claude with skills. Claude Code documentation. Ac-
+cessed September 24, 2026. https://code.claude.com/docs/en/skills
+[25] Anthropic. 2026. Create custom subagents. Claude Code documentation. Ac-
+cessed September 24, 2026. https://code.claude.com/docs/en/sub-agents
+[26] Anthropic. 2026. Settings files and precedence. Claude Code documentation. Ac-
+cessed September 24, 2026. https://code.claude.com/docs/en/settings
+[27] GitHub. 2026. Custom agents configuration. GitHub documentation. Accessed
+September
+24,
+2026.
+https://docs.github.com/en/copilot/reference/custom-
+agents-configuration
+[28] Agent Skills. 2026. Specification. Accessed September 24, 2026. https://
+agentskills.io/specification
+[29] npm. 2026. npm-exec. npm CLI documentation, version 11. Accessed September
+24, 2026. https://docs.npmjs.com/cli/v11/commands/npm-exec/
+[30] Docker. 2026. docker container run. Docker documentation. Accessed Septem-
+ber 24, 2026. https://docs.docker.com/reference/cli/docker/container/run/
+[31] OpenAI. 2026. Codex. https://openai.com/codex/. Accessed September 25, 2026.

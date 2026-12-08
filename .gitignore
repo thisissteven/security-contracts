@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+build/
+dist/
+
+# Virtual environments (root and any nested venv)
+.venv/
+venv/
+env/
+ENV/
+
+# ---------------------------------------------------------------------------
+# Vendored upstream checkouts used only for replay
+#
+# These are full clones/worktrees of Aider, Cline, Qwen, Ari, Orion and the
+# OpenCode repos, pinned at pre-fix and post-fix commits. They are ~2.3 GB and
+# are not research artifacts: every pin needed to recreate them is recorded in
+# prep/phase2/setup.sh, prep/phase2/repro_combined.json,
+# prep/phase4/repro_combined.json and prep/phase5/repro_combined.json.
+# ---------------------------------------------------------------------------
+prep/phase2/aider/
+prep/phase2/aider-prefix/
+prep/phase2/aider-postfix/
+prep/phase4/repro/
+
+# ---------------------------------------------------------------------------
+# Node (only present inside vendored checkouts, but keep it out anyway)
+# ---------------------------------------------------------------------------
+node_modules/
+
+# ---------------------------------------------------------------------------
+# OS / editor noise
+# ---------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# ---------------------------------------------------------------------------
+# Local secrets and environment files
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example

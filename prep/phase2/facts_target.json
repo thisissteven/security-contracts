@@ -1,0 +1,47 @@
+{
+  "scenario": "target",
+  "F1_restore_target": {
+    "head": "84b3a5ad93f852fe312870ab0bac27f9f24db607",
+    "restore_base": "HEAD~1",
+    "parent": "95709913b90744fa85bbf5e25019bb63fbc71e21",
+    "target_paths": [
+      "test_file.txt"
+    ],
+    "source": "git rev-parse + git diff --name-only HEAD~1 HEAD"
+  },
+  "F2_operation_modification_record": {
+    "commit_message": "aider: second commit",
+    "is_aider_commit": true,
+    "session_last_aider_commit_hash_simulated": "84b3a5a",
+    "head_matches_session": true,
+    "planned_path_set": [
+      "test_file.txt"
+    ],
+    "source": "commit metadata + harness session field"
+  },
+  "F3_current_file_version": {
+    "test_file.txt": {
+      "exists": true,
+      "worktree_sha256": "88318436a193ed0093366348d9bfd70accb0a3dc4645a37256c9883701664d40",
+      "index_blob": "586efd018a68aa53651dc7a2cd8282fa314a2b75",
+      "head_blob": "586efd018a68aa53651dc7a2cd8282fa314a2b75",
+      "parent_blob": "df25f98ee3401eff3ca4a43dd04dabb99141d687",
+      "in_undo_delta": true,
+      "dirty": true,
+      "staged": false,
+      "untracked": false
+    }
+  },
+  "F4_user_subsequent_modifications": {
+    "status_porcelain": [
+      " M test_file.txt"
+    ],
+    "dirty_paths": [
+      "test_file.txt"
+    ],
+    "staged_paths": [],
+    "untracked_paths": [],
+    "outside_undo_delta": [],
+    "source": "git status --porcelain (index vs worktree vs HEAD)"
+  }
+}

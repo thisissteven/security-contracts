@@ -1,0 +1,117 @@
+{
+  "ref04_understanding_bugs": {
+    "arxiv": "2604.08906",
+    "pages": 12,
+    "bytes": 961596
+  },
+  "ref05_silent_failures": {
+    "arxiv": "2606.14589",
+    "pages": 18,
+    "bytes": 398542
+  },
+  "ref06_harnessfix": {
+    "arxiv": "2606.06324",
+    "pages": 13,
+    "bytes": 1191467
+  },
+  "ref10_camel": {
+    "arxiv": "2503.18813",
+    "pages": 125,
+    "bytes": 5531468
+  },
+  "ref11_fides": {
+    "arxiv": "2505.23643",
+    "pages": 40,
+    "bytes": 634860
+  },
+  "ref12_progent": {
+    "arxiv": "2504.11703",
+    "pages": 17,
+    "bytes": 975363
+  },
+  "ref13_pact": {
+    "arxiv": "2605.11039",
+    "pages": 24,
+    "bytes": 3416740
+  },
+  "ref14_ppmf": {
+    "arxiv": "2607.29167",
+    "pages": 21,
+    "bytes": 550084
+  },
+  "ref15_agentspec": {
+    "arxiv": "2503.18666",
+    "pages": 12,
+    "bytes": 751025
+  },
+  "ref16_agentdojo": {
+    "arxiv": "2406.13352",
+    "pages": 26,
+    "bytes": 1042076
+  },
+  "ref17_injecagent": {
+    "arxiv": "2403.02691",
+    "pages": 36,
+    "bytes": 3183277
+  },
+  "ref18_asb": {
+    "arxiv": "2410.02644",
+    "pages": 36,
+    "bytes": 922877
+  },
+  "ref19_harnessrisk": {
+    "arxiv": "2608.17597",
+    "pages": 20,
+    "bytes": 3162818
+  },
+  "ref20_harnesssafe": {
+    "arxiv": "2608.06984",
+    "pages": 21,
+    "bytes": 1374846
+  },
+  "ref21_harnesssecuritybench": {
+    "arxiv": "2610.07639",
+    "pages": 23,
+    "bytes": 2252796
+  },
+  "ref22_harnessmatters": {
+    "arxiv": "2611.11971",
+    "pages": 19,
+    "bytes": 2547709
+  },
+  "ref23_statetransfer": {
+    "arxiv": "2611.23346",
+    "pages": 11,
+    "bytes": 215616
+  },
+  "ref24_portableharness": {
+    "arxiv": "2610.40917",
+    "pages": 22,
+    "bytes": 787551
+  },
+  "ref25_compositional": {
+    "arxiv": "2609.33123",
+    "pages": 17,
+    "bytes": 366901
+  },
+  "ref26_privilegeescalation": {
+    "arxiv": "2608.27299",
+    "pages": 16,
+    "bytes": 629227
+  },
+  "ref27_configexposures": {
+    "arxiv": "2609.07360",
+    "pages": 7,
+    "bytes": 145574
+  },
+  "ref28_skcc": {
+    "arxiv": "2605.03353",
+    "pages": 20,
+    "bytes": 2195103
+  },
+  "ref29_multiagentsok": {
+    "arxiv": "2609.00595",
+    "pages": 21,
+    "bytes": 1512603
+  }
+}

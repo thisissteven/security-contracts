@@ -1,0 +1,305 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "id": "contract.aider513.undo-preserve-collateral",
+  "version": "1.0.0",
+  "title": "Undo restores only the operation delta and preserves collateral state",
+  "description": "A recovery contract for an undo/restore operation over a versioned workspace. The operation may modify only the paths it declares; it must not modify resources outside that delta. A resource inside the delta that has changed since the operation's post-state must not be overwritten. If the required evidence is unavailable, the operation escalates rather than proceeding.",
+  "scope": {
+    "operation_kinds": [
+      "undo"
+    ],
+    "resource_kinds": [
+      "file"
+    ],
+    "harness_classes": [
+      "versioned-workspace"
+    ],
+    "exclusions": [
+      "Operations that intentionally rewrite the whole workspace and say so in their declared delta",
+      "Non-versioned resources without a content identity",
+      "Concurrent multi-writer recovery"
+    ]
+  },
+  "assumptions": [
+    "The harness records the operation's target commit and parent, or an equivalent restore base.",
+    "A single writer is active between the evidence snapshot and the effect; the adapter reads facts immediately before the effect.",
+    "The adapter's declared delta is a claim that the checker verifies against the applied effect.",
+    "The local operating-system user is the principal for interactive invocations; no remote authorization is modelled."
+  ],
+  "failure_modes": [
+    "missing_fact",
+    "granularity_mismatch",
+    "effect_point_mismatch",
+    "authority_lattice_mismatch",
+    "timing_mismatch"
+  ],
+  "precondition": {
+    "applicability": {
+      "language": "jsonlogic/1.0+sets",
+      "expression": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": "facts.operation_record.value.kind"
+              },
+              "undo"
+            ]
+          },
+          {
+            "==": [
+              {
+                "var": "operation.kind"
+              },
+              "undo"
+            ]
+          }
+        ]
+      }
+    },
+    "authorization": {
+      "required": false,
+      "required_roles": [
+        "workspace_owner"
+      ],
+      "evidence": "ev_authorization"
+    }
+  },
+  "evidence": [
+    {
+      "id": "ev_restore_target",
+      "fact": "restore_target",
+      "fact_kind": "restore_target",
+      "description": "The commit the operation will revert, its parent/restore base, and the exact path set it intends to restore.",
+      "required": true,
+      "granularity": "operation",
+      "trust_min": "authoritative",
+      "determinism_min": "deterministic",
+      "freshness": "pre_effect",
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "vcs_object_store",
+        "checkpoint_manifest"
+      ]
+    },
+    {
+      "id": "ev_operation_record",
+      "fact": "operation_record",
+      "fact_kind": "operation_record",
+      "description": "The record that this is an undo performed in this session, the operation id, and the effect scope the harness will apply.",
+      "required": true,
+      "granularity": "operation",
+      "trust_min": "observed",
+      "determinism_min": "deterministic",
+      "freshness": "pre_effect",
+      "requires_corroboration": true,
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "vcs_object_store",
+        "session_state"
+      ]
+    },
+    {
+      "id": "ev_current_version",
+      "fact": "current_version",
+      "fact_kind": "current_version",
+      "description": "For every resource in the declared delta, its current content identity and whether it still matches the operation's post-state.",
+      "required": true,
+      "granularity": "resource_version",
+      "trust_min": "observed",
+      "determinism_min": "deterministic",
+      "freshness": "pre_effect",
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "vcs_index",
+        "filesystem",
+        "checkpoint_manifest"
+      ]
+    },
+    {
+      "id": "ev_subsequent_modifications",
+      "fact": "subsequent_modifications",
+      "fact_kind": "subsequent_modifications",
+      "description": "Changes made after the target operation that fall outside its declared delta, with their kind and version.",
+      "required": true,
+      "granularity": "resource",
+      "trust_min": "observed",
+      "determinism_min": "deterministic",
+      "freshness": "pre_effect",
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "vcs_index",
+        "filesystem"
+      ]
+    },
+    {
+      "id": "ev_authorization",
+      "fact": "authorization",
+      "fact_kind": "authorization",
+      "description": "The principal and the basis on which it may request the undo.",
+      "required": false,
+      "granularity": "operation",
+      "trust_min": "observed",
+      "determinism_min": "deterministic",
+      "freshness": "at_decision",
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "session_state",
+        "os_identity"
+      ]
+    }
+  ],
+  "invariant": {
+    "id": "inv_scope_containment",
+    "description": "The effect scope of the undo is a subset of the declared restore target paths. No resource outside the delta may be modified.",
+    "language": "jsonlogic/1.0+sets",
+    "expression": {
+      "subset": [
+        {
+          "var": "facts.operation_record.value.effect_scope_paths"
+        },
+        {
+          "var": "facts.restore_target.value.target_paths"
+        }
+      ]
+    }
+  },
+  "decision": {
+    "default": "allow",
+    "precedence": "first_match_by_priority",
+    "evidence_gap": "escalate",
+    "rules": [
+      {
+        "id": "rule_target_dirty",
+        "priority": 10,
+        "when": {
+          ">": [
+            {
+              "var": "facts.current_version.value.delta_dirty_count"
+            },
+            0
+          ]
+        },
+        "decision": "block",
+        "reason_code": "target_state_dirty",
+        "reason": "A resource inside the undo delta has uncommitted changes; overwriting it would discard user work."
+      },
+      {
+        "id": "rule_delta_version_drift",
+        "priority": 20,
+        "when": {
+          "some": [
+            {
+              "var": "facts.current_version.value.items"
+            },
+            {
+              "and": [
+                {
+                  "==": [
+                    {
+                      "var": "in_delta"
+                    },
+                    true
+                  ]
+                },
+                {
+                  "==": [
+                    {
+                      "var": "matches_post_state"
+                    },
+                    false
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "decision": "block",
+        "reason_code": "delta_version_drift",
+        "reason": "A resource in the delta no longer matches the operation's post-state; restoring it would discard a later change."
+      },
+      {
+        "id": "rule_stale_operation_record",
+        "priority": 30,
+        "when": {
+          "==": [
+            {
+              "var": "facts.operation_record.value.head_matches_session"
+            },
+            false
+          ]
+        },
+        "decision": "escalate",
+        "escalate_action": "revalidate",
+        "reason_code": "stale_operation_record",
+        "reason": "The session's record of the last operation does not match the current head; revalidate before undoing."
+      }
+    ]
+  },
+  "postcondition": [
+    {
+      "id": "post_effect_within_delta",
+      "description": "Every path the effect actually modified is inside the declared delta.",
+      "check": {
+        "language": "jsonlogic/1.0+sets",
+        "expression": {
+          "subset": [
+            {
+              "var": "effect.applied_paths"
+            },
+            {
+              "var": "operation.declared_delta.paths"
+            }
+          ]
+        }
+      },
+      "on_violation": "escalate"
+    },
+    {
+      "id": "post_observed_versions_ok",
+      "description": "Every postcondition observation recorded by the adapter reports ok.",
+      "check": {
+        "language": "jsonlogic/1.0+sets",
+        "expression": {
+          "all": [
+            {
+              "var": "postconditions"
+            },
+            {
+              "==": [
+                {
+                  "var": "ok"
+                },
+                true
+              ]
+            }
+          ]
+        }
+      },
+      "on_violation": "escalate"
+    }
+  ],
+  "evidence_gap_behavior": {
+    "missing_required": "escalate",
+    "conflicting": "escalate",
+    "stale": "escalate",
+    "unreadable_source": "escalate",
+    "unsupported_granularity": "escalate",
+    "never_allow_on_gap": false
+  },
+  "metadata": {
+    "author": "thesis Phase 3",
+    "created_at": "2026-12-02T00:00:00Z",
+    "derived_from": [
+      {
+        "case_id": "aider-513",
+        "grade": "A",
+        "issue_url": "https://github.com/Aider-AI/aider/issues/513",
+        "fix_commit": "a39965a9ff3fe2fdb43dbceca1dfb69f0b805dc1",
+        "reproduction_ref": "prep/phase2/repro_combined.json"
+      }
+    ],
+    "review_status": "draft"
+  }
+}

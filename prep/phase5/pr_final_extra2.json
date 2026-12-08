@@ -1,0 +1,42 @@
+{
+ "google-gemini/gemini-cli#30017": {
+  "title": "fix(core): keep committed turns when cancelling a tool-result continuation",
+  "state": "closed",
+  "merged": false,
+  "merged_at": null,
+  "merge_commit_sha": "e7470d999740a515eea3df15e86465a53346cb5f",
+  "base_sha": "718e97c2448e0384cb582409cf4e479437bf50fe",
+  "head_sha": "3d429968a9adfc8233964ed3cbdb18ac9cf825af",
+  "created_at": "2026-10-29T02:04:55Z"
+ },
+ "google-gemini/gemini-cli#30404": {
+  "title": "fix(core): only strip the trailing .json from checkpoint names",
+  "state": "open",
+  "merged": false,
+  "merged_at": null,
+  "merge_commit_sha": "0ae6620700e7ff317ff518fc3cae4837e150827f",
+  "base_sha": "eecccfcd5aff25de5e78135ca20f7abe3f566955",
+  "head_sha": "ef66e341beed22aa1b44b0f9c9c6fea708ab6a78",
+  "created_at": "2026-11-22T12:30:10Z"
+ },
+ "google-gemini/gemini-cli#30496": {
+  "title": "fix(cli): preserve history and stop replay when checkpoint restore fails",
+  "state": "open",
+  "merged": false,
+  "merged_at": null,
+  "merge_commit_sha": "6da8c906afa1509d5be24bf22a6c6983f718c029",
+  "base_sha": "60f8082b14ffa7f10b608270232f3f57b5abbec8",
+  "head_sha": "ffeda71c4846749b3622a039323f180623dc86fc",
+  "created_at": "2026-11-27T11:18:24Z"
+ },
+ "aaif-goose/goose#13818": {
+  "title": "fix(session): restore visibility when truncate removes a compaction summary",
+  "state": "open",
+  "merged": false,
+  "merged_at": null,
+  "merge_commit_sha": "aba695e4c04c9fa6cc837bab4d8f134a41fd877e",
+  "base_sha": "8256b9ac9ffae7d19ef1db1f57e37f84c44915bd",
+  "head_sha": "24bbdf08d8e40ef10d625edf29394e6b75e5693b",
+  "created_at": "2026-11-25T14:16:23Z"
+ }
+}

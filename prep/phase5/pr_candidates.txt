@@ -1,0 +1,174 @@
+Aider-AI/aider#4858 [open] feat: add double-buffer context management
+Aider-AI/aider#4815 [closed] Add control over the size and number of historical files
+Kilo-Org/kilocode#14217 [open] fix(cli): restore sub-agent changes when reverting a session
+Kilo-Org/kilocode#14332 [open] fix(id): keep ids monotonic when the system clock steps backwards
+Kilo-Org/kilocode#16159 [open] feat(plugin): port session retention to v2 and the VS Code extension
+Kilo-Org/kilocode#16265 [closed] fix(agent-manager): stop warning when a deleted worktree had no checkpoints
+Kilo-Org/kilocode#16070 [closed] feat(vscode): restore a session to an earlier message
+Kilo-Org/kilocode#15652 [open] fix(vscode): gate settings write scope and record map gaps
+Kilo-Org/kilocode#15575 [closed] feat(vscode): migrate the context and checkpoints settings to v2
+Kilo-Org/kilocode#14685 [open] feat(cli): run automatic session retention in core
+Kilo-Org/kilocode#14364 [open] feat(vscode): auto-open diff view for edit approvals
+Kilo-Org/kilocode#14512 [closed] feat(jetbrains): add checkpoint settings and revert guidance
+Kilo-Org/kilocode#12587 [closed] fix(cli): keep session reverts atomic
+Kilo-Org/kilocode#11131 [closed] Add agent step checkpoints to VS Code
+Kilo-Org/kilocode#16025 [closed] fix(tools): rename the built-in OpenCode tool namespace to Kilo
+Kilo-Org/kilocode#16026 [closed] fix(core): keep steering from cancelling a compaction
+Kilo-Org/kilocode#15490 [open] fix(cli): make `kilo import` atomic so a malformed document leaves no partial session
+Kilo-Org/kilocode#16623 [open] fix(vscode): recover from wedged CLI instead of freezing IPC controls (#16497)
+Kilo-Org/kilocode#16679 [closed] ci: read the v2 maintainer App ID from configuration
+Kilo-Org/kilocode#14464 [closed] fix: explain file checkpoints require Git in revert notice
+OpenHands/OpenHands#17970 [open] fix: preserve toggle click targets and roll back failed skill saves
+OpenHands/OpenHands#18689 [open] fix: scope terminal command index per hook instance instead of module singleton
+OpenHands/OpenHands#19542 [open] fix: restore max-iterations auto-pause in useHandleWSEvents
+OpenHands/OpenHands#19524 [open] feat(chat): find text across persisted conversation history
+OpenHands/OpenHands#19523 [open] feat(conversation): show effective agent resources
+OpenHands/OpenHands#17189 [open] fix(skills): prevent refetch race from reverting toggle state
+OpenHands/OpenHands#19390 [closed] fix: remove stale thinking rows when conversation history changes
+OpenHands/OpenHands#19430 [open] fix: show ACP model picker when llm_model is unset but models are available
+QwenLM/qwen-code#18335 [open] fix(core): track one file under one key when tools spell its path differently
+QwenLM/qwen-code#17400 [open] fix(core): record snapshot cwd and refuse cross-directory file restores
+QwenLM/qwen-code#15603 [open] fix: preserve queued drafts and bind rewind to persisted turns
+QwenLM/qwen-code#16510 [open] fix(core): read the recent window of an over-cap session transcript
+QwenLM/qwen-code#18775 [open] feat(qwen): add product-layer legacy transcript migration for resume compatibility
+QwenLM/qwen-code#15606 [open] [to #87834306] fix: restore queue drafts and bind rewind to persistent turns on v0.25.3
+QwenLM/qwen-code#15612 [open] [to #87834306] fix: preserve cancellation intent across new requests
+QwenLM/qwen-code#12276 [open] feat(core): add local notes compaction with a strategy selector
+QwenLM/qwen-code#15518 [open] test(feishu): consolidate inbound-file coverage and pin scoped rollback
+QwenLM/qwen-code#18934 [open] perf(managed-agent): Batch Hosted Harness message reads
+QwenLM/qwen-code#15384 [closed] feat(cli): preserve OpenTUI session replay and rewind
+QwenLM/qwen-code#18884 [open] fix(serve): address hosted observation and verification follow-ups
+QwenLM/qwen-code#16664 [open] fix(acp): report max_tokens when output recovery leaves the answer truncated
+QwenLM/qwen-code#13737 [closed] fix(rewind): resolve legacy turns by source identity
+QwenLM/qwen-code#13267 [open] fix(core): re-inject path-conditional rules after their reminder is evicted
+QwenLM/qwen-code#17253 [open] test(managed-runtime): derive the fence-compaction epoch count from the journal entry size
+QwenLM/qwen-code#18480 [closed] perf(core): persist prompt-time sidecar, bound cold scans, and extend transcript index incrementally
+QwenLM/qwen-code#17827 [open] docs(loop): cancel the pending wakeup when the user asks to stop a self-paced loop
+QwenLM/qwen-code#15441 [closed] fix(acp): carry rewind identity through daemon clients
+QwenLM/qwen-code#14329 [open] fix(core): end post-compact history on a model turn after /compress
+QwenLM/qwen-code#15386 [closed] fix(cli): preserve checkpoint restore ownership and cold continuation
+QwenLM/qwen-code#15439 [closed] fix(vscode): leave edit mode after a refused edit
+RooCodeInc/Roo-Code#11284 [open] feat: rewind-on-interrupt ΓÇö clean conversation state on abort/resume
+RooCodeInc/Roo-Code#11085 [open] feat: initial checkpoint as state-driven UI element
+RooCodeInc/Roo-Code#10802 [open] feat: add button to delete checkpoints only
+RooCodeInc/Roo-Code#9880 [open] Fix checkpoint warning to show configured timeout
+RooCodeInc/Roo-Code#10502 [open] feat: create visible checkpoint before context management events
+RooCodeInc/Roo-Code#10803 [open] feat: add button to delete checkpoints only (fixes #10801)
+RooCodeInc/Roo-Code#12149 [open] feat: add "View Diff" button to task actions
+RooCodeInc/Roo-Code#11344 [open] fix: checkpoint nested-repo detection handles .git files and avoids symlink follow
+RooCodeInc/Roo-Code#10637 [open] fix: allow checkpoints when workspace has sibling git repos without root .git
+RooCodeInc/Roo-Code#11976 [open] feat: Git AI integration
+anomalyco/opencode#62028 [open] fix(core): retire instruction notices after revert resync
+anomalyco/opencode#65314 [open] fix(app): handle prompt delivery during undo
+anomalyco/opencode#65831 [open] fix(tui): handle undo of admitted messages after interrupt
+anomalyco/opencode#62023 [open] fix(core): preserve staged undo when importing sessions
+anomalyco/opencode#57581 [open] fix(app): order messages by position, not by ID string
+anomalyco/opencode#63799 [open] fix(tui): restore the typed slash command on undo
+anomalyco/opencode#61551 [open] fix(core): stop forks from replaying superseded instructions
+anomalyco/opencode#66198 [open] fix(core): restore files from the reverted assistant message
+anomalyco/opencode#62504 [open] fix(core): commit a staged revert before a goal command queues work
+anomalyco/opencode#67208 [open] feat(session): add experimental message origin metadata and timeline cards
+anomalyco/opencode#66888 [open] fix(app): hide reverted messages by transcript seq, not ID
+anomalyco/opencode#65370 [open] fix(core): scope revert to delegated subagent steps
+anomalyco/opencode#66941 [open] fix(tui): let Esc cancel a prompt that has not started
+anomalyco/opencode#64454 [open] refactor(app): break the current-server import cycle
+charmbracelet/crush#3789 [open] feat(history): add native file and conversation rewind with redo
+charmbracelet/crush#4059 [open] feat: compaction that keeps the working set
+charmbracelet/crush#3594 [open] perf(db): make secure_delete opt-in via CRUSH_SECURE_DELETE
+charmbracelet/crush#3765 [closed] ui-perf: stop coalesced wheel scrolls from rewinding to the selection
+charmbracelet/crush#3471 [closed] fix(db): fall back to rollback journal when WAL locking fails
+charmbracelet/crush#3860 [closed] feat: checkpoint entry type ΓÇö consolidated session position
+charmbracelet/crush#2996 [closed] Feat/self critic coaching
+charmbracelet/crush#2868 [closed] fix(backend): deduplicate workspaces by data directory to prevent SQLite contention
+charmbracelet/crush#2691 [closed] fix(db): cap SQLite pool to one writer to prevent NOTADB corruption
+charmbracelet/crush#2690 [closed] fix(db): prevent SQLITE_NOTADB corruption under concurrent sub-agents
+charmbracelet/crush#2618 [closed] feat: remember provider/model info per-session
+charmbracelet/crush#966 [closed] security(sqlite): enable `secure_delete` pragma
+continuedev/continue#8127 [closed] Make it easy to edit messages in the CLI and to go back to an older message
+continuedev/continue#2915 [closed] feat: add checkpoints + undo/redo for edit
+google-gemini/gemini-cli#30464 [open] feat(cli): add /fork command and rewind fork option
+google-gemini/gemini-cli#30404 [open] fix(core): only strip the trailing .json from checkpoint names
+google-gemini/gemini-cli#30496 [open] fix(cli): preserve history and stop replay when checkpoint restore fails
+google-gemini/gemini-cli#30417 [open] fix(a2a-server): enforce HTTP auth, harden createTask trust, and prevent restore path traversal
+google-gemini/gemini-cli#30463 [open] test(cli): isolate the profile command suite's restore mock
+google-gemini/gemini-cli#30186 [closed] fix(core,cli): prevent terminal model-turn 400s on resume and main-thread JSONL freezes
+google-gemini/gemini-cli#30059 [closed] fix(core,cli): preserve selected model across transient fallback, cancel, and rewind
+google-gemini/gemini-cli#29612 [closed] fix(core): enforce terminal user turn invariant and normalize request contents
+google-gemini/gemini-cli#29933 [closed] docs(readme): correct MCP examples and clarify checkpointing
+google-gemini/gemini-cli#29876 [closed] fix(core): prevent path traversal in legacy checkpoint fallback
+google-gemini/gemini-cli#29521 [closed] fix(core): contain legacy checkpoint paths to the checkpoint directory
+google-gemini/gemini-cli#29479 [closed] fix(core): contain legacy checkpoint path inside checkpoints directory
+google-gemini/gemini-cli#27685 [open] chore(lint): type JSON-parsed task data in a2a-server
+google-gemini/gemini-cli#30420 [closed] fix(a2a-server): enforce bearer token authentication and request input validation
+google-gemini/gemini-cli#29568 [closed] fix(core): implement append-only delta patching and bounded history windowing in ChatRecordingService
+google-gemini/gemini-cli#26286 [closed] fix stale state in /rewind
+google-gemini/gemini-cli#29527 [closed] fix(core): ensure request contents do not end with a model turn
+google-gemini/gemini-cli#29192 [closed] fix(checkpoint): contain legacy raw tag path inside checkpoints directory
+google-gemini/gemini-cli#30034 [closed] fix(core): honor .git/info/exclude and core.excludesFile in shadow repo
+google-gemini/gemini-cli#30017 [closed] fix(core): keep committed turns when cancelling a tool-result continuation
+google-gemini/gemini-cli#29292 [closed] fix(checkpoint): validate history is an array in loadCheckpoint (#29194)
+openai/codex#14623 [open] Trim synthetic context during rollback
+orion-agents/orion-code#343 [closed] fix: recover tool-heavy turns at the request limit
+orion-agents/orion-code#340 [closed] fix: recover interrupted long sessions
+orion-agents/orion-code#330 [closed] feat!: prepare v0.4.0 CLI/TUI release
+orion-agents/orion-code#344 [closed] feat(rsi): add the v0.4.2 Skill evaluation and adoption workflow
+orion-agents/orion-code#327 [closed] fix: v0.3.67 ΓÇö three confirmed bugs (Git viewer, history search, LSP hover)
+orion-agents/orion-code#278 [closed] fix: v0.3.26 ΓÇö structured diff integrity and Session lifecycle (#274-#277)
+orion-agents/orion-code#208 [closed] feat: deliver v0.1.9 autonomous harness
+zed-industries/zed#61952 [open] Support agent checkpoints in projects without a git repository
+zed-industries/zed#66952 [open] vim: Keep normal mode after redo restores a selection
+zed-industries/zed#66479 [open] Make GoToPreviousChange and GoToNextChange work across files and panes
+zed-industries/zed#62682 [open] agent_ui: Preserve and restore selection mentions on undo and redo
+zed-industries/zed#57499 [open] editor: Improved undo behavior for multi-key mappings
+zed-industries/zed#61309 [open] git: Preserve unchanged file mtimes when restoring agent checkpoints
+zed-industries/zed#65256 [open] terminal: Send one mouse-mode scroll report per wheel notch
+zed-industries/zed#65989 [closed] agent: Remove checkpoints
+zed-industries/zed#64323 [open] Bound git status-scan fan-out across repositories
+zed-industries/zed#58984 [open] git: Keep agent checkpoint scratch index out of the watched .git directory
+zed-industries/zed#65304 [closed] acp_thread: Skip git checkpoints for threads that can't restore them
+zed-industries/zed#64000 [closed] Reduce agent git checkpoint resource usage
+OpenHands/OpenHands#20048 [open] fix(commits): surface history read failures and preserve cached commits
+OpenHands/OpenHands#17596 [open] fix: pin the Uncommitted row to HEAD instead of the branch's whole-PR base
+OpenHands/OpenHands#17780 [open] refactor: consolidate React context modules
+OpenHands/OpenHands#19295 [open] feat(onboarding): add an operator opt-in to skip first-run setup
+OpenHands/OpenHands#17174 [open] fix: scope skills queries to the active backend
+OpenHands/OpenHands#16328 [open] refactor: Consolidate duplicate src/context/ and src/contexts/ directories
+RooCodeInc/Roo-Code#9262 [closed] feat: auto-delete old checkpoints + add optional auto task history removal
+RooCodeInc/Roo-Code#7610 [closed] feat: add Jupyter notebook cell-level support
+RooCodeInc/Roo-Code#9532 [closed] fix: preserve untracked files during checkpoint rollback
+RooCodeInc/Roo-Code#9309 [closed] fix: refresh UI after checkpoint restore operation
+RooCodeInc/Roo-Code#10403 [closed] fix: prevent checkpoint restore from auto-resuming tasks
+RooCodeInc/Roo-Code#11463 [closed] Add back post-revert bug fixes and features (Step 2)
+RooCodeInc/Roo-Code#9842 [closed] FIX + feat: add MessageManager layer for centralized history coordination
+RooCodeInc/Roo-Code#10611 [closed] Add settings search and dialog refinements
+RooCodeInc/Roo-Code#5710 [closed] Edit/Delete with Checkpoints
+RooCodeInc/Roo-Code#8178 [closed] fix: handle pending ask operations during checkpoint restore
+RooCodeInc/Roo-Code#7841 [closed] Enhance Diff View
+RooCodeInc/Roo-Code#11327 [open] fix: preserve pinned tab state when editing files
+RooCodeInc/Roo-Code#11725 [closed] fix(marketing): restore Linear integration page
+RooCodeInc/Roo-Code#11624 [closed] feat: restore Unbound as a provider
+RooCodeInc/Roo-Code#11633 [closed] feat: restore Unbound as a provider
+RooCodeInc/Roo-Code#10908 [closed] feat: add restore button to task header
+RooCodeInc/Roo-Code#11237 [closed] fix: restore Gemini thought signature round-tripping after AI SDK migration
+RooCodeInc/Roo-Code#11360 [closed] fix(checkpoints): allow checkpoints in workspaces with nested git repositories
+aaif-goose/goose#13954 [open] fix(docs): restore local documentation search
+aaif-goose/goose#13721 [open] fix(autovisualiser): restore the map basemap
+aaif-goose/goose#13405 [open] fix: restore security finding user-decision telemetry
+aaif-goose/goose#13818 [open] fix(session): restore visibility when truncate removes a compaction summary
+aaif-goose/goose#13822 [open] feat(desktop): archive chats from the sidebar
+aaif-goose/goose#13946 [open] fix(providers): preserve tool errors across session reloads
+aaif-goose/goose#13958 [open] fix(cli): honor disabled extensions on session resume
+aaif-goose/goose#13952 [open] fix(desktop): preserve configured stdio extension environments
+aaif-goose/goose#13833 [open] feat(desktop): add chronological sidebar chat history
+aaif-goose/goose#13598 [closed] fix: restore AGENT and GOOSE_TERMINAL in developer shell
+aaif-goose/goose#12187 [open] fix(config): serialize custom provider creation
+aaif-goose/goose#13677 [open] feat(oi-kit): tool pair compaction as an operation, with summaries in place
+aaif-goose/goose#13634 [open] fix(acp): use usage_update.used for context meter while preserving turn usage accounting
+aaif-goose/goose#13120 [closed] fix(desktop): restore Linux window icons
+aaif-goose/goose#12004 [closed] fix(session): normalize stale timestamp before max comparison on session resume
+aaif-goose/goose#13194 [closed] Make turn limits reusable in GDK
+aaif-goose/goose#10379 [closed] fix(acp): resume provider-native sessions
+aaif-goose/goose#11204 [closed] fix(acp): bound the handoff memo so long sessions stay resumable
+aaif-goose/goose#325 [closed] fix: [cli] Rewind messages past last user text message, ignore user tool result message
+aaif-goose/goose#54 [closed] fix: typo in exchange method `rewind`
+aaif-goose/goose#47 [closed] fix: remove unsafe pop of messages

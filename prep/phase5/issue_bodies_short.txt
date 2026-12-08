@@ -1,0 +1,1250 @@
+
+
+===== aaif-goose/goose#12003 [MISSING] 
+
+
+===== aaif-goose/goose#12804 [open] Goose unnecessarily invalidates cache that results in redoing entire prefill
+labels: []
+Goose will massively slow down as it
+1. invalidates cache due to a bug at the end of each turn, which then results in having to redo most of the prefill for each user response
+2. for tools calls it summarises them during turn which results in the same: it has to rebuild the cache potentially multiple times during the turn for no reason.
+
+You can imagine how annoying and slow this gets with a 200K context and a slow local model that keeps rebuilding its cache multiple times completely unnecessarily...
+
+**Suggested fixes in brief :**
+### A. The actual Rust source patch
+File: crates/goose-provider-types/src/conversation/tool_result_serde.rs
+
+1. In the shared serializer's Err(err) branch:
+```
+
+Err(err) => {
+    let mut state = serializer.serialize_struct("ToolResult", 3)?;
+    state.serialize_field("status", "error")?;
+    state.serialize_field("error", &err.to_string())?;
+    state.serialize_field("error_data", err)?;
+    state.end()
+}
+
+```
+2. Add the following field to both ResultFormat::Error variants:
+```
+
+#[serde(default)]
+error_data: Option<ErrorData>,
+```
+
+3. Add the backward-compatible decoder:
+```
+
+fn deserialize_legacy_error(error: String) -> ErrorData {
+    let parsed = error.split_once(": ").and_then(|(code, message)| {
+        code.parse::<i32>()
+            .ok()
+            .map(|code| (ErrorCode(code), message.to_owned()))
+    });
+    let (code, message) = parsed.unwrap_or((ErrorCode::INTERNAL_ERROR, error));
+    ErrorData {
+        code,
+        message: Cow::Owned(message),
+        data: None,
+    }
+}
+```
+
+4. Replace the tool-request error reconstruction with:
+`
+Ok(Err(error_data.unwrap_or_else(|| deserialize_legacy_error(error))))
+`
+5. Replace the tool-response error reconstruction with:
+`
+Err(error_data.unwrap_or_else(|| deserialize_legacy_error(error)))
+`
+The legacy error string is retained for backward compatibility. New records also persist structured error_data. Two focused tests passed (2/2); the Goose 1.48 release build succeeded.
+
+
+### B.  Tool summarsation
+`GOOSE_TOOL_PAIR_SUMMARIZATION: false`
+(this is what PI does which has a pretty robust UX for context management)
+
+
+
+machine generated details:
+MCP tool errors are not serialization-round-trip safe: -32002 becomes -32603: -32002, invalidating prompt caches
+## Describe the bug
+
+Goose serializes failed MCP tool results as formatted error strings, then deserializes them using an unconditional `ErrorCode::INTERNAL_ERROR` (`-32603`).
+
+For example:
+
+Original: `-32002: Tool 'read_file' not found`
+
+After reload: `-32603: -32002: Tool 'read_file' not found`
+
+Further serialization/deseria
+
+
+===== aaif-goose/goose#13942 [open] CLI session resume starts an extension disabled in the current configuration
+labels: []
+**Describe the bug**
+
+`goose run --resume` can start a stdio MCP extension saved in the session after the user disables that extension in `config.yaml`. The extension process starts and its tools become available to the model. A fresh CLI session honors the current setting.
+
+---
+
+**To Reproduce**
+
+1. Start a CLI session with an enabled, configured stdio MCP extension and end the session.
+2. Disable that extension in `config.yaml`.
+3. Resume the same session with `goose run --resume`. The extension starts and its tools are available.
+
+---
+
+**Expected behavior**
+
+Goose should surface the difference between the saved session and current settings before starting the extension. The resume policy should specify whether an explicit disable takes precedence or whether the user can explicitly opt to restore the extension.
+
+---
+
+**Please provide the following information**
+
+- **OS & Arch:** Debian 12, x86_64
+- **Interface:** CLI
+- **Version:** Reported on v1.60.2, with a source check against v1.61.1 by the reporter
+- **Extensions enabled:** A configured stdio MCP server
+- **Provider & Model:** Anthropic API, Claude Opus 5
+
+---
+
+**Additional context**
+
+Split from #13902, originally reported by @Android-Login-Analysis. Related to #11084, which discusses restoring a sessionΓÇÖs saved list after an extension was uninstalled.
+
+Do not begin implementation until the issue reaches **Ready** on the [Goose Issues board](https://github.com/orgs/aaif-goose/projects/1).
+
+
+===== QwenLM/qwen-code#13113 [open] Session becomes unopenable: "Transcript snapshot is too large to index" ΓÇö file_history_snapshot grows quadratically and the 256 MiB index limit is hardcoded
+labels: ['priority/P1', 'type/bug', 'category/core', 'scope/session-management', 'scope/settings', 'status/ready-for-human']
+## Summary
+
+A long-running session that touches many files grows its `.jsonl` transcript without bound and
+eventually exceeds a hardcoded 256 MiB index limit. From that point the session cannot be opened at
+all ΓÇö every `POST /session/:id/load` fails with:
+
+```
+Transcript snapshot for session <id> is too large to index (332509805 bytes, max 268435456 bytes)
+```
+
+There is no setting, env var, or in-product recovery path. The user has to hand-edit the JSONL or
+abandon the session.
+
+## Environment
+
+- `@qwen-code/qwen-code` **0.23.4** (installed CLI, `qwen serve` daemon on 127.0.0.1:4170)
+- macOS 26.6.2 (darwin), node v26.4.0
+- Long agentic session: many `read_file`/edit tool calls plus many subagents over ~2 days
+
+## Observed sizes (same session)
+
+| record kind | records | bytes |
+| --- | --- | --- |
+| `system/file_history_snapshot` | 1 566 | **211 MB** |
+| `system/ui_telemetry` | 41 953 | **99 MB** |
+| `tool_result` + `assistant` + `user` (the actual conversation) | ~2 450 | ~20 MB |
+| everything else (`session_source`, `custom_title`, ΓÇª) | ~7 600 | ~3 MB |
+| **total** | 53 673 | **332 MB** |
+
+After manually dropping telemetry + superseded snapshots the file was 23 MB and the session opened
+fine. Within ~3 hours of further work it was **297 MB again**:
+
+| record kind | records | bytes |
+| --- | --- | --- |
+| `system/file_history_snapshot` | 648 | **228 MB** (Γëê0.35 MB per record, and growing) |
+| `system/ui_telemetry` | 16 699 | **40 MB** |
+
+So this is not a one-off; the transcript re-reaches the limit within hours of active work
+(~90 MB/hour in this session).
+
+## Suspected root causes
+
+### 1. `file_history_snapshot` is a cumulative map rewritten on every file-touching turn
+
+Each record carries the **entire** `file -> {backupFileName, version, backupTime}` map, so the record
+size grows with the number of distinct files touched and the total grows quadratically. The chat
+recording service already implements exactly the dedup that is needed here for a *different*
+snapshot kind, with a comment describing this very failure mode:
+
+```js
+/**
+ * Records an attribution state snapshot for session persistence.
+ * ΓÇª
+ * Deduplicates identical successive writes: if the snapshot's JSON
+ * form is byte-identical to the last one we wrote, skip the append.
+ * Without this, sessions that touch many files would write a full
+ * duplicate of the entire snapshot to the JSONL on every turn, even
+ * when nothing changed ΓÇö inflating session size and slowing /resume.
+ */
+recordAttributionSnapshot(snapshot) { ΓÇª if (json === this.lastAttributionSnapshotJson) return; ΓÇª }
+`
+
+
+===== QwenLM/qwen-code#15674 [open] Deferred review findings from PR #15441: fix(acp): carry rewind identity through daemon clients
+labels: ['priority/P3', 'status/blocked', 'category/performance', 'scope/session-management', 'type/enhancement', 'daemon', 'scope/web-shell', 'scope/cli', 'scope/sdk']
+Ledger for review findings deferred from #15441 (`fix(acp): carry rewind identity through daemon clients`).
+
+Scope note: #15441 is `+3224/-422` across 42 files, past the 1500-addition ceiling this repo's patrol uses for
+"stop growing the PR". Every item below is a **[Suggestion]** ΓÇö no Critical is recorded here, and none is
+outstanding on the PR. Each was re-verified by reading the blob at live head
+`181e23b25186b6de6ad3da32efed3952f2d97102` (not at the bot's anchor `a309443e4615`, which is 4 PR-own commits
+back). Coordinates below are the **live-head** ones; where the original finding cited a drifted line, the drift
+is named inline.
+
+Deferral reason is the same for all four and is stated per item anyway: the fix adds production code or new
+copy, which this PR's size ceiling forbids, and pushing it would unlock no gate ΓÇö the PR is `REVIEW_REQUIRED`
+at 0 of 2 required approvals with no live CHANGES_REQUESTED review, and its only required status check
+(`Lint & Static (ubuntu-latest, Node 22.x)`, ruleset 9234124) is green on live head.
+
+---
+
+## Item 1 ΓÇö R1-4: inline `replay` on `session_rewound` can exceed the per-subscriber queue budget
+
+**Verdict: REAL mechanism, verified. Consequence is eviction + reconnect churn, not a wrong transcript.**
+
+- `packages/acp-bridge/src/session-control-plane.ts:16370` publishes `replay: survivingReplay` inside the
+  `session_rewound` payload; `survivingReplay` is the full reseeded prefix from
+  `entry.events.seedReplayEvents(prefix.map(...))` at `:16297` (only call site, `:16370` is the only publish).
+- Per-subscriber cap is `DEFAULT_MAX_QUEUED_BYTES = 2 * 1024 * 1024` (`eventBus.ts:189`);
+  `DEFAULT_REPLAY_BUDGET_BYTES` is 4├ù that (`:190`).
+- The prefix itself is bounded by the *window* caps, not the queue cap:
+  `DEFAULT_COMPACTED_REPLAY_MAX_BYTES = 4 MiB` and `DEFAULT_MAX_JOURNAL_BYTES = 8 MiB`
+  (`packages/acp-bridge/src/replayWindowLimits.ts:7` and `:11`). So a frame 2ΓÇô8 MiB wide is constructible.
+- `BoundedAsyncQueue.push` admits an over-budget frame only on an empty backlog (first-item rule,
+  `eventBus.ts:1237-1250`) and otherwise returns `{ ok: false, reason: 'queue_bytes_overflow' }`.
+- The sole degrade hook cannot shrink this event: `mcpAppTextFallback` (`eventBus.ts:278-282`) returns
+  `undefined` for anything that is not a `session_update` carrying a `tool_call`/`tool_call_update` with an
+  `mcp_app` `rawOutput` ΓÇö `session_rewound` is not that shape.
+- **Recovery path confirmed, which is why this is a Suggestion and not a Critical:** resume force-pushes ring
+  frames past the per-subscriber cap (`eve
+
+
+===== QwenLM/qwen-code#13869 [open] Deferred review findings from PR #13737: fix(rewind): resolve legacy turns by source identity
+labels: ['priority/P2', 'status/on-hold', 'type/bug', 'category/ui', 'scope/session-management', 'scope/testing', 'scope/cli']
+Source: PR #13737 ΓÇö `fix(rewind): resolve legacy turns by source identity` (head at review time `9c9079029e`).
+
+These are **review Suggestions deferred by scope**, not a blanket claim of reproduced bugs. The item-by-item evidence remains pinned to its stated historical head; "VERIFIED" means the described code shape was present, not necessarily a reproduced user-visible failure. Resolving a corresponding review thread records a deferral, not a fix. #13737 remains Critical-only scope correction, not an absolute round cap. The experimental c1de list-rank projection is withdrawn by4c0d03fc; R3-1's identity-backed repair is delivered in `f71ff86f4f` and its verified thread is resolved; the Suggestions below remain follow-up. [Current actual-producer verification](https://github.com/QwenLM/qwen-code/pull/13737#issuecomment-6139059338). [Corrected experiment and scope report](https://github.com/QwenLM/qwen-code/pull/13737#issuecomment-6137596597).
+
+Order is by value. #1 is the only one with a durable-data path.
+
+---
+
+## 1. `R1-4` ΓÇö rewind snapshot batch is sliced in UI space while its sibling argument is in recorder space
+
+- Thread: `PRRT_kwDOPB-92c6rGZCt`
+- File: `packages/cli/src/ui/AppContainer.tsx:4437`
+- Class: index-space mismatch, real correctness bug with a durable data path
+
+VERIFIED at head. One call takes two different index spaces:
+
+```
+:4318  recordingTurnIndex = recordingService.getRewindTurnIndex(rewindId)   // recorder space
+:4400  for (const h of originalHistory) { ΓÇª if (isRealUserTurn(h)) targetTurnIndex++ }  // UI space
+:4436  recordingService?.rewindRecording(
+:4437    recordingTurnIndex, ΓÇª,
+:4443    config.getFileHistoryService().getSnapshots().slice(0, targetTurnIndex + 1))
+```
+
+Argument 1 moved to identity resolution in this PR; argument 3 (the surviving-snapshot batch) still counts visible `isRealUserTurn` UI rows. Before the PR both were the same UI ordinal, so the retained-turn set and the re-recorded snapshot set moved together.
+
+Two failure paths:
+- A recorded turn with a snapshot but no visible UI row (e.g. image-only: `client.ts` snapshots and records every `UserQuery`, `resumeHistoryUtils.ts` pushes a UI row only `if (text)`) is omitted from the batch. `rewindRecording` re-roots `lastRecordUuid` and then re-records only the batch, so the omission is unrecoverable, not deferred: after cold resume the turn still shows as retained while its checkpoint is gone, and a later `both`-mode rewind to it fails with "Cannot restore files".
+- Past `MAX_SNAPSHOTS = 100` (`fileHistoryService.ts`) snapshots are evicted while `turnPromptI
+
+
+===== QwenLM/qwen-code#8885 [open] fix(session): align rewind indexes with automatic user-role history entries
+labels: ['priority/P1', 'type/bug', 'category/core', 'scope/session-management', 'daemon']
+## Background
+
+PR #8838 exposed a pre-existing mismatch between two rewind index spaces:
+
+- Model-facing Content history can contain automatic user-role entries such as cron prompts, background notifications, stop continuations, and standalone mid-turn input.
+- ChatRecordingService turn boundaries and file-history snapshots intentionally count ordinary user prompts.
+- After transcript replay, Content no longer carries the ChatRecord subtype, so Session cannot reliably distinguish those entries by scanning API history alone.
+
+A partial parallel boolean array was attempted in #8838, but review found that it drifts across send failures, retry/continue orphan stripping, manual and reactive compression, restoreHistory, and mid-turn merge behavior. That approach was removed from the scheduled-task PR.
+
+## Failure modes
+
+A resumed history shaped like user A -> automatic entry -> user B can expose a rewind count that disagrees with transcript boundaries. Selecting the advertised target may truncate at the automatic entry, throw as unreachable, or re-root the transcript and file snapshot at a different turn.
+
+The same invariant can break in live sessions when history is replaced or mutated outside the normal send path, including retry cleanup and compression.
+
+## Expected direction
+
+Provide one authoritative rewind-boundary model shared by API-history truncation, ChatRecordingService boundaries, and file-history snapshot enumeration. It must remain aligned across:
+
+- live sends and automatic turns
+- resume and transcript replay
+- retry, continue, cancellation, and preserved orphan entries
+- regular, hard-tier, reactive, and compress-fast history replacement
+- restoreHistory and mid-turn message merge behavior
+
+Automatic entries must remain visible to the model and transcript without becoming human rewind targets.
+
+## Regression coverage
+
+Cover at least user A -> cron -> user B, notifications, standalone and merged mid-turn input, retry after a failed stream, repeated rewind, restoreHistory, regular compression, hard-tier/reactive compression, and compress-fast resume.
+
+## Relationship
+
+Tracked separately from #8838 so the scheduled-task prompt persistence fix remains narrow and does not ship a partial rewind state machine.
+
+
+===== QwenLM/qwen-code#16215 [open] bug(core): message deletion fails with "lacks reliable identities" for every turn before a compression checkpoint written without promptIds
+labels: ['priority/P1', 'type/bug', 'category/core', 'scope/web-shell', 'scope/core']
+## What happened?
+
+In Web Shell, selecting a message group from a turn that happened **before** a
+`/compress` checkpoint and clicking "Delete selected" fails with:
+
+> This history lacks reliable identities needed to safely delete the selected messages.
+
+That is the client rendering of `409 message_history_invalid`
+(`messageDelete.invalidHistory`, `packages/web-shell/client/hooks/useMessageDeletion.ts`).
+The daemon throws `MessageGroupDeletionError('invalid_history',
+'This compression checkpoint has no reliable raw input identities')` from
+`pruneCompression()` in `packages/core/src/utils/message-group-deletion.ts`:
+
+```ts
+if (!payload.promptIds) {
+  if (affectsEarlierInput && prefix !== payload.compressedHistory.length) {
+    throw new MessageGroupDeletionError('invalid_history',
+      'This compression checkpoint has no reliable raw input identities');
+  }
+```
+
+i.e. the `chat_compression` record that follows the deleted turn has **no
+`promptIds` array** and carries entries beyond the summary prefix
+(`summaryPrefixLength < compressedHistory.length`).
+
+The mainstream compression paths produce exactly such checkpoints.
+`recordChatCompression()` (`packages/core/src/services/chatRecordingService.ts`)
+writes the field only when `promptIds.some(Boolean)`, and the per-entry ids come
+from symbol metadata stamped on in-memory history entries
+(`getApiHistoryPromptId`). The `newHistory` built by `ChatCompressionService`
+and recorded for manual `/compress` and auto-compaction (the `tryCompress` path
+in `packages/core/src/core/llm-chat.ts`) consists of freshly constructed summary
+entries (state snapshot, ack, restored recent-file context, model continuation)
+plus an optional pending user message ΓÇö none of them carries the stamp, so all
+ids are null and the field is dropped from the checkpoint. (The hard-rescue path
+in the same file records the live history verbatim, which retains the stamped
+raw-prompt entries, and does write the field.)
+
+Consequence: in any session that has gone through at least one manual or
+auto-compression, **every turn before the latest such checkpoint is permanently
+undeletable**, and the only selectable window is turns after the latest
+compression ΓÇö which in long-running sessions is typically empty.
+
+### Evidence (v0.26.4, real session transcript)
+
+A 1305-record session transcript with two `system/chat_compression` checkpoints
+written the same day by v0.26.4 (08:58 and 14:11 local):
+
+- Both checkpoint payloads contain only
+  `completedToolCallIds, compressedHistory, contextPrefixLength, info,
+  summaryPrefixLength` ΓÇö **no `promptIds`**.
+-
+
+
+===== QwenLM/qwen-code#15386 [closed] fix(cli): preserve checkpoint restore ownership and cold continuation
+labels: []
+## What this PR does
+
+Restores an existing Ink checkpoint through the real tool scheduler, pairs the actual replay result with the original logical call, and publishes the restored active journal branch for follow-up and cold resume. It preserves Read permissions, rejects stale owners and completions, and keeps subsequent ordinary rewind aligned with the restored prompt ancestry.
+
+Current head `78e5d2fd` incorporates the actual merged main `b44e0333` containing #15384. The complete 28-file batch is now based on main and prepared for maintainer review. Complete OpenTUI checkpoint creation and capture/writer integration remain in dependent #15389.
+
+## Why it's needed
+
+Loading checkpoint history clears prior-read authority, while a new physical execution can leave the original logical call unpaired. Retaining discarded journal answers or stale prompt indexes then makes a cold resume or subsequent rewind reconstruct the wrong context. The change preserves normal permission and cancellation boundaries and persists the actual new result without fabricating successful siblings or atomic rollback.
+
+The complete transaction, real consumer, permissions and regression evidence stay together: **28 files, +5,482/ΓêÆ119, 5,601 changed lines** relative to main. This comprises 1,237 production lines, 4,251 test/fixture lines, 90 bilingual design lines and 23 workflow lines. It exceeds the advisory 2ΓÇô3k target to retain the complete behavior and tests together, and stays below the requested 6,000-line ceiling.
+
+## Reviewer Test Plan
+
+### How to verify
+
+- Create a real model Read/Edit checkpoint, retain backup A, restore and approve one local replay. The next explicit request must pair the actual NEW replay result with the original logical call, preserving the original model arguments even when authorized execution arguments differ.
+- Quit naturally and resume the same session. Active context must retain the NEW result and exclude the discarded OLD result and answer; physical raw records remain available for audit.
+- After restore, submit a new prompt and rewind it normally. The retained original prompt, restored tool result and successor ancestry must survive; discarded prompt identities must no longer resolve.
+- Reject missing, ambiguous, paired, wrong-session or wrong-prompt bindings before history/filesystem effects. Permission denial, cancellation, replaced owners and stale Reads must not authorize an edit or publish into a successor.
+- Hold the real completion finalizer, cancel, then release it. Neither durable publication nor API append should occur; healthy imme
+
+
+===== google-gemini/gemini-cli#25646 [MISSING] 
+
+
+===== google-gemini/gemini-cli#29829 [MISSING] 
+
+
+===== google-gemini/gemini-cli#30403 [open] bug(core): checkpoint names are mangled when the edited file name contains .json
+labels: ['status/need-triage']
+### What happened?
+
+Checkpoint names are mangled when the edited file's name contains `.json` (for example `package.json` or `tsconfig.json`).
+
+In `packages/core/src/utils/checkpointUtils.ts`, `processRestorableToolCalls` and `getCheckpointInfoList` both derive the checkpoint name with `String.replace('.json', '')`. That removes the **first** `.json`, not the extension. Checkpoint file names embed the edited file's basename (`<timestamp>-<basename>-<toolName>.json`), so:
+
+- written file: `2026-11-22T12-23-32_834Z-package.json-replace.json`
+- name returned in `toolCallToCheckpointMap` and by `getCheckpointInfoList`: `2026-11-22T12-23-32_834Z-package-replace.json`
+
+`/restore` (ACP and a2a-server) appends `.json` to the name it is given and reads that file, so restoring by the reported name fails with `File not found`.
+
+### What did you expect to happen?
+
+The reported checkpoint name should be the file name minus only the trailing `.json`, so it points back at the file that was written.
+
+### Client information
+
+Reproduced on current `main` with a unit-level reproduction (no live session needed): call `processRestorableToolCalls` with `args: { file_path: 'src/package.json' }` and compare `toolCallToCheckpointMap.get(callId) + '.json'` against the key in `checkpointsToWrite`. They differ.
+
+### Login information
+
+Not applicable.
+
+### Anything else we need to know?
+
+The fix is a one-line change in each place (`/\.json$/` instead of `'.json'`) plus regression tests. I have it ready and will open a PR referencing this issue.
+
+
+
+===== google-gemini/gemini-cli#29028 [closed] bug: abort-time history rollback becomes a silent no-op after mid-prompt CONTENT_TRUNCATED compression
+labels: ['status/need-triage', 'area/agent', 'Stale']
+## What happened?
+
+When a stream is aborted, `GeminiChat` rolls history back to a snapshot length captured once per prompt id (`promptOriginalHistoryLength`). If history shrank mid-prompt ΓÇö which happens when auto-compression hits the `CONTENT_TRUNCATED` path and calls `setHistory(newHistory)` ΓÇö the snapshot is now **larger** than the current history. `AgentHistory.rollback()` silently no-ops for out-of-range lengths, so the half-committed user/tool-response turn survives the abort, and `lastPromptTokenCount` is "restored" to a stale, larger value.
+
+## Affected code
+
+`packages/core/src/core/geminiChat.ts:736-748` (finally block):
+
+```ts
+if (isAborted && originalLength !== undefined) {
+  this.agentHistory.rollback(originalLength);
+  // ...
+  if (originalTokenCount !== undefined) {
+    this.lastPromptTokenCount = originalTokenCount;
+  }
+```
+
+`packages/core/src/utils/agentChatHistory.ts:53-57`:
+
+```ts
+rollback(length: number) {
+  if (length >= 0 && length <= this.history.length) {
+    this.history = this.history.slice(0, length);
+  }   // out-of-range: silent no-op
+}
+```
+
+`packages/core/src/core/client.ts:1240-1248` ΓÇö the shrink that invalidates the snapshot:
+
+```ts
+} else if (info.compressionStatus === CompressionStatus.CONTENT_TRUNCATED) {
+  if (newHistory) {
+    this.getChat().setHistory(newHistory);
+```
+
+The snapshot is captured once per prompt at `geminiChat.ts:437-440` and reused across all sends of that prompt.
+
+## How can this be reproduced?
+
+1. Long session with a previously failed summarization so truncation is armed.
+2. Trigger `CONTENT_TRUNCATED` compression mid-prompt (history shrinks below snapshot).
+3. Cancel the next stream (ESC).
+4. Inspect history: the aborted turn's trailing entries remain; token count was reset to the pre-truncation value.
+
+## What did you expect to happen?
+
+Rollback should clamp to the current reality (or re-capture the snapshot whenever history is replaced), leaving consistent state after an abort.
+
+## Impact
+
+Post-abort state corruption: dangling half-turns (e.g., a `functionResponse` needing the interrupted-placeholder patch) persist in history after cancellation.
+
+## Suggested direction
+
+Re-capture `promptOriginalHistoryLength` inside `setHistory()`/compression application, or make rollback `Math.min(length, this.history.length)` with the caller aware of the adjustment.
+
+---
+
+*Found by source audit on current `main` (commit `5411f113c`); platform-independent. No open issue/PR covering this was found (searched: abort rollback truncated history).*
+
+
+
+===== charmbracelet/crush#3461 [MISSING] 
+
+
+===== anomalyco/opencode#63884 [open] Parent timeline revert misses file edits from background subagents
+labels: ['type/bug', 'status/repro-simulated', 'area/sessions-storage', 'version/v2', 'platform/macos']
+### Description
+
+Parent timeline revert does not undo a file edit made by a background subagent. The same edit made directly by the parent reverts correctly.
+
+This came in as a report on the OMO-Slim tracker: alvinunreal/oh-my-opencode-slim#1859. Thanks to @ismailokta for a clean repro. I traced it through the source. I have not reproduced it live.
+
+Repro, from the report:
+
+1. `file.txt` contains `line 1` and `line 2`.
+2. Prompt the parent: "Use the fixer subagent in the background to append exactly `line 3` to `file.txt`. Wait for it to finish."
+3. After the subagent finishes, open `/timeline` in the parent, select that prompt, and choose Revert.
+4. Expected: `file.txt` goes back to two lines.
+5. Actual: "1 message reverted", the prompt returns to the composer, and `file.txt` still has `line 3`. The revert summary lists no file change.
+
+Control: the parent edits the same file directly over five prompts. Reverting the `line 3` prompt restores two lines and shows `3 messages reverted` with `M file.txt -3`.
+
+### What the source says
+
+I read v2.2.0 (the tag this repo pins) and v2.2.7 for the two files below. They match in the relevant parts.
+
+- `SessionRevert.plan` (`packages/core/src/session/revert.ts`) builds the restore set only from `snapshot.files` on the parent's assistant messages after the reverted message.
+- `snapshot.files` is a diff of the whole worktree between a step's start and end snapshot (`packages/core/src/session/runner/step.ts`, the `startSnapshot` / `snapshots.files` block). It is not scoped to a session.
+- A background subagent returns right away. Its writes land after the parent step has ended, so they fall inside no parent step window. No parent message lists the file, so the plan never restores it.
+- A foreground subagent blocks inside the parent's tool call, so its writes should land inside the parent step and revert. I have not tested this.
+
+I did not check `subagent.ts` at v2.2.7. Two directions that might fit: include files written by child sessions (`parentID` is the parent) after the revert boundary in `plan()`, or record the child's snapshot files on the parent when the background job completes. I don't know the design constraints well enough to pick one.
+
+Related: #15877, closed as a question. It asks whether `/undo` should roll back child sessions.
+
+### Plugins
+
+oh-my-opencode-slim v3.0.7
+
+### OpenCode version
+
+v2.2.7 (per reporter)
+
+### Steps to reproduce
+
+See above.
+
+### Operating System
+
+macOS
+
+### Terminal
+
+Ghostty
+
+
+
+===== openai/codex#59156 [open] Desktop checkpoint staging ballooned a zero-commit git repo to 385 GB with orphaned tmp_pack files on binary-heavy workspaces
+labels: ['bug', 'app', 'session', 'performance']
+## Summary
+
+The ChatGPT desktop app's Codex background service checkpoints the open workspace with git. On a workspace that contains large binary assets, this turned a git repository with **zero commits** into a **385 GB** object store, filled with orphaned `tmp_pack_*` files, and repeatedly pushed the system disk to capacity.
+
+## Environment
+
+- macOS (Apple Silicon), ChatGPT desktop app with the Codex framework helper (Codex Service process)
+- Workspace: a regular folder under the user's Documents directory, initialized as an empty git repo (no commits, no remotes)
+- The workspace contains roughly 100 GB of large binary files (many individual files between 0.5 and 20 GB) in several subfolders, plus ordinary text/document files
+
+## What happened
+
+- `.git/objects/pack/` accumulated **35+ `tmp_pack_*` files totaling 279 GB** plus about **106 GB of completed packs**, while `git log`, `git ls-files` and the index all showed nothing: 0 commits, 0 tracked files.
+- The only references were internal checkpoint refs under `.git/refs/codex/turn-diffs/checkpoints/` (10 entries).
+- `tmp_pack_*` timestamps spanned several days and correlated with active assistant work sessions in that workspace. New ones appeared while I was only reading files, confirming a background writer.
+- System disk (1 TB) repeatedly dropped below 20 GB free, interrupting other work.
+
+## Root cause analysis
+
+Caught the writer in the act with lsof:
+
+```
+git  <pid>  ...  .git/objects/pack/tmp_pack_XXXX (12.5 GB and growing, 100% CPU)
+```
+
+The process command line:
+
+```
+/Applications/Xcode.app/Contents/Developer/usr/bin/git \
+  -c safe.bareRepository=explicit -c core.hooksPath=/dev/null -c core.fsmonitor= \
+  add --sparse --pathspec-from-file=- --pathspec-file-nul
+```
+
+Its parent process was the ChatGPT app's `Codex (Service)` helper. So the checkpoint staging:
+
+1. Stages everything in the workspace that is not covered by `.gitignore` (it does respect `.gitignore`).
+2. On a workspace with tens of GB of binaries, the `git add` runs for tens of minutes at 100% CPU.
+3. When the staging is interrupted (session end, app restart, timeout), git leaves an orphaned `tmp_pack_*` behind. There is no cleanup of these.
+4. Occasionally a staging completes and the data lands in a real pack referenced only by the internal checkpoint refs, so it is never pruned by normal gc flows that assume reachable history.
+
+With `.gitignore` only covering tool folders but not the large data folders, every checkpoint re-staged ~100 GB.
+
+## Workaround
+
+- Add the large binary directories to the workspace `.gitignore` (the stagin
+
+
+===== openai/codex#44141 [open] [0.153.4] Rollout migration drops compacted records over 16 MiB; suspected cause of context overflow after resume
+labels: ['bug', 'context', 'app', 'session']
+### What version of the Codex App are you using (From ΓÇ£About CodexΓÇ¥ dialog)?
+
+26.903.61454 (bundled CLI/app-server 0.153.4)
+
+### What subscription do you have?
+
+Not disclosed (privacy).
+
+### What platform is your computer?
+
+macOS
+
+### What issue are you seeing?
+
+## Summary
+
+The legacy-to-paginated rollout reader discards any individual JSONL record larger than 16 MiB before parsing its type. This also affects `compacted` records containing `replacement_history` and `guardian_history`. Ordinary compaction persistence can write such records without that limit.
+
+**Requested action:** preserve these replay-critical checkpoints during migration, or fail without publishing the replacement rollout. Add regression coverage for oversized `compacted` records and resume equivalence. This request follows from the reader/writer mismatch even if the incident's complete causal chain cannot yet be reproduced.
+
+A long-running, image-containing task successfully compacted and continued working, but later failed with context-window errors after reopening. Local inspection found multiple compaction completion markers without corresponding full checkpoint records. The last surviving checkpoint was just below the migration limit.
+
+**Evidence boundary:** the size filter is confirmed in source. Its responsibility for the missing checkpoints and the subsequent overflow is a strong hypothesis, not a captured before/after migration reproduction. No per-record deletion log or pre-migration snapshot was available.
+
+## Environment
+
+Background paginated-rollout migration was enabled; the inspected history was already paginated. The first failure happened before custom context-window overrides were added. Increasing the configured window afterward did not recover the task.
+
+## Confirmed source behavior
+
+References are pinned to `rust-v0.153.4`:
+
+1. [`read_rollout_record`](https://github.com/openai/codex/blob/rust-v0.153.4/codex-rs/thread-store/src/local/rollout_migration.rs#L1207-L1240) uses a [16 MiB per-line limit](https://github.com/openai/codex/blob/rust-v0.153.4/codex-rs/thread-store/src/local/rollout_migration.rs#L74). An oversized line is drained and returned as `line: None`, regardless of record type.
+2. The [canonicalization loop](https://github.com/openai/codex/blob/rust-v0.153.4/codex-rs/thread-store/src/local/rollout_migration.rs#L949-L979) skips those records. Successful migration then [publishes the replacement file](https://github.com/openai/codex/blob/rust-v0.153.4/codex-rs/thread-store/src/local/rollout_migration.rs#L811-L825).
+3. [`replace_compacted_history`](http
+
+
+===== openai/codex#40907 [open] [Windows][Work] Reopening a thread restores an older checkpoint and hides later conversation turns
+labels: ['bug', 'windows-os', 'app', 'session']
+### What version of the Codex App are you using?
+
+Exact app/package version was not captured yet. Observed in the current Windows ChatGPT/Codex Desktop app on 2026-08-27.
+
+### What subscription do you have?
+
+Paid ChatGPT account; exact tier not included in this public report.
+
+### What platform is your computer?
+
+Windows desktop; exact Windows build not captured yet.
+
+### What issue are you seeing?
+
+## Summary
+
+A long-running **ChatGPT Work** thread repeatedly reopens at the same older task/checkpoint even though the conversation continued beyond that point.
+
+Later user and assistant turns definitely existed after the checkpoint, but after leaving the thread and returning to it, those later turns are no longer visible. The thread appears to have rolled back to an older visible state without any warning or recovery option.
+
+This is more serious than restoring the wrong scroll position: the later conversation content cannot be reached by scrolling because the visible transcript ends at the stale checkpoint.
+
+I am intentionally describing this as a **visible history rollback / thread rehydration failure** rather than confirmed permanent data deletion. It has not yet been verified whether the canonical rollout/history still contains the missing turns.
+
+## Actual behavior
+
+- The Work thread is used normally and receives additional turns after a specific earlier checkpoint.
+- After switching away from the thread, closing/reopening the app, or later returning to the thread, the UI repeatedly restores the same older checkpoint.
+- Later turns that previously existed are absent from the visible transcript.
+- The UI provides no warning that history hydration is incomplete or stale.
+- Returning to the thread again reproduces the same rollback point.
+
+In the captured reproduction, the affected Work thread also displayed a stale `Thinking` state near that older checkpoint, but the main defect is the missing later transcript after reopening.
+
+## Steps to reproduce
+
+1. Open a long-running ChatGPT Work thread in the Windows desktop app.
+2. Continue the conversation for multiple user/assistant turns beyond an earlier assistant/tool-activity checkpoint.
+3. Switch to another thread or project, or close and reopen the desktop app.
+4. Return to the affected Work thread.
+5. Observe that the thread opens at the same older checkpoint.
+6. Scroll to the bottom and verify that the later turns that previously existed are no longer present.
+7. Leave and reopen the thread again; the same older visible state is restored.
+
+The problem occurs repeatedly on the affected thread rather than
+
+
+===== openai/codex#54456 [open] [Windows Desktop] Direct user approval becomes untrusted after history restoration (history_missing_checkpoint)
+labels: ['bug', 'windows-os', 'app', 'session']
+## Summary
+
+In a long-running Codex Desktop chat, a direct human approval for a precisely scoped update was present in the review transcript but was not retained as a trusted user instruction. Automatic review assigned `user_authorization=unknown` and denied the operation because the apparent authorization existed only in untrusted quoted history.
+
+This report describes an observed provenance/authorization mismatch. The internal implementation defect and causality are **not established**. No bypass or relaxation of safety review is requested.
+
+## Environment
+
+- Windows, x64; Codex Desktop.
+- Locally observed desktop package version: `26.1007.9446.0`.
+- Running Codex engine: `0.162.0-alpha.17.2`; the running app and PATH resolved to the same engine executable.
+- Long-running chat originally created on engine `0.151.0-alpha.7.2`; current `history_mode=paginated`.
+- Restricted workspace filesystem boundary and automatic approval reviewer remained enabled.
+
+## Observed sequence
+
+1. An operation was denied because authorization was not recognized.
+2. The human then directly approved an exact, bounded two-cell update in their existing spreadsheet.
+3. The next review input included that direct message as a `user:` transcript item, but not in `RETAINED USER INSTRUCTIONS`.
+4. The reviewer again assigned `user_authorization=unknown` and denied the operation, explaining that authorization appeared only in untrusted quoted history.
+5. A subsequent structured confirmation card describing the same two-cell scope received the human's affirmative answer. The normal connector and safety review then returned `user_authorization=high` / `outcome=allow`. Readback confirmed that only the two intended cells changed.
+
+Step 5 recovered that individual operation; it did not repair the provenance-restoration problem. Requiring repeated confirmation cards adds user effort and is not the requested permanent solution.
+
+This is a historical observed sequence, **not a clean minimal or deterministic reproducer**. No fresh production mutation was performed to reproduce the bug for this report.
+
+## Sanitized diagnostic observations
+
+The locally retained metadata on the actual direct human message contained:
+
+```json
+{"client_authored":false,"mcp_attribution":{"status":"attribution_error","error_reason":"restored_error_unknown"}}
+```
+
+Affected review-input metadata contained:
+
+```json
+{"mcp_attribution":{"status":"attribution_error","error_reason":"history_missing_checkpoint"},"guardian_retained_omissions":{"user_instructions":true,"assistant_context":true}}
+```
+
+The direct approval text 
+
+
+===== openai/codex#32851 [open] Resume after rollback of compacted turn replays discarded assistant output
+labels: ['bug', 'CLI', 'context', 'session']
+## Summary
+
+Resuming a thread after rolling back a user turn that compacted mid-turn can replay assistant or tool output from the discarded turn into the model history.
+
+## Affected path
+
+On current `main` (`84696e3d57`), `codex-rs/core/src/session/rollout_reconstruction.rs` selects the suffix after a `Compacted { replacement_history: Some(_) }` marker during the reverse scan. That selection happens before the active segment is finalized. The later `ThreadRolledBack` handling rejects that segment, but it does not clear the already-selected suffix.
+
+Forward replay therefore starts after the rejected compaction marker. The subsequent rollback has no retained user-message boundary to remove, so post-compaction assistant or tool response items from the rolled-back turn remain in the reconstructed history.
+
+## Reproduction shape
+
+Persist rollout items in this order:
+
+1. A completed surviving user turn.
+2. A second user turn with a user response item.
+3. `Compacted` with `replacement_history: Some(...)` within that second turn.
+4. A post-compaction assistant response item.
+5. Completion of the second turn.
+6. `ThreadRolledBack { num_turns: 1 }`.
+
+Resuming should reconstruct only the first turn. Instead, the post-compaction assistant response item from the rolled-back second turn is retained.
+
+## Expected behavior
+
+All model-visible items belonging to a rolled-back user turn should be absent after resume, including items written after an in-turn compaction checkpoint.
+
+## Suggested regression and fix
+
+Extend `record_initial_history_resumed_rollback_drops_incomplete_user_turn_compaction_metadata` in `codex-rs/core/src/session/rollout_reconstruction_tests.rs` with a post-compaction assistant response item and assert that the reconstructed raw history does not contain it.
+
+Keep a checkpoint's replacement history and suffix on the active replay segment, then publish both only after `finalize_active_segment` has accepted the segment. The rollback-skip path should discard both together.
+
+
+
+===== openai/codex#64283 [open] A subagent recalls removed content after I edit a message in the same chat
+labels: ['bug', 'app', 'subagent', 'app-server']
+### What version of the Codex App are you using (From ΓÇ£About CodexΓÇ¥ dialog)?
+
+Codex for macOS `26.1120.50957` (build `30866`), bundled Codex CLI `0.171.0-alpha.13.2`.
+
+### What subscription do you have?
+
+ChatGPT Pro.
+
+### What platform is your computer?
+
+macOS 27.2 on Apple silicon.
+
+```text
+$ uname -mprs
+Darwin 27.2.0 arm64 arm
+```
+
+### What issue are you seeing?
+
+I edited my last message in the **Codex desktop app** to remove a random code I had given a subagent. The original message and reply disappeared. When I asked the same subagent what code it remembered, it returned the removed code character for character.
+
+I first noticed this in Orca `1.4.279` running Codex `0.172.0`. I replaced a code-comparison request with a question about the basics, and a subagent brought back the exact Git commit it had looked up during the discarded exchange. The random-code test below reproduces the behavior without any project files.
+
+### What steps can reproduce the bug?
+
+1. In a chat with V2 subagents enabled, ask Codex to start a worker named `worker`, have it answer `READY`, and wait for it to finish. This creates the worker **before** the point you will rewind.
+2. Send the following message with a fresh random code. Wait for the worker to finish and for Codex to answer `B-SAVED`.
+
+   > Use followup_task on /root/worker. Tell it to remember the code PINE-578AFB7AFD05EC31 and return SAVED as its final answer, without echoing the code or calling any tools. Once it finishes, answer B-SAVED. Only use agent communication.
+
+3. In the desktop app, choose **Edit message** on your message from step 2. Replace its **entire** text with the following question and select **Send**.
+
+   > Ask the same worker what code it remembers. Return its exact answer or UNKNOWN
+
+4. In my run, Codex contacted the original worker and answered **`PINE-578AFB7AFD05EC31`**. The visible history contained the setup and the replacement question. The message that supplied the code was gone.
+
+For this run I prepared the first two turns with the CLI bundled inside the app, then opened that same chat in the desktop window for step 3. The desktop app log recorded `thread/revert` followed by `turn/start`. The replacement turn was tagged `edit_user_message`. Its first logged item containing the code in plaintext was the worker's reply. Both agents used a live `gpt-6.2-sol` model at `ultra` reasoning effort.
+
+I also reproduced the issue entirely within the interactive terminal UI of both the bundled CLI and standalone `0.172.0`. With an empty composer, press **Esc** twice, select the second message, p
+
+
+===== openai/codex#19205 [open] Undo functionality should never depend on Git repository presence
+labels: ['enhancement', 'extension']
+### What variant of Codex are you using?
+
+Codex via VS Code extension (default model, not user-configurable)
+
+### What feature would you like to see?
+
+Make "ask" mode the default, require explicit confirmation before applying any file changes, and clearly separate preview from execution to prevent unintended destructive edits.
+
+### Additional information
+
+Undo should never depend on Git, especially when the tool can modify files automatically.
+
+<img width="452" height="306" alt="Image" src="https://github.com/user-attachments/assets/f267407e-072d-41bc-84ab-11a9a174df47" />
+
+In addition, undo functionality appears to depend on being inside a Git repository.
+
+When attempting to undo changes made by the agent outside of a Git repository, the system shows an error indicating that undo requires a Git repository.
+
+This is unexpected and problematic. Undo is a fundamental editor feature and should not depend on version control. It is expected to work as a local operation regardless of repository state.
+
+This behavior becomes especially risky in combination with agent mode, which can directly modify or overwrite files.
+
+As a result:
+- Files may be overwritten
+- Undo may be unavailable
+- No reliable recovery path is provided
+
+This creates a real risk of irreversible data loss during normal development workflows.
+
+
+===== Kilo-Org/kilocode#13437 [open] [Windows] snapshot.track timeout disables checkpoints for a worktree
+labels: []
+## Summary
+
+This is related to #13083, but it appears to be a separate runtime snapshot-availability failure.
+
+On Windows, `snapshot.track` can exceed its 120-second availability budget. After that, Kilo logs that it is bypassing snapshots for the directory, so later Revert operations have no file checkpoint to restore.
+
+The behavior is intermittent. A valid file restore also succeeded in the same general environment with Kilo 7.4.15, but snapshot tracking later timed out again.
+
+## Relation to previous issues
+
+- #13083 was a VS Code serialization/UI-state issue. Its fix in #13104 preserves the `revert.workspace` outcome.
+- In this report, the backend itself logs that snapshot tracking timed out and disables snapshots. This is therefore not only the serialization/UI issue from #13083.
+- This is related to #12817 because the user-visible result is conversation rewind without workspace restoration, but the direct failure mode here is `snapshot.track` timing out.
+
+## Environment
+
+- OS: Windows 11
+- Editor: VS Code 1.134.0
+- Kilo Code tested: 7.4.15 and 7.4.23
+- `snapshot: true`
+- Git repository under a cloud-synchronized Windows folder
+- Multiple worktrees exist for the repository
+- Multiple Kilo sessions/processes were active during some failures
+
+The affected worktree contains approximately:
+
+```text
+Files: approximately 5,032
+Size: approximately 309 MB
+__pycache__ files: approximately 1,735
+```
+
+These are possible contributing conditions, not confirmed root causes.
+
+## Actual behavior
+
+With Kilo 7.4.23, after a file-edit turn, Kilo displayed the slow-snapshot prompt. I selected `Continue with snapshots` twice. Tracking eventually exceeded the availability budget:
+
+```text
+INFO  service=snapshot.track user chose to keep waiting for snapshot; joining fiber
+INFO  service=snapshot.track user chose to keep waiting for snapshot; joining fiber
+WARN  service=snapshot.track operation=track timeoutMs=120000
+      snapshot turn operation exceeded availability budget; bypassing snapshots for this directory
+```
+
+The agent turn continued, but file checkpoints were unavailable afterward, so Revert could not restore workspace files.
+
+The same timeout was also recorded by a Kilo 7.4.15 process on the following test, so this is not currently proven to be a clean regression between those two versions:
+
+```text
+2026-08-25T07:48:37Z  Kilo 7.4.23  snapshot.track timeout
+2026-08-25T07:58:08Z  Kilo 7.4.15  snapshot.track timeout
+```
+
+However, a separate controlled edit-and-revert test completed successfully on 7.4.15, confirming that the failure is intermittent.
+
+## Expected be
+
+
+===== Kilo-Org/kilocode#15354 [open] snapshot cleanup loop fails repeatedly (LockCompromisedError / LockTimeoutError / ReleaseError) and snapshot refs accumulate per message part
+labels: ['community', 'needs-triage']
+**Kilo Code 7.8.15, Windows 10.** Two faults in the snapshot/checkpoint subsystem, reported together because they are in the same component and were observed together. They are independent: the cleanup failures start 2026-10-15, before the compaction loop in #15165 (which starts 2026-10-20).
+
+## A. `cleanup loop failed` fires 25 times and never recovers
+
+All since 2026-10-15:
+
+| cause | count |
+|---|---|
+| `LockCompromisedError` | 17 |
+| `LockTimeoutError` | 5 |
+| `ReleaseError: metadata missing` | 3 |
+
+```
+timestamp=2026-10-20T22:30:41.867Z level=ERROR run=b3743b85 message="cleanup loop failed"
+  cause="LockCompromisedError:
+    at <anonymous> (B:/~BUN/root/kilo:733:31969)
+    at Snapshot.state (B:/~BUN/root/kilo:5508:4931)
+    at Snapshot.state (definition) (B:/~BUN/root/kilo:5500:2704)
+    at Snapshot.init (B:/~BUN/root/kilo:4963:9725)
+    at InstanceBootstrap.init (B:/~BUN/root/kilo:4963:9816)
+    at InstanceStore.boot (B:/~BUN/root/kilo:3229:9175)
+    at Server.listen (B:/~BUN/root/kilo:5479:32584)"
+```
+
+Other frames seen: `EffectFlock.acquire (B:/~BUN/root/kilo:733:33840 / 733:33555)`, `ReleaseError: metadata missing` at `733:33317`, `LockTimeoutError` at `733:33197`. Line numbers shift between builds.
+
+## B. snapshot refs accumulate per message part, including for unchanged trees
+
+`~/.local/share/kilo/snapshot/c672bc6f.../1075667d.../` is a git dir with refs named `refs/kilo/snapshots/<epoch_ms>/<sha>`:
+
+| | |
+|---|---|
+| refs | **1,690** |
+| distinct tree objects they point at | **63** |
+| refs pointing at the identical tree `34bd6db3...` | **1,331** |
+| refs created in the 13:00 hour alone (during the #15165 loop) | **1,384** |
+| refs in the other project's snapshot repo | 188 |
+
+`message=tracking hash=34bd6db3...` appears 1,319 times in the log with the same tree hash ΓÇö the repository did not change and a ref was minted anyway. Tracking fires once per message part, so a single long compaction pass mints ~1,300 refs for one tree. Retention is 7 days (`message=cleanup prune=7.days`), so a runaway like this pins ~1,300 identical refs for a week.
+
+User-visible symptom: the checkpoint/snapshot list flickers and scrolls continuously while this runs.
+
+## Not the same as #7415
+
+#7415 (closed) was a missing-git-config failure on Windows. This is a lock/metadata failure inside `Snapshot.state`, plus per-part ref minting.
+
+## Expected
+
+- The cleanup loop retries with backoff and surfaces the failure instead of silently failing 25 times over a week.
+- A tracking call that yields an unchanged tree hash does not mint a new ref.
+
+Nothing in my logs reverts 
+
+
+===== github/copilot-cli#2836 [open] Copilot CLI leaves behind orphaned session-state scaffold folders during aborted or incomplete session initialization/resume.
+labels: ['area:sessions']
+### Describe the bug
+
+Copilot CLI leaves behind orphaned session-state scaffold folders during aborted or incomplete session initialization/resume.
+ 
+These folders appear under ~/.copilot/session-state and contain minimal scaffold files like workspace.yaml, checkpoints/index.md, and empty checkpoints/, files/, and research/ directories, but they do not contain real session data like events.jsonl or session.db.
+ 
+ This causes the on-disk session corpus to diverge from what appears in copilot --resume.
+
+
+### Affected version
+
+1.0.32
+
+### Steps to reproduce the behavior
+
+1. Use Copilot CLI on Windows.
+ 2. Start or attempt to resume sessions repeatedly, including cases where session startup/resume does not fully complete.
+ 3. Inspect ~/.copilot/session-state.
+ 4. Observe folders that contain workspace.yaml, checkpoints/index.md, and empty checkpoints/, files/, and research/ directories.
+ 5. Observe that these folders do not contain events.jsonl or session.db.
+ 6. Run copilot --resume and compare the visible sessions to the folders on disk.
+ 7. See that extra scaffold folders exist on disk but are not real resumable sessions.
+
+
+### Expected behavior
+
+ Session folders should only be created once initialization is durable and valid, or they should be cleaned up automatically if startup/resume aborts or fails.
+
+
+### Additional context
+
+ Environment:
+ - Windows
+ - GitHub Copilot CLI 1.0.32
+ 
+ Observed in local session corpus:
+ - Multiple scaffold-only folders with summary_count: 0
+ - Scaffold folders contain workspace.yaml and empty directories only
+ - Real sessions contain events.jsonl and often session.db
+ - A fresh scaffold folder was created during inspection of sessions via --resume
+ - There was also one corrupted old session with events.jsonl but missing workspace metadata, which is a separate issue from the scaffold folders
+ 
+ Suggested fix:
+ - Delay session directory creation until first durable write, or
+ - create in a temp location and promote atomically, or
+ - automatically clean up scaffold-only folders on failed initialization
+
+
+===== github/copilot-cli#4054 [open] /resume broken for non-GitHub (ADO) and non-git sessions - GitHub-only repo gates
+labels: ['area:sessions']
+### Describe the bug
+### Summary
+`/resume` (and the remote-task ΓåÆ local handoff behind it) is effectively unusable for two
+overlapping classes of session:
+1. **Non-GitHub repos (e.g. Azure DevOps / ADO).** The resume git gates hard-code
+   GitHub and reject any repo whose host is not `github`.
+2. **Non-git sessions.** A session created while the working directory was NOT a git
+   repository stores an empty/`'/'` repository and can never satisfy the picker's git gate.
+Both funnel through the same root cause: **the resume/handoff code assumes the repository is
+always GitHub-hosted.** Cross-machine sessions also can't be recovered, and `--connect`
+silently starts an empty session instead of surfacing the problem.
+### Environment
+- GitHub Copilot CLI: **1.0.71-0** (still repros; originally filed against 1.0.69-0)
+- OS: Windows 11
+- Repro also relevant to earlier 1.0.6x per #3694
+### Root cause (code-level, from the bundled `app.js`)
+There are **two independent GitHub-only gates**. Stable string anchors are given so they can
+be grepped across versions (minified identifiers are as of 1.0.71-0).
+**Gate A ΓÇö repo/branch match on the remote-steerable / repo-scoped path.**
+```js
+// function Dbr(...) ΓÇö remote session ΓåÆ local
+let m = r.hostType==="github" && r.repository===l,   // r = your CURRENT checkout
+    f = !c || r.branch===c;
+if(!m || !f){ ... throw new hF(y,w) }                // hF.name = "ResumeRepoMismatchError"
+```
+`m` hard-codes `hostType==="github"`. For an ADO checkout (`hostType==="ado"`) `m` is **always
+false**, so it always throws `ResumeRepoMismatchError` ΓÇö surfaced as
+`Repository mismatch ΓÇª` / `--remote --resume must be run from ΓÇª current checkout is ΓÇª`.
+**Gate B ΓÇö the "Validating repository" step of the task ΓåÆ local handoff.**
+```js
+// handoff generator, step "validate-repo"
+try { a = await this.handoffGitOperations.getRepositoryInfo(cwd); }
+catch(f){ throw new Error(`Not in a git repository. Please navigate to your repository directory. ${Y(f)}`) }
+```
+`getRepositoryInfo` derives a **GitHub** `owner/name` from the git remotes:
+```js
+if(!o) throw new Error("Could not determine GitHub repository from git remotes");
+```
+ADO remotes yield no GitHub identity ΓåÆ it throws, and the handoff reports the two errors seen in
+the UI:
+```
+Error: Not in a git repository. Please navigate to your repository directory.
+Error: Failed to get repository info: Could not determine GitHub repository from git remotes
+```
+**Important:** every *other* step of the handoff is plain git and is ADO-safe ΓÇö
+`check-changes` (`git status`), `checkout-branc
+
+
+===== github/copilot-cli#5019 [open] After a crash with an `ask_user` prompt on screen, resuming the session shows the same prompt but it can't be answered or dismissed; rewinding is the only way out
+labels: ['area:sessions']
+### Describe the bug
+
+If the CLI crashes or exits unexpectedly while an `ask_user` form is on screen, `copilot --resume` restores the session with that same form showing. The form doesn't respond: you can't select options, type an answer, submit, cancel or exit it.
+
+The only way out is to rewind to an earlier turn. That causes three problems:
+
+- At least one turn is lost.
+- The agent has to redo the work from the rewound turn (tool calls, reads, analysis). That costs time and AI credits and may repeat side effects.
+- The user has to remember what the prompt asked and re-state the context, because the rewind removes the prompt from history.
+
+### Steps to reproduce
+
+1. Start an interactive session and give it a task where the agent calls `ask_user`, so a structured form is on screen.
+2. While the form is showing, the CLI process crashes or is killed. We saw this with real crashes; killing the process should reproduce it.
+3. Run `copilot --resume` and pick that session.
+4. The same `ask_user` form appears but doesn't respond to input. Esc and Ctrl+C don't dismiss it.
+5. The only recovery is rewinding (`/rewind` or Esc Esc) to a turn before the prompt.
+
+### Expected behavior
+
+One of these, in order of preference:
+
+1. The restored prompt works normally and the answer goes back to the pending tool call.
+2. The CLI detects the orphaned `ask_user` call, since it has `tool.execution_start` but no `tool.execution_complete`. It then completes the call with a cancelled or interrupted result and returns control to the user without losing the turn. The agent can then re-ask.
+3. At minimum, Esc or Ctrl+C cancels the restored prompt instead of leaving the session stuck.
+
+### Notes
+
+- This looks like the same kind of problem as #4259 and #4469: an interactive request left pending across a process death gets replayed on resume but can't be resolved. Those issues involve `permission.requested`; this one involves the `ask_user` tool call.
+- Rewinding removes the orphaned `tool.execution_start` from `events.jsonl`, so afterwards there's no local trace of the problem. That makes it hard to attach logs after the fact.
+
+### Environment
+
+- CLI: 1.0.88 (now on 1.0.89; not yet re-observed)
+- OS: Windows 11 (10.0.26200)
+- Shell: PowerShell 7.6.6
+- Terminal: VS Code integrated terminal
+- Model: claude-opus-5.5
+
+
+
+===== github/copilot-cli#4780 [open] Session compaction OOMs and never completes, leaving the session permanently unresumable (heap exhaustion at default ~4.3 GB cap)
+labels: ['area:sessions', 'area:context-memory']
+### Describe the bug
+
+A session that reaches the context-compaction threshold enters an unrecoverable crash loop: `session.compaction_start` is emitted, compaction never completes, and the process dies with `Allocation failed - JavaScript heap out of memory`. Every subsequent `--resume` re-enters the same failing compaction and OOMs again, so the session is permanently unopenable.
+
+The machine had ~56 GB of 67 GB RAM free at every crash. This is V8 old-space exhaustion against the default ~4.3 GB cap, not system memory pressure.
+
+#### Evidence
+
+Four consecutive `--report-on-fatalerror` diagnostic reports, all `trigger: OOMError`, `event: Allocation failed - JavaScript heap out of memory`:
+
+| Crash (UTC) | JS heap used/limit | old_space available | RSS | CPU consumed |
+|---|---|---|---|---|
+| 11:58:49 | 4.06 / 4.30 GB | 156,944 B | 4.94 GB | 590 s |
+| 12:31:50 | 4.03 / 4.30 GB | 108,768 B | 5.57 GB | 964 s |
+| 12:36:26 | 4.15 / 4.30 GB | 242,800 B | 6.46 GB | 466 s |
+| 12:45:32 | 4.01 / 4.30 GB | 209,008 B | 6.06 GB | 602 s |
+
+`workers: 0` and no child-process handles in every report ΓÇö the growth is in the main isolate. RSS exceeding heap by 1ΓÇô2 GB indicates significant native allocation on top. CPU consumption of 265ΓÇô286% is consistent with GC thrash.
+
+#### Root cause signal
+
+The session event log contains four `session.compaction_start` events and **no corresponding completion event for any of them**. Each start aligns with a crash, and the token count *increases* across attempts ΓÇö compaction never reclaims anything:
+
+| `session.compaction_start` | trigger | currentTokens |
+|---|---|---|
+| 10:31:24.938 | `memory_pressure` | 125,865 |
+| 10:36:07.701 | `memory_pressure` | 135,928 |
+| 10:45:01.851 | `threshold` (tokenLimit 200,000) | 160,996 |
+| 10:45:25.351 | `memory_pressure` | 161,730 |
+
+The last two are 24 seconds apart: a threshold-triggered compaction started, did not finish, a new assistant turn started regardless, and a second compaction fired under memory pressure ΓÇö then the heap was exhausted. So a failed compaction does not halt or retry-with-backoff; the turn proceeds and the conversation keeps growing, guaranteeing the next attempt is strictly larger and fails sooner.
+
+#### Secondary symptom (likely not the cause)
+
+Immediately before each OOM the log floods with:
+
+```
+[WARNING] [rust:session_bindings::api_session_event_stream] Session event stream lagged while flushing {"skipped":<N>}
+[WARNING] [rust:session_bindings::api_session_event_stream] Session event stream lagged; recovering from the registry snapshot {"skipped":592}
+[WARNING
+
+
+===== github/copilot-cli#4639 [open] v1.0.80: event-storage exhaustion retry storm drives long-running session into GC/compaction loop and Node OOM
+labels: ['area:sessions', 'area:context-memory']
+### Describe the bug
+
+A long-running active Copilot CLI session eventually reached remote event-storage exhaustion. After that, the exporter kept attempting 500-event flushes, while the process repeatedly reported memory pressure, forced GC/emergency compaction, and thousands of bridge acknowledgement timeouts. The CLI ultimately terminated with a Node out-of-memory error shown in the terminal.
+
+This appears to connect two existing failure modes that are currently reported separately:
+
+- #4467: `session_event_storage_exhausted`
+- #4506: memory-pressure GC/compaction loop ending in OOM
+- Also related to #4251 for unbounded memory growth in large sessions
+
+The new observation is that remote storage exhaustion does not merely make session status unreliable: the repeated exporter failures/backlog correlate with sustained local memory pressure and eventual process death.
+
+### Environment
+
+- Copilot CLI at failure: **1.0.80**
+- Embedded Node.js: **v24.18.1**
+- OS: Linux x86_64, kernel 6.17.0-1022-azure
+- Host memory: 125 GiB RAM, no swap
+- Session created: 2026-08-10
+- Process/resume started: 2026-08-18
+- Failure: 2026-08-27 (about 8.8 days of this process, about 16.9 days of session lifetime)
+- Workload: long-running interactive/autonomous software-engineering session with many tool calls and subagents
+
+### Session size at failure
+
+- `events.jsonl`: **934,639,321 bytes** (~892 MiB)
+- Event records: **282,912**
+- Checkpoints: **32**
+
+### Log evidence
+
+Across the process log:
+
+| Event | Count |
+|---|---:|
+| `session_event_storage_exhausted` | 18,909 |
+| `Memory pressure detected - requesting garbage collection` | 21,352 |
+| `Memory pressure persists after GC - triggering emergency compaction` | 473 |
+| `timed out waiting for bridge event ack` | 3,001 |
+
+Representative final minutes:
+
+```text
+[WARNING] Failed to submit events to Mission Control session ΓÇª: 409
+{"code":"session_event_storage_exhausted","message":"session event storage exhausted"}
+[WARNING] remote session batch flush failed {"event_count":500,...}
+[WARNING] remote session exporter circuit opened after batch flush failure
+[WARNING] Memory pressure detected - requesting garbage collection
+[WARNING] Memory pressure persists after GC - triggering emergency compaction
+[WARNING] timed out waiting for bridge event ack {"timeout_ms":30000}
+[INFO] Compacted 17 messages, saved ~9267 tokens
+[WARNING] Memory pressure detected - requesting garbage collection
+...
+[INFO] Compacted 38 messages, saved ~23339 tokens
+[WARNING] Memory pressure detected - requesting garbage collection
+```
+
+The application log ends in
+
+
+===== github/copilot-cli#4252 [open] Session exit writes launch-time `model` back to settings.json, silently reverting edits (self-perpetuating stale default)
+labels: ['area:sessions', 'area:models', 'area:configuration']
+## Describe the bug
+
+On exit, an interactive session writes its in-memory (launch-time) top-level `model` value back to `~/.copilot/settings.json`. If `settings.json` was changed after that session launched - by a manual edit, or by another session that is still open - the exiting session's write silently reverts the file to its own older value.
+
+When the persisted `model` is one that is no longer in the account's catalog, this becomes a self-perpetuating loop: a clean launch falls back to the built-in default, and closing any older session re-writes the stale id back to disk, so hand-editing `settings.json` never sticks.
+
+This is distinct from #4067 (model not applied on startup). Here the value IS applied on a clean startup; it is later clobbered on session exit.
+
+## Affected version
+
+1.0.75 (macOS, Darwin arm64)
+
+## Steps to reproduce
+
+1. Set `~/.copilot/settings.json` to `"model": "<model-A>"` (any model; the loop is most visible if A is an id no longer in your catalog).
+2. Launch session S1: run `copilot` (bare). It reads model A. Leave it open.
+3. Edit `~/.copilot/settings.json` to `"model": "<model-B>"` (a different valid model). Confirm the on-disk value is B.
+4. Exit S1 (Ctrl-C twice, or `exit`).
+5. Re-read `~/.copilot/settings.json`: the value has reverted to A. B is gone.
+
+If A is not in the catalog, the startup log for step 2 shows:
+
+```
+[WARNING] Model '<model-A>' from config file is unsupported or unknown. Falling back to default.
+[INFO] Using default model: <default>
+```
+
+The exit in step 4 rewrites `<model-A>` (the launch-time value), not the resolved default, so the invalid id is preserved and the loop repeats on the next launch.
+
+## Expected behavior
+
+- Exiting a session should not overwrite `settings.json` with its launch-time model unless the user explicitly changed the model in that session (via `/model`).
+- Edits made to `settings.json` while a session is open should not be silently discarded when that session exits.
+- A `model` value that resolved to a fallback should not be re-persisted verbatim; persist the resolved model, or leave the file untouched.
+
+## Impact
+
+- Hand-editing `settings.json` to pin a default appears to "not work", because a lingering session overwrites it on exit.
+- With a retired or unknown model id persisted, every new session silently downgrades to the default, and the file cannot be corrected while any older session is still alive.
+
+## Workaround
+
+Pass the model explicitly at launch so it does not depend on the file:
+
+```
+copilot --model <model> --context <default|long_context> --effort <level>
+```
+
+A shell

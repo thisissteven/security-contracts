@@ -1,0 +1,218 @@
+
+== aaif-goose/goose#11204
+ title: fix(acp): bound the handoff memo so long sessions stay resumable
+ state: closed merged_at: 2026-08-19T16:50:49Z merge_sha: None
+ files: None add: None del: None
+ test lines: 4
+   - Memo construction moves out of `messages_to_prompt` and into `AcpProvider::stream`, where the context limit and token counter are available. The formatter itself stays sync and testable, in a new `cra
+   - Twelve unit tests in `acp::handoff` cover the agreed plan: the token bound, newest-first selection with chronological output, the omission marker, oversized-message elision, recent-versus-old tool exc
+   - cargo test -p goose --lib acp::     261 passed, 0 failed
+   - The full `cargo test -p goose --lib` run has pre-existing failures (`gcpauth`, `chatgpt_codex` JWT, `prompt_manager::test_all_platform_extensions`); all of them reproduce unchanged on stock `main`, no
+
+== aaif-goose/goose#13818
+ title: fix(session): restore visibility when truncate removes a compaction summary
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 5
+   - ### Testing
+   - - New `crates/goose/tests/session_truncate.rs`:
+   - - truncating while keeping the summary leaves the compacted state unchanged (control test)
+   - - `cargo test -p goose --lib session::` — 153 session-layer tests pass
+   - - `cargo test -p goose --test compaction --test acp_fork_session_test --test auto_compact_token_limit` — the compaction and fork flows that use these methods still pass
+
+== google-gemini/gemini-cli#29527
+ title: fix(core): ensure request contents do not end with a model turn
+ state: closed merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 4
+   - 1. Run unit test suite:
+   - npm test -w @google/gemini-cli-core -- packages/core/src/core/geminiChat.test.ts --run
+   - 2. Verify all 113 tests pass, specifically:
+   - - [x] Added/updated tests (if needed)
+
+== google-gemini/gemini-cli#30017
+ title: fix(core): keep committed turns when cancelling a tool-result continuation
+ state: closed merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 3
+   - - Updated the multi-turn-abort test to assert the new behaviour, including that a follow-up prompt adds the interrupted placeholder turn. First-request abort still fully rolls back (existing test unch
+   - npm run test --workspace @google/gemini-cli-core -- src/core/geminiChat.test.ts
+   - - [x] I have added tests covering this change
+
+== google-gemini/gemini-cli#30496
+ title: fix(cli): preserve history and stop replay when checkpoint restore fails
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 8
+   - - Baseline: the regression checks fail on the original code (4 core failures and 3 CLI failures).
+   - - With the fix: all 25 focused tests pass:
+   - - `npx vitest run --root packages/core --coverage.enabled=false src/commands/restore.test.ts`
+   - - `npx vitest run --root packages/cli --coverage.enabled=false src/ui/commands/restoreCommand.test.ts`
+   - - `npm run preflight` passed formatting, build, lint, type checks, the CLI suite (8,067 tests), and the other workspace suites. Its initial core run hit five existing native-keychain assertions becaus
+   - - With `WSL_DISTRO_NAME`, `WSLENV`, and `WSL_INTEROP` unset for the test process, the complete core rerun passed: 9,129 tests. No source changes were needed for that environment adjustment.
+   - - `npm run test:scripts`: 202 passed; `npm run test:sea-launch`: 17 passed.
+   - - [x] Added/updated tests (if needed)
+
+== anomalyco/opencode#57555
+ title: fix(core): preserve undo on conflicting compaction
+ state: closed merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 11
+   - Real Session/Bus/SQLite regression tests, using the existing model/execution fixture in an isolated Windows sandbox:
+   - bun run script/test.ts test/session-compact.test.ts --max-concurrency=2
+   - bun run script/test.ts test/session-compact.test.ts test/session-owned.test.ts test/session-projector.test.ts test/session-runner.test.ts --max-concurrency=2
+   - bun run script/test.ts test/session-revert.test.ts --max-concurrency=2
+   - - Original implementation with the new ID regressions: 4 pass / 2 fail.
+   - - Affected session suites: 275 pass / 0 fail (includes the 7 focused compaction tests). Snapshot/revert: 1 pass / 0 fail in isolation.
+   - These results were obtained with the patch on `552f867`. The patch was reapplied to `f2a34141`; the only intervening commit changes infrastructure, and none of the affected source/test files changed. 
+   - GitHub template/compliance checks passed. The `test`, `check` and `nix-eval` workflows currently report `action_required` before creating jobs; upstream authorization is still needed for those runs.
+
+== anomalyco/opencode#66198
+ title: fix(core): restore files from the reverted assistant message
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 3
+   - The regression runs the same rename and undo/clear sequence at both message boundaries. The reporter [verified the patch on macOS with a real provider](https://github.com/anomalyco/opencode/issues/640
+   - On the current base, a focused SQLite check of the file plan failed only for the assistant boundary and passed both cases with the patch. Core TypeScript passed. The full rename test passed on the ori
+   - - [x] I have tested my changes locally
+
+== anomalyco/opencode#66312
+ title: fix(core): keep CRLF bytes when restoring snapshots under core.autocrlf
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 5
+   - - New test in `test/snapshot.test.ts`: a repo with `core.autocrlf=true`, a committed CRLF file with an old mtime, edit, capture, restore. It compares the raw bytes and checks `git status` is clean. It
+   - - New test in `test/snapshot.test.ts` for an existing store: it copies the source's index into the store and removes the marker, then edits and restores. It fails without the migration.
+   - - `test/git.test.ts` "refresh handles check-ignore exit 0/1" writes a tree from the seeded index before any refresh, so it now fails on machines with a global `core.autocrlf`. Those tests are about ch
+   - - `test/snapshot.test.ts` and `test/git.test.ts` pass on Windows (36 tests). `test/session-revert.test.ts` and `test/vcs.test.ts` show no new failures.
+   - - [x] I have tested my changes locally
+
+== anomalyco/opencode#62023
+ title: fix(core): preserve staged undo when importing sessions
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 4
+   - - New Core regressions failed on the base; Core create/revert files pass (51 tests), with create repeated ten times (500 passes).
+   - - HTTP import tests cover commit, clear, snapshot removal and missing boundaries; ten repetitions pass (80 tests).
+   - - The original public `revert.stage` → export/import → continue reproduction passes.
+   - - [x] I have tested my changes locally
+
+== QwenLM/qwen-code#15386
+ title: fix(cli): preserve checkpoint restore ownership and cold continuation
+ state: closed merged_at: 2026-10-25T00:50:53Z merge_sha: None
+ files: None add: None del: None
+ test lines: 8
+   - The complete transaction, real consumer, permissions and regression evidence stay together: **28 files, +5,482/−119, 5,601 changed lines** relative to main. This comprises 1,237 production lines, 4,25
+   - ## Reviewer Test Plan
+   - A real-disk service reproduction failed before the prompt-index repair: restoring a tool branch retained a discarded prompt index, and an ordinary subsequent rewind lost retained ancestry on cold load
+   - The fixed source completed build, full typecheck, full lint and bundle; four complete core test files passed **1,061 tests with 10 platform-specific skips**, seven complete CLI files passed **734 test
+   - Historical `4f42aeb5` preserved that exact own-feature patch; the only other tracked-source difference from the tested workspace is the parent's one-line provenance assertion. After committing and int
+   - ### Tested on
+   - | 🍏 macOS | Current combined normal gates and WIP two-profile product PASS; source-identical78 committed bundle verified; old201 tests retain4f scope |
+   - | 🪟 Windows | Not locally tested on this candidate |
+
+== RooCodeInc/Roo-Code#11344
+ title: fix: checkpoint nested-repo detection handles .git files and avoids symlink follow
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 9
+   - ### Test Procedure
+   - - **Existing tests**: All 33 existing tests continue to pass (no mocking of ripgrep needed anymore since the new approach uses real filesystem operations)
+   - - **New test: `.git` pointer file detection**: Creates a directory with a `.git` file containing `gitdir: ...` (simulating a submodule) and verifies it is detected as a nested repo
+   - - **New test: symlink non-traversal**: Creates a symlink inside the workspace pointing to an external directory with a `.git` repo, and verifies the symlink is not followed
+   - Run tests with:
+   - cd src && npx vitest run services/checkpoints/__tests__/ShadowCheckpointService.spec.ts
+   - - [x] **Testing**: New and/or updated tests have been added to cover my changes (if applicable).
+   - >   - **Tests**:
+
+== Kilo-Org/kilocode#15490
+ title: fix(cli): make `kilo import` atomic so a malformed document leaves no partial session
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 7
+   - - It produced a false negative in a repro harness for a different bug (Context compaction looping, #15165): the failed import left a 4-message session behind, the payload was therefore tiny, the prune
+   - ## How to Test
+   - - `bun test ./test/cli/import-atomicity.test.ts ./test/cli/import.test.ts` from `packages/opencode/` → 31 pass, 0 fail (repeated three times, green each run)
+   - The new tests are in `packages/opencode/test/cli/import-atomicity.test.ts` and `packages/opencode/test/cli/import.test.ts`, with shared document fixtures in `packages/opencode/test/fixture/import.ts`.
+   - ### Reviewer test steps
+   - - The upstream repro scripts (`atomicity.py`, `repro.py`) were not run here: they are part of the issue report and live outside this checkout. Substitute verification is the new Bun test suite in `pac
+   - - [x] Tests/verification described
+
+== Kilo-Org/kilocode#14332
+ title: fix(id): keep ids monotonic when the system clock steps backwards
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 12
+   - **2 — explicit-timestamp callers shared mutable state with the wall-clock path.** `create(prefix, dir, ts)` wrote `lastTimestamp`/`counter`, so a single deterministic call could reset the shared count
+   - ## How to Test
+   - All items below executed by the agent on Linux (WSL2, Ubuntu), `bun test`.
+   - - **The new tests fail on unmodified `origin/main` and pass with the fix.** Restoring `packages/opencode/src/id/id.ts` to its `origin/main` content and re-running `packages/opencode/test/id/id.test.ts
+   - - **Affected-file sweep**, 64 test files touching or transitively importing the ID module: **1257 pass / 3 fail**. All three failures were then shown not to be caused by this change:
+   - - `test/tool/write.test.ts` — fails **6/6 both with and without the fix**. It asserts `stats.mode & 0o777 === 0o644` but this host's umask is `0002`, yielding `0o664`. Environmental; the file contains
+   - - `test/session/prompt.test.ts` — mean failures **0.50 with the fix, 0.50 without**, 6 reps per arm. Identical; pre-existing flake.
+   - - `test/kilocode/sessions/remote-ws.test.ts` — an initial 6-rep sample suggested a regression (0.33 with the fix vs 0.00 without), so it was re-measured at 12 reps per arm: **6/12 with the fix, 8/12 w
+
+== charmbracelet/crush#2690
+ title: fix(db): prevent SQLITE_NOTADB corruption under concurrent sub-agents
+ state: closed merged_at: 2026-05-04T14:22:10Z merge_sha: None
+ files: None add: None del: None
+ test lines: 0
+
+== orion-agents/orion-code#205
+ title: release: prepare Orion Code v0.1.8
+ state: closed merged_at: 2026-08-15T02:32:55Z merge_sha: None
+ files: None add: None del: None
+ test lines: 3
+   - - verify and close the current bug/feature backlog through focused regressions, real PTY flows, full coverage, and a supported-Node matrix.
+   - - Jest coverage: 245 suites passed, 1 skipped; 3817 tests passed, 6 skipped
+   - Issue #161 remains open: tagging, GitHub Release creation, npm publish, and `latest` promotion require a separate release authorization after merge.
+
+== orion-agents/orion-code#278
+ title: fix: v0.3.26 — structured diff integrity and Session lifecycle (#274-#277)
+ state: closed merged_at: 2026-10-17T03:03:15Z merge_sha: None
+ files: None add: None del: None
+ test lines: 3
+   - ## Tests
+   - Twelve new regression tests pin the fixes: header-lookalike body rows (parser ×3 + real-repo ×1), the 300-line split-hunk pagination with contiguous line numbers and truthful completeness, v2 record r
+   - | Full Jest | 373/373 suites, 4505 passed / 5 skipped (incl. 12 new tests) |
+
+== orion-agents/orion-code#340
+ title: fix: recover interrupted long sessions
+ state: closed merged_at: 2026-12-01T05:38:08Z merge_sha: None
+ files: None add: None del: None
+ test lines: 3
+   - - Jest coverage run: 300 suites passed, 3,805 tests passed, 6 skipped.
+   - - Fresh local npm installation: TUI, Terminal, and `--print` smoke tests passed against a controlled loopback provider.
+   - - The installed TUI recovered the exact queued input once after a SIGKILL before the compact checkpoint commit, canceled a blocked summary request with Esc, and completed the restored Goal with real `
+
+== inanna-malick/codex#7
+ title: Rollback chooses the wrong equal-valued occurrence
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 4
+   - The repair uses known local order to distinguish occurrences while preserving unique-ID legacy behavior. Original focused branch: `fix-history-ordered-boundary` at `b1e27ef38f`. Standalone tests cover
+   - Validated against upstream `0e1520605f67969b58e53762be4d675c036a981d` with Rust 1.95.0. The repeated-occurrence regression fails against upstream. With the fix, 49 library tests and two integration te
+   - cargo test -p codex-guardian-context
+   - This focused patch contains ordinary deterministic regression tests and the minimal production repair; the exploratory property suite is separate.
+
+== inanna-malick/codex#6
+ title: Rollback with no visible user clears preserved review history
+ state: open merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 5
+   - The minimal repair removes the reset from this no-boundary branch. Four deterministic regressions cover Independent/Legacy review modes and a repeated rollback after removing a later visible user. Ori
+   - Reproduce from `codex-rs`: `cargo test -p codex-core --lib rollback_without_visible_user_boundary_preserves_review_and_state` with the new tests and original production file. The report concerns revie
+   - Validated against upstream `0e1520605f67969b58e53762be4d675c036a981d` with Rust 1.95.0. Four new deterministic regressions fail against upstream production code. With the fix, all 95 selected core his
+   - cargo test -p codex-core --lib context_manager::history::tests::
+   - This focused patch contains ordinary deterministic regression tests and the minimal production repair; the exploratory property suite is separate.
+
+== google-gemini/gemini-cli#29864
+ title: Make session resume restore workspace directories only after resumed chat succeeds
+ state: closed merged_at: None merge_sha: None
+ files: None add: None del: None
+ test lines: 5
+   - Validation should include hook tests for (1) a failed `resumeChat` preserving the original workspace directory set and (2) stale saved directories not being restored, plus the existing session-resume 
+   - ## Research evidence (static; tests pending)
+   - packages/cli/src/ui/hooks/useSessionResume.ts; the existing hook test file for useSessionResume (present in the repo inventory but not inspected); potentially the existing WorkspaceContext addDirector
+   - Add unit coverage for two cases: a session containing a missing directory does not add it to WorkspaceContext, and a resumeChat rejection leaves the prior directory set unchanged. Run npm run test --w
+   - Small to medium: inspect WorkspaceContext behavior, adjust ordering or add rollback/filtering, and add focused hook tests. Expected roughly half a day to one day including preflight.

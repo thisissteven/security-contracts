@@ -1,0 +1,345 @@
+{
+  "search_files": [
+    {
+      "file": "search_1.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_11.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_12.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_13.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_14.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_15.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_16.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_17.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_2.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_3.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_4.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_5.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "search_tally.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "repo_aaif-goose_goose.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "repo_Aider-AI_aider.json",
+      "records": 23,
+      "new_unique": 23
+    },
+    {
+      "file": "repo_anomalyco_opencode.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "repo_block_goose.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "repo_charmbracelet_crush.json",
+      "records": 41,
+      "new_unique": 41
+    },
+    {
+      "file": "repo_continuedev_continue.json",
+      "records": 36,
+      "new_unique": 36
+    },
+    {
+      "file": "repo_github_copilot-cli.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "repo_google-gemini_gemini-cli.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "repo_Kilo-Org_kilocode.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "repo_openai_codex.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "repo_OpenHands_OpenHands.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "repo_orion-agents_orion-code.json",
+      "records": 27,
+      "new_unique": 27
+    },
+    {
+      "file": "repo_QwenLM_qwen-code.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "repo_RooCodeInc_Roo-Code.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "repo_sst_opencode.json",
+      "records": 0,
+      "new_unique": 0
+    },
+    {
+      "file": "repo_zed-industries_zed.json",
+      "records": 50,
+      "new_unique": 50
+    },
+    {
+      "file": "q_aaif-goose_goose_restore.json",
+      "records": 40,
+      "new_unique": 40
+    },
+    {
+      "file": "q_aaif-goose_goose_rewind.json",
+      "records": 16,
+      "new_unique": 14
+    },
+    {
+      "file": "q_continuedev_continue_checkpoint.json",
+      "records": 10,
+      "new_unique": 0
+    },
+    {
+      "file": "q_github_copilot-cli_1675.json",
+      "records": 1,
+      "new_unique": 1
+    },
+    {
+      "file": "q_OpenHands_OpenHands_git_clean.json",
+      "records": 40,
+      "new_unique": 39
+    },
+    {
+      "file": "q_RooCodeInc_Roo-Code_checkpoint_delete.json",
+      "records": 40,
+      "new_unique": 34
+    },
+    {
+      "file": "q_RooCodeInc_Roo-Code_restore_files.json",
+      "records": 40,
+      "new_unique": 29
+    }
+  ],
+  "retrieved_records": 764,
+  "unique_records": 734,
+  "title_screen_shortlist": 26,
+  "shortlist": [
+    {
+      "key": "QwenLM/qwen-code#16215",
+      "title": "bug(core): message deletion fails with \"lacks reliable identities\" for every turn before a compression checkpoint written without promptIds",
+      "state": "open",
+      "url": "https://github.com/QwenLM/qwen-code/issues/16215"
+    },
+    {
+      "key": "QwenLM/qwen-code#16982",
+      "title": "core: /rewind after /cd can restore a checkpoint into the wrong working directory",
+      "state": "open",
+      "url": "https://github.com/QwenLM/qwen-code/issues/16982"
+    },
+    {
+      "key": "QwenLM/qwen-code#18334",
+      "title": "C:/Program Files/Git/rewind restores the wrong version when a file was edited through two spellings of its path",
+      "state": "open",
+      "url": "https://github.com/QwenLM/qwen-code/issues/18334"
+    },
+    {
+      "key": "RooCodeInc/Roo-Code#10657",
+      "title": "[BUG] Checkpoint init warning shows wrong timeout",
+      "state": "open",
+      "url": "https://github.com/RooCodeInc/Roo-Code/issues/10657"
+    },
+    {
+      "key": "RooCodeInc/Roo-Code#7765",
+      "title": "Prompt and entire task contents deleted due to nested git checkpoint; stuck on \"Still initializing checkpoint...\"",
+      "state": "closed",
+      "url": "https://github.com/RooCodeInc/Roo-Code/issues/7765"
+    },
+    {
+      "key": "RooCodeInc/Roo-Code#8710",
+      "title": "[BUG] why roo code don't create checkpoint before deleting file?",
+      "state": "closed",
+      "url": "https://github.com/RooCodeInc/Roo-Code/issues/8710"
+    },
+    {
+      "key": "RooCodeInc/Roo-Code#9532",
+      "title": "fix: preserve untracked files during checkpoint rollback",
+      "state": "closed",
+      "url": "https://github.com/RooCodeInc/Roo-Code/pull/9532"
+    },
+    {
+      "key": "anomalyco/opencode#54577",
+      "title": "[BUG] Reverting a message deletes its files once the snapshot is pruned (data loss, v1)",
+      "state": "open",
+      "url": "https://github.com/anomalyco/opencode/issues/54577"
+    },
+    {
+      "key": "anomalyco/opencode#56667",
+      "title": "tui: shell commands ignored after /undo until a chat turn completes",
+      "state": "open",
+      "url": "https://github.com/anomalyco/opencode/issues/56667"
+    },
+    {
+      "key": "anomalyco/opencode#61189",
+      "title": "Session history replay truncates after edit-and-resend of a message on legacy-schema long sessions (data intact, UI stops rendering earlier checkpoint)",
+      "state": "open",
+      "url": "https://github.com/anomalyco/opencode/issues/61189"
+    },
+    {
+      "key": "anomalyco/opencode#63282",
+      "title": "core: committed revert can leave session_v2.revert pointing at deleted boundary, permanently blocking sends",
+      "state": "open",
+      "url": "https://github.com/anomalyco/opencode/issues/63282"
+    },
+    {
+      "key": "continuedev/continue#2245",
+      "title": "Data loss scenario: Large edits exceed undo history",
+      "state": "closed",
+      "url": "https://github.com/continuedev/continue/issues/2245"
+    },
+    {
+      "key": "github/copilot-cli#1675",
+      "title": "Checkpoint restore (git clean -fd) permanently deletes all untracked files",
+      "state": "closed",
+      "url": "https://github.com/github/copilot-cli/issues/1675"
+    },
+    {
+      "key": "github/copilot-cli#2836",
+      "title": "Copilot CLI leaves behind orphaned session-state scaffold folders during aborted or incomplete session initialization/resume.",
+      "state": "open",
+      "url": "https://github.com/github/copilot-cli/issues/2836"
+    },
+    {
+      "key": "github/copilot-cli#4997",
+      "title": "Agent-created revert commits (git revert) are missing Co-authored-by / Copilot-Session trailers",
+      "state": "open",
+      "url": "https://github.com/github/copilot-cli/issues/4997"
+    },
+    {
+      "key": "github/copilot-cli#5172",
+      "title": "Rewind file tracking backs up gitignored secret files; add an exclude or an off switch",
+      "state": "open",
+      "url": "https://github.com/github/copilot-cli/issues/5172"
+    },
+    {
+      "key": "github/copilot-cli#5331",
+      "title": "Ctrl+K prompt deletion has no discoverable undo; Ctrl+Y opens plan instead of restoring text",
+      "state": "open",
+      "url": "https://github.com/github/copilot-cli/issues/5331"
+    },
+    {
+      "key": "google-gemini/gemini-cli#29028",
+      "title": "bug: abort-time history rollback becomes a silent no-op after mid-prompt CONTENT_TRUNCATED compression",
+      "state": "closed",
+      "url": "https://github.com/google-gemini/gemini-cli/issues/29028"
+    },
+    {
+      "key": "google-gemini/gemini-cli#29191",
+      "title": "Path traversal in checkpoint delete/load: a ../ tag deletes files outside the checkpoints directory (legacy raw path)",
+      "state": "open",
+      "url": "https://github.com/google-gemini/gemini-cli/issues/29191"
+    },
+    {
+      "key": "google-gemini/gemini-cli#29654",
+      "title": "/restore deletes or reverts files excluded via .git/info/exclude or core.excludesFile",
+      "state": "closed",
+      "url": "https://github.com/google-gemini/gemini-cli/issues/29654"
+    },
+    {
+      "key": "google-gemini/gemini-cli#29876",
+      "title": "fix(core): prevent path traversal in legacy checkpoint fallback",
+      "state": "closed",
+      "url": "https://github.com/google-gemini/gemini-cli/pull/29876"
+    },
+    {
+      "key": "google-gemini/gemini-cli#30417",
+      "title": "fix(a2a-server): enforce HTTP auth, harden createTask trust, and prevent restore path traversal",
+      "state": "open",
+      "url": "https://github.com/google-gemini/gemini-cli/pull/30417"
+    },
+    {
+      "key": "openai/codex#30214",
+      "title": "[Critical Data Loss] Turn-diff git corruption after rollback deletes all workspace files",
+      "state": "open",
+      "url": "https://github.com/openai/codex/issues/30214"
+    },
+    {
+      "key": "openai/codex#51749",
+      "title": "Rollback chooses the wrong equal-valued occurrence",
+      "state": "open",
+      "url": "https://github.com/openai/codex/issues/51749"
+    },
+    {
+      "key": "openai/codex#59156",
+      "title": "Desktop checkpoint staging ballooned a zero-commit git repo to 385 GB with orphaned tmp_pack files on binary-heavy workspaces",
+      "state": "open",
+      "url": "https://github.com/openai/codex/issues/59156"
+    },
+    {
+      "key": "orion-agents/orion-code#46",
+      "title": "Checkpoint data loss: per-process turnId collides with 7-day-old checkpoint dirs (restore overwrites current work with a previous session's files); restore failures reported as success; binary files corrupted by utf8 round-trip",
+      "state": "closed",
+      "url": "https://github.com/orion-agents/orion-code/issues/46"
+    }
+  ]
+}

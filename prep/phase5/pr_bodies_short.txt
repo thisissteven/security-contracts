@@ -1,0 +1,558 @@
+
+
+===== aaif-goose/goose#12004 [closed] fix(session): normalize stale timestamp before max comparison on session resume
+created: 2026-09-11T01:47:45Z closed: 2026-11-26T00:26:06Z labels: ['stale']
+Fixes #12003
+
+## Summary
+
+When a session contains millisecond-scale timestamps from an older Goose version, `MAX(created_timestamp)` returns a 13-digit value. The `.max()` comparison with the current time (seconds, 10 digits) always picks the larger ms value, stamping every new message with the stale timestamp. The UI sorts by this column, hiding recent messages and making them appear lost.
+
+- Root cause: `message.created.max(latest)` compares seconds and milliseconds without normalizing, so stale ms values always win
+- Fix: normalize the `latest` value to seconds using the existing `MILLISECOND_TIMESTAMP_THRESHOLD` before the `.max()` comparison
+
+## What this changes
+
+- `crates/goose/src/session/session_manager.rs`: normalizes `latest` from milliseconds to seconds before comparing with `message.created`
+- Uses the existing `MILLISECOND_TIMESTAMP_THRESHOLD` constant already defined in the same file
+- No changes to how timestamps are stored or read elsewhere
+
+## Testing
+
+- `cargo test -p goose --lib -- test_add_message_normalizes_stale_millisecond` passes
+- New test: `test_add_message_normalizes_stale_millisecond_timestamp` verifies that a new message added to a session with ms-scale timestamps gets a correct seconds-scale timestamp instead of the stale ms value
+- `cargo fmt --check` passes
+
+
+===== aaif-goose/goose#13946 [open] fix(providers): preserve tool errors across session reloads
+created: 2026-12-01T10:22:08Z closed: None labels: ['ready-for-review']
+Fixes: #12804
+
+## Summary
+
+Reloading a session could turn a tool error like `-32002: Tool not found` into `-32603: -32002: Tool not found`. That changed an earlier message in the next provider request and could invalidate its cached prefix. This saves the original error code, message, and optional data for both tool requests and responses. It also keeps the existing `error` string for compatibility and reads older records without adding another wrapper.
+
+### Testing
+
+- Reproduced the changed OpenAI request prefix before the fix. After the fix, the earlier tool error stayed identical when the session was reloaded and a follow-up was added.
+- Tested repeated round trips for both serializers with legacy records, custom error codes, and missing, present, and explicit `null` data.
+- All 767 tests in `oi-kit-provider-types` passed. Formatting and all-targets Clippy passed.
+
+
+===== aaif-goose/goose#13958 [open] fix(cli): honor disabled extensions on session resume
+created: 2026-12-01T14:55:53Z closed: None labels: ['ready-for-review']
+Fixes #13942
+
+## Summary
+
+Resuming a CLI session could start an extension that the user had since disabled in `config.yaml`. The CLI now skips that extension before it starts and prints a warning explaining why.
+
+The saved extension list is preserved, so re-enabling the extension restores it on the next resume. Extensions added only to the session still load when thereΓÇÖs no matching disabled entry in the current config.
+
+### Testing
+
+- Tested both `goose session --resume` and `goose run --resume` on macOS with real local stdio extensions and a mock provider. In both modes, the disabled extension stayed stopped and its tools were absent from the provider request.
+- Verified that the session-only extension still loaded and that the disabled extension came back after re-enabling it and resuming again.
+- 30 CLI session-builder tests and the saved-selection regression passed. Rust formatting and Clippy passed.
+
+
+===== QwenLM/qwen-code#16510 [open] fix(core): read the recent window of an over-cap session transcript
+created: 2026-11-07T02:30:00Z closed: None labels: []
+## What this PR does
+
+A session transcript larger than the 256 MiB index cap is no longer refused. The reader indexes the last 256 MiB of it, starting at the first complete line, and reports where that window starts as a history gap with a new reason, `transcript_window`, so it can be told apart from history that was actually lost. The lines before the window are still parsed, without a full prefix index, so ownership and completeness checks cover the whole file and the session-level state a resumed session needs is restored even when it was recorded before the window: the first record (project check and start time), the session source and parent session, the last valid model, approval and workflow mode, the sources snapshot, the attribution snapshot and the last assistant model. The turn index now returns gaps too, and the CLI and ACP replay show a separate notice for a window cut: the earlier conversation was not loaded because the session is too large to restore in full.
+
+A record written as several lines with one uuid that starts before the window is restored in full when the complete logical record fits within 256 MiB. Its turn and daemon prompt identities, navigation/display rules and parent relationship are rebuilt from the true first fragment, including when the final fragment has no visible text. The retained prefix state and prefix fragment references share a separate 256 MiB source-byte budget, and replaced settings release their retained bytes. Oversized logical records or retained prefixes receive the existing controlled size refusal. The scan never reads a physical line past the cap, and the first record is kept as metadata only unless it is also one of the settings above.
+
+The index still refuses, with the same `transcript_too_large`, when no line starts within the window, when the window holds no conversation, when a prefix line or a complete logical record is longer than the cap, when the retained prefix exceeds its budget, or when the log is Managed.
+
+## Why it's needed
+
+#13113: a long-lived session that crosses 256 MiB becomes unopenable. All three reader APIs throw before reading a line, and a daemon restore answers `413 transcript_too_large`
+
+
+===== QwenLM/qwen-code#15603 [open] fix: preserve queued drafts and bind rewind to persisted turns
+created: 2026-10-26T03:41:17Z closed: None labels: ['status/stale']
+## What this PR does
+
+Adds owner-scoped opt-in pending prompt drafts and resolves rewind targets by persistent user identity and API-history markers. File snapshot offsets are kept separate from global history ordinals. Based on the deployed v0.25.2 tag, targeting its release branch.
+
+## Why it is needed
+
+After a browser refresh, queue summaries omit the prompt context needed for safe editing. A resumed conversation can retain only snapshots 25ΓÇô35 while its history contains 35 turns; using snapshot index 10 as the full-history cutpoint truncates older history. Rewind now validates expectedRecordId again inside the mutation lock and refuses ambiguous or incomplete mappings.
+
+## Reviewer Test Plan
+
+### How to verify
+
+Review tests for owner-scoped draft opt-in, immutable copies, unsupported metadata, 11 snapshots against 35 persisted turns, missing or duplicated identity, compacted history, and identity changes before mutation. After deploying, queue plain text and context-bearing prompts, refresh and restore only supported complete drafts. Regenerate the last turn of a resumed long conversation and confirm all earlier turns survive. No local tests, lint, typecheck or build were run, following the task's explicit CI-only validation policy; current-head CI and deployed acceptance remain required.
+
+### Evidence (Before & After)
+
+Before: the real Hangzhou queue response returned only summary fields; after refresh editing was disabled. A real regeneration resolved a suffix snapshot index and truncated the test conversation to older turns. After: regression tests and identity fencing are added; deployed verification is pending.
+
+### Tested on
+
+| OS | Status |
+| --- | --- |
+| macOS | Not run locally; CI-only policy |
+| Windows | Pending CI coverage |
+| Linux | Pending CI |
+
+## Risk & Scope
+
+- Unknown metadata and transformed channel or mid-turn prompts do not claim draft completeness. No durable queue or restart recovery is added.
+- Old records or compacted histories without identity markers are safely refused. Legacy explicit ordinal extension calls remain compatible.
+- Cross-package runtime change requires maintainer review. This PR does not authorize merging or publ
+
+
+===== QwenLM/qwen-code#14329 [open] fix(core): end post-compact history on a model turn after /compress
+created: 2026-10-15T21:45:47Z closed: None labels: []
+## What this PR does
+
+After compression, restored files, images and session reminders are folded into the summary's user turn, followed by a model acknowledgement. When an automatic compression preserves a trailing tool call, its id and plain narration stay together after the acknowledgement text; thought parts are excluded. The degraded restoration fallback keeps the same shape, and saved sessions from older builds remain recognizable.
+
+The usage-reported token count includes the restored content. It also adds back a preserved trailing turn when a pending tool result meant that turn was included in the summarization input and subtracted from the original count. Without a pending result, that cost already remains in the original count and must not be added twice. The restoration estimate now measures `extraHistory[0].parts[1..]` instead of `extraHistory.slice(2)` and is gated on the pending result; switching to `estimateContentTokens` is arithmetically the same as before. The usage-missing path is unchanged.
+
+## Why it's needed
+
+Manual `/compress` strips the trailing model function call before composing, so whenever there was anything to restore the snapshot ended `[user(summary), model(ack), user(attachments)]`. The interruption detector treats that trailing user entry as an interrupted prompt, so the idle session showed the "previous request was interrupted" banner after every `/compress`, and "Continue execution" re-sent the attachment tail as a new prompt. The same snapshot is installed as live history and recorded as the `chat_compression` record, so both the live and the resume classification paths were affected. This follows the approach doudouOUC recommended in the issue: fold the attachments into the summary entry so the tail is a model entry, which also avoids two consecutive user entries.
+
+## Reviewer Test Plan
+
+### How to verify
+
+- After a manual compression with restorable files or images, the resulting live history and the history rebuilt from a saved session should both end on a model turn and should not show an interrupted-request state. With plan mode enabled, the compressed prefix should still occupy two turns.
+- Automatic compression should pr
+
+
+===== QwenLM/qwen-code#13737 [closed] fix(rewind): resolve legacy turns by source identity
+created: 2026-10-09T08:10:36Z closed: 2026-10-24T16:05:53Z labels: []
+## What this PR does
+
+Rewinds legacy conversations in Ink by their source-record identity. A visible turn, the model history and the recording branch must identify the same unique turn; missing or ambiguous associations refuse before mutation. File restore continues to require a real checkpoint prompt ID.
+
+The surviving checkpoint batch is resolved independently of visible-row counts. This preserves hidden image-only turns and the correct prefix after checkpoint eviction, and refuses ambiguous checkpoint ownership before changing files or conversation state.
+
+## Why it's needed
+
+Old conversations can lack prompt IDs. Matching their text or visible position can select the wrong model or recorded boundary when hidden turns and continuations intervene. Recovering a conversation-only key from the existing source-record UUID provides the association without creating a checkpoint or transport prompt ID.
+
+This PR has been narrowed from 51 files (+2603/ΓêÆ1076) to 24 (+1124/ΓêÆ879), with the frozen extraction checked against the original merge base `968df887a7d6a5fcbf77f17ad54a32308adeaf66`. Production/config changes now cover 11 files (+197/ΓêÆ107); the remaining changes are 11 test files and the two existing designs. ACP/daemon producers, transport and SDK/Web Shell/VS Code identity consumers are moved together into draft #15441, whose end-to-end recovery acceptance remains blocked. The independent VS Code edit-refusal recovery fix is #15439. After synchronizing main `6abb3676`, the current PR-own diff still has the same 24-file scope and line counts.
+
+## Reviewer Test Plan
+
+### How to verify
+
+Resume a legacy transcript with a repeated prompt, hidden notifications, tool continuations and an ordinary image-only turn. Rewind an associated visible user turn: model, visible and recorded histories should cut at that source record. Try a turn with missing or duplicate associations: the operation should refuse without changing files, history or the composer. A record-derived conversation key must never authorize file restore.
+
+Also exercise a hidden recorded turn and a checkpoint list with an evicted prefix. The persisted checkpoint batch should retain exactly the chronologi
+
+
+===== QwenLM/qwen-code#15441 [closed] fix(acp): carry rewind identity through daemon clients
+created: 2026-10-24T12:31:27Z closed: 2026-10-27T14:09:14Z labels: []
+> **Ready for review** at `f2d191c65154d57d3dc38d3f49e5efd40531a556`. Actual-head Ubuntu Test + required Lint succeeded; pre-Ready snapshot22SUCCESS/16SKIPPED. [Verified CI/Ready and retained-risk reconciliation](https://github.com/QwenLM/qwen-code/pull/15441#issuecomment-6398669552). Ready is not merge-ready; hosted approvals0/2.
+>
+> **σ╖▓Ready**∩╝îτ▓╛τí«headσÉîΣ╕è∩╝îτ£ƒσ«₧UbuntuTestΣ╕ÄrequiredLintµêÉσèƒ∩╝¢Readyσëì22µêÉσèƒ/16Φ╖│Φ┐çπÇé[CI/ReadyσÅèΣ┐¥τòÖΘúÄΘÖ⌐σ»╣Φ┤ª](https://github.com/QwenLM/qwen-code/pull/15441#issuecomment-6398669552)πÇéReadyΣ╕ìτ¡ëΣ║ÄσÅ»σÉêσ╣╢∩╝îhostedσ«íµë╣0/2πÇé
+
+## What this PR does
+
+Carries admitted rewind identity through ACP/daemon admission, retry/cancellation, strict checkpoint resolution, recording, checkpoint notifications, SDK projection and Web Shell/VS Code selection. Successful rewind outside a client's retained window installs the authoritative surviving prefix atomically, including empty prefixes, and resets/reseeds daemon replay to prevent discarded turns returning through reconnect or cached loads. Conversation state is reconciled even when file restoration fails.
+
+This is the ACP/daemon split from #13737. Prerequisites #13737 and #15439 are merged. Delivered head `f2d191c65154d57d3dc38d3f49e5efd40531a556` consists of normal main-INTO-PR merge `10ba37ef7f5277f31fa08a8e800d7d2f24f9e67e` (parents `a7dd5aafc00fda78037e8c036771539d805dafa7` and actual integrated main `6dfd4e47471c66d0db62f4ebac1a7bf21ca077be`), then a separate one-test-file fixture commit. Normal hooks preserved the reviewed merge tree `25ee8ab96e7f793fc006af6698dc0c6fd48c56ae` and exact reviewed fixture blob `e31e3d782e266810d3e5c3120d29d10211c806d6`. This does not merge this PR into main.
+
+## Why it's needed
+
+Snapshot positions contain retry gaps and are not user-turn ordinals. Producers, persistence, transport and clients need the same unique admitted boundary. Previously, rewinding unloaded A could leave B/C visible. The server now proves the complete surviving prefix from bounded history before mutation, repairs replay after conversation mutation and sends that prefix for bounded SDK replacement. Missing/degraded/truncated/partial/ambiguous history is recove
+
+
+===== google-gemini/gemini-cli#26286 [closed] fix stale state in /rewind
+created: 2026-04-30T20:36:02Z closed: 2026-10-12T02:07:53Z labels: ['priority/p2', 'area/core', 'area/agent', 'Stale', 'size/m', 'status/pr-nudge-sent']
+Fixes #25646
+
+
+===== google-gemini/gemini-cli#30186 [closed] fix(core,cli): prevent terminal model-turn 400s on resume and main-thread JSONL freezes
+created: 2026-11-06T17:40:21Z closed: 2026-11-06T20:52:56Z labels: ['area/core', 'size/xl']
+
+## Summary
+
+ Fixes two related session stability defects reported in #29829:
+    1. Prevents `400 INVALID_ARGUMENT: Requests ending with a model turn are not supported.` (and tool-response turn fusion / duplicate pending prompt injection) when resuming or continuing sessions interrupted during model thinking or tool execution.
+    2. Eliminates synchronous full-file `.jsonl` reads and redundant filesystem/hashing overhead on the main UI thread during context compression, `/rewind`, and history synchronization on long sessions.
+
+
+## Details
+
+    - **Interrupted & thought-only turn normalization (`GeminiChat`, `historyHardening`):**
+      - Introduces `hasNonThoughtContent` in `GeminiChat` and updates `closeUnansweredToolResponseTurn`, `replaceEmptyTrailingUserTurn`, and `ensureTerminalUserTurn` so turns containing only `thought: true` or empty text parts are treated as empty after thought-stripping and repaired with `INTERRUPTED_RESPONSE_PLACEHOLDER` or `CONTINUE_PROMPT_TEXT`.
+      - Updates `stripThoughts`, `scrubHistory`, and `scrubContents` to preserve role alternation with `INTERRUPTED_RESPONSE_PLACEHOLDER` when a non-binary-ack `thought: true`-only `model` turn follows a `functionResponse` turn, preventing subsequent user prompts from fusing into tool responses.
+      - Captures rollback baselines (`historyLengthBefore` / `promptOriginalHistoryLength`) *after* closing pre-existing unanswered tool calls/responses and persists the closing synthetic model turn so durable repairs survive if the upcoming API request fails or aborts.
+      - Uses `convertSessionToClientHistory` in the `GeminiChat` constructor fallback when initializing directly from `resumedSessionData` so `toolCalls` and `thoughts` are preserved.
+    - **Context Management late-binding safety (`ContextManager`, `GeminiClient`):**
+      - Bridges trailing interrupted `user` turns in `ContextManager.renderHistory` before hardening so `pendingRequest` is not coalesced into `apiHistory` and duplicated.
+      - Appends all hardened turns in `pendingApiHistory` (including any trailing `sentinel_end` user turn) to `apiHistoryOverride`.
+    - **Non-blocking `.jsonl` session operations
+
+
+===== google-gemini/gemini-cli#29568 [closed] fix(core): implement append-only delta patching and bounded history windowing in ChatRecordingService
+created: 2026-09-29T21:44:51Z closed: 2026-10-01T17:42:20Z labels: ['priority/p1', 'area/core', 'size/xl']
+### Summary
+
+This change updates `ChatRecordingService` (`packages/core/src/services/chatRecordingService.ts` and `packages/core/src/services/chatRecordingTypes.ts`) to replace full-history `{ $set: { messages } }` rewrites and unbounded in-memory message retention with incremental append-only delta patching, constant-time change detection, and bounded in-memory message windowing.
+
+From an architectural perspective, this ensures linear $O(n)$ disk serialization across multi-turn sessions, eliminates repeated deep `JSON.stringify` scans across historical turns and tool call payloads during `updateMessagesFromHistory()`, and bounds the resident in-memory `cachedConversation.messages` buffer to a sliding window (`MAX_HISTORY_MESSAGES = 50`) while preserving full history reconstruction on demand from the backing `.jsonl` session log.
+
+### Details
+
+#### Problem
+   Previously, `updateMessagesFromHistory()` in `ChatRecordingService` appended `{ $set: { messages: newMessages } }` on every turn, serializing the full message history to disk repeatedly ($O(n^2)$). For a
+      100-turn session with tool calls, this created single lines exceeding 8.2 million characters and bloated the session file up to ~400 MB, causing V8 heap exhaustion (reaching up to 7+ GB in long sessions).
+
+   #### Solution
+   - **Delta Patching (`$patch`):** Migrated to atomic updates (`$patch`) for mutated tool responses/turn parts, deprecating full-history `$set: { messages }` appends.
+   - **Change Detection Optimization:** Replaced repetitive `JSON.stringify` comparisons with `WeakRef` + fast content hash fingerprints (`ContentFingerprint`).
+   - **Memory Bounding:** Bounded `cachedConversation.messages` to `MAX_HISTORY_MESSAGES`, offloading older history to disk and streaming on-demand for resume/rewind.
+
+  #### Benchmark Results (100 Turns, ~80 KB Tool Output / Turn)
+
+| Metric | Before Fix (`main`) | After Fix | Improvement |
+| :--- | :--- | :--- | :--- |
+| **Disk Size (`.jsonl`)** | 396.60 MB | **7.86 MB** | **-98.0%** (Strictly linear $O(n)$) |
+| **Max Line Length** | 8,234,832 chars | **82,077 chars** | **-99.0%** |
+| **Retained Heap** | 333.3 MB | **85.6 MB** | **-74.3
+
+
+===== google-gemini/gemini-cli#30417 [open] fix(a2a-server): enforce HTTP auth, harden createTask trust, and prevent restore path traversal
+created: 2026-11-23T15:15:53Z closed: None labels: ['priority/p2', 'area/extensions', 'size/l', 'status/pr-nudge-sent']
+## Summary
+
+Fixes three security vulnerabilities in `@google/gemini-cli-a2a-server`:
+1. Enforces Bearer token authentication (`GEMINI_IPC_SECRET` or `CODER_AGENT_AUTH_TOKEN`) and `Host`/`Origin` localhost validation across all HTTP/JSON-RPC and REST endpoints, removing hardcoded credentials (`'valid-token'`, `'admin:password'`).
+2. Strips client-supplied `isTrusted` and normalizes `workspacePath` in `CoderAgentExecutor.createTask()`, matching `reconstruct()` and `execute()`.
+3. Prevents path traversal in `RestoreCommand` when resolving checkpoint filenames.
+
+## Details
+
+- **HTTP Auth & DNS Rebinding (`packages/a2a-server/src/http/app.ts`):**
+  - Reads `expectedAuthToken` from `process.env['GEMINI_IPC_SECRET'] || process.env['CODER_AGENT_AUTH_TOKEN']` before `loadEnvironment()` so workspace `.env` cannot override it, and fails closed at startup if neither is set. Supporting `GEMINI_IPC_SECRET` preserves compatibility with Gemini Code Assist in VS Code.
+  - Validates `Host` and `Origin` headers against `localhost`, `127.0.0.1`, and `[::1]` on all routes (including `GET /.well-known/agent-card.json`), returning `403` on mismatch.
+  - Validates `Authorization: Bearer <secret>` via `crypto.timingSafeEqual` in Express middleware prior to `setupRoutes()` and all REST routes (`/tasks`, `/executeCommand`, `/listCommands`, `/tasks/metadata`, `/tasks/:taskId/metadata`), returning `401` on unauthorized requests.
+- **Task Creation Trust (`packages/a2a-server/src/agent/executor.ts`):**
+  - `createTask()` now strips client-supplied `isTrusted` (`isTrusted: undefined`) and normalizes `workspacePath` via `validateWorkspacePath()`.
+- **Checkpoint Restore (`packages/a2a-server/src/commands/restore.ts`):**
+  - Resolves `checkpointDir` and `selectedFile` with `path.resolve()` and rejects any path outside `resolvedDir + path.sep`.
+
+## Related Issues
+
+Related to #29001
+
+## How to Validate
+
+1. Run the `a2a-server` test suite and typecheck:
+   ```bash
+   npm run typecheck -w @google/gemini-cli-a2a-server
+   npm test -w @google/gemini-cli-a2a-server
+   ```
+2. Verify fail-closed startup when neither `GEMINI_IPC_SECRET` nor `CODER_AGENT_AUTH_TOKEN` is set.
+3. Verify `401` on unauthenticate
+
+
+===== google-gemini/gemini-cli#30404 [open] fix(core): only strip the trailing .json from checkpoint names
+created: 2026-11-22T12:30:10Z closed: None labels: ['size/s', 'status/pr-nudge-sent']
+## Summary
+
+Checkpoint names were mangled whenever the edited file's name contains `.json` (e.g. `package.json`), so `/restore <name>` failed with "File not found". This strips only the trailing `.json`.
+
+## Details
+
+`processRestorableToolCalls` and `getCheckpointInfoList` used `String.replace('.json', '')`, which removes the first occurrence. Checkpoint names embed the edited file's basename, so `<ts>-package.json-replace.json` became `<ts>-package-replace.json`. `/restore` appends `.json` to the name it is given, so the reported name no longer pointed at the written file. Both calls now use `/\.json$/`.
+
+## Related Issues
+
+Fixes #30403
+
+## How to Validate
+
+```
+cd packages/core && npx vitest run src/utils/checkpointUtils.test.ts
+```
+
+Expected: 17 passing. The two new tests fail on `main` (mapped name and listed name lose the `.json` inside `package.json`) and pass with this change. The downstream consumers also pass: `packages/a2a-server` (`src/commands/restore.test.ts`, `src/agent/task.test.ts`) and `packages/cli` (`src/acp/commands/restore.test.ts`, `src/ui/commands/restoreCommand.test.ts`).
+
+## Pre-Merge Checklist
+
+- [ ] Updated relevant documentation and README (if needed)
+- [x] Added/updated tests (if needed)
+- [x] Noted breaking changes (if any)
+- [x] Validated on required platforms/methods:
+  - [ ] Windows
+    - [x] npm run
+
+≡ƒñû Generated with [Claude Code](https://claude.com/claude-code)
+
+
+
+===== zed-industries/zed#65304 [closed] acp_thread: Skip git checkpoints for threads that can't restore them
+created: 2026-10-08T03:29:11Z closed: 2026-10-08T04:04:11Z labels: ['cla-signed', 'staff']
+Partially addresses [#62283](https://github.com/zed-industries/zed/issues/62283) and [#58444](https://github.com/zed-industries/zed/issues/58444).
+
+Before Zed sends a prompt, it waits for a Git checkpoint of every repository in the project, even in threads that can never restore one. In large workspaces, this can delay sends and max out the CPU. On Windows it can be worse. The [investigation in #62283](https://github.com/zed-industries/zed/issues/62283#issuecomment-5345773750) found `git update-index` waiting forever for stdin EOF, so the prompt never reaches the agent.
+
+This skips checkpoints in threads that can't show the Restore Checkpoint button:
+
+- **External agents.** Zed's ACP connection doesn't support truncation, so these threads never get the button. Only the initial checkpoint needed skipping, because the later updates already return early for messages with no client-generated IDs, which `AcpConnection` [never provides](https://github.com/zed-industries/zed/blob/da0a7a78cf296a6d8a75894f46b71a8e7f19cb2f/crates/acp_thread/src/connection.rs#L188-L193).
+- **Subagents.** These now skip the initial, during-turn, and final checkpoints. A subagent can't restore on its own, and the parent's checkpoints already cover its edits.
+
+`AcpThread::can_rewind_to` now holds the check that the Restore Checkpoint button and message editing already used, and checkpoint creation uses it too. It checks capabilities rather than the connection type, so if `AcpConnection` later supports truncation and client message IDs, external agents get checkpoints and the button back automatically. Top-level Zed agent threads behave as before. Message editing still uses `rewind`, which never touches Git checkpoints.
+
+The new test checks that ineligible threads queue no checkpoint jobs at any point in a turn. A top-level thread that supports truncation still queues them.
+
+This avoids the Windows hang for these threads, but it doesn't fix the underlying subprocess bug, and Zed agent threads can still hit it. Reducing or disabling the remaining checkpoints is separate work in [#64000](https://github.com/zed-industries/zed/pull/64000) and [#62301](https://github.com/zed-industries
+
+
+===== OpenHands/OpenHands#20048 [open] fix(commits): surface history read failures and preserve cached commits
+created: 2026-11-24T13:59:18Z closed: None labels: ['type: fix']
+<!-- Keep this PR as draft until it is ready for review. -->
+
+HUMAN:
+
+<!-- Human contributors: add a short note about your testing. -->
+I have compared the test results before and after the fix and confirmed that the fix is effective.
+---
+
+AGENT:
+
+## Why
+
+When loading commit history failed, a clean repository showed ΓÇ£No commits yetΓÇ¥ and Overview showed `-`. A failed refresh could also hide commits the user had already seen.
+
+## Summary
+
+- Show an inline alert and a Retry button on the first failed read. Uncommitted changes stay visible, and Overview displays ΓÇ£Failed to loadΓÇ¥.
+- Keep the last successful commit list, count and pagination indicator when a background refresh fails.
+- Show ΓÇ£PausedΓÇ¥ when history has not loaded and the conversation is paused. History loads when the runtime resumes. Empty repositories and older servers returning 404 keep their existing UI.
+
+## Issue Number
+
+Fixes #20046
+
+## How to Test
+
+1. In a disposable repository, create two empty commits and start a local Canvas conversation for that workspace. Move the first commitΓÇÖs loose object outside the repository temporarily. This makes the local Agent Server return HTTP 400 for commit history while the working tree stays clean.
+2. Open **Commits**. On `main` this shows ΓÇ£No commits yetΓÇ¥. On this branch the panel shows ΓÇ£CouldnΓÇÖt load commit historyΓÇ¥ and **Retry**. Open **Overview** to see ΓÇ£Failed to loadΓÇ¥.
+3. Restore the object and click **Retry**. Both commits appear. The regression suite also covers a 500 followed by a 200, a failed read with working-tree changes, and a failed refresh with cached commits.
+
+Desktop captures use Chrome at 1440 ├ù 1000 and local Agent Server 1.63.1. The conversations were idle and made no model calls. To run the two changed suites:
+
+```sh
+npm run make-i18n
+npx vitest run __tests__/hooks/query/use-unified-git-commits.test.tsx __tests__/routes/commits-tab.test.tsx
+```
+
+## Video/Screenshots
+
+**Before** ┬╖ The workspace has two commits. The first read returned HTTP 400.
+
+![Commits shows No commits yet after a failed read](https://raw.githubusercontent.com/juemimgcd/OpenHands/a1c33c9e0fc71918a0f8b827f81e55c01492b28d/.pr/commit-history-bef
+
+
+===== OpenHands/OpenHands#17189 [open] fix(skills): prevent refetch race from reverting toggle state
+created: 2026-09-08T06:16:01Z closed: None labels: ['type: fix']
+HUMAN:
+
+I tested this fix locally: toggled a skill off, simulated a stale settings refetch during the save, and confirmed the toggle no longer reverts. The 2 new regression tests also pass.
+
+---
+
+AGENT:
+
+## Why
+
+Issue #15694: the Skills enable/disable toggle reverts to its previous state ~5 seconds after being toggled. This is a React Query refetch race ΓÇö `useSkillEnablement`'s hydration effect overwrites local toggle state with stale data from a background refetch triggered by an earlier save's `invalidateQueries`.
+
+## Summary
+
+- Guard the hydration effect in `useSkillEnablement` with `isPending` from `useSaveSettings` so a stale refetch cannot overwrite the user's local toggle while a save is in flight.
+- Added 2 regression tests in `__tests__/hooks/use-skill-enablement.test.tsx` covering the race and the post-save hydration.
+
+## Issue Number
+
+Fixes #15694
+
+## How to Test
+
+1. `npm ci && npm run make-i18n`
+2. `npx vitest run __tests__/hooks/use-skill-enablement.test.tsx` ΓÇö both new tests pass.
+3. `npm run typecheck` ΓÇö passes.
+4. `npx eslint src/hooks/use-skill-enablement.ts __tests__/hooks/use-skill-enablement.test.tsx` ΓÇö clean.
+5. Manual: `npm run dev` ΓåÆ Settings ΓåÆ Skills ΓåÆ toggle a skill off rapidly (enabled ΓåÆ disabled ΓåÆ enabled ΓåÆ disabled) ΓåÆ the toggle should hold its state instead of reverting after ~5s.
+
+## Video/Screenshots
+
+Both regression tests pass locally ΓÇö real terminal screenshot:
+
+![Terminal screenshot showing 2 passing tests](https://raw.githubusercontent.com/patrickstar179/OpenHands/fix/skill-toggle-refetch-race-15694/.pr/test-evidence.png)
+
+## Type
+
+- [x] Bug fix
+- [ ] Feature
+- [ ] Refactor
+- [ ] Breaking change
+- [ ] Docs / chore
+
+## Notes
+
+Issue #15694 does not currently carry the `ready-for-dev` label. The bot's readiness check asked for an Acceptance Criteria section and a supported run method in the issue body. The fix itself is complete and tested ΓÇö I am happy to update the issue body to add acceptance criteria if a maintainer prefers that path.
+
+<!-- jev-fast-audit:start -->
+## Jev-Fast-Audit
+
+ΓÜí **Jev fast audit** ┬╖ estimates ┬╖ 0.43s ┬╖ commit c3e505b  
+**Strongest signal:** No primary concern selected.  
+**
+
+
+===== OpenHands/OpenHands#17970 [open] fix: preserve toggle click targets and roll back failed skill saves
+created: 2026-10-05T07:48:01Z closed: None labels: ['type: fix']
+HUMAN:
+I reviewed the before/after recordings and test results for #17941.
+AGENT:
+Verified in the real frontend against `openhands-agent-server==1.50.1`, with `VITE_MOCK_API=false` and no model execution. [Reproduction commands, measurements, and logs](https://github.com/LittleMIKUya/OpenHands/blob/19780786a2acb6f391701530967c5c75c7dbb0a8/.pr/evidence/README.md) are on a separate evidence branch.
+
+Follow-up review: the rollback baseline now advances immediately after a successful write, before waiting for settings refetch. [New real-backend reproduction and recordings](https://github.com/LittleMIKUya/OpenHands/blob/420bbfbdbbe25b92a46f84ed7c8eaa3e8b12089b/.pr/evidence/review/README.md) cover a successful first save followed by a failed second save while the GET response is delayed.
+
+## Why
+
+Pointer entry replaces the selected toggle's SVG during a fast click, detaching the click target and losing the first click. A failed skill settings save also leaves optimistic enablement and counts visible, and subsequent edits can persist the failed value.
+
+## Summary
+
+- Keep the shared toggle's check/remove icons mounted and make SVGs ignore pointer events while preserving hover feedback.
+- Restore skill enablement and its saved snapshot after a failed save, without overwriting newer edits or refreshed settings.
+- Advance the persisted snapshot before refetch and distinguish settings hydration from successful overlapping writes.
+- Skip saving the preceding state during settings hydration; add regression tests using the real settings hooks and mocked service calls.
+
+## Issue Number
+
+Fixes #17941
+
+## How to Test
+
+1. Run `npm ci`, then the focused suite:
+   ```sh
+   npx vitest run --maxWorkers=2 __tests__/components/buttons/circle-plus-check-toggle.test.tsx __tests__/hooks/use-skill-enablement.test.tsx __tests__/utils/skill-enablement.test.ts __tests__/hooks/mutation/use-save-settings.test.ts src/api/no-direct-agent-server-calls.test.ts
+   ```
+   Result: 5 files, 34 tests passed, including Local/Cloud delayed-refetch rollback, overlapping writes, retry, and stale-failure protection. An additional 65 tests for existing settings-hook consumers pass (
+
+
+===== charmbracelet/crush#3471 [closed] fix(db): fall back to rollback journal when WAL locking fails
+created: 2026-07-31T18:45:26Z closed: 2026-11-14T19:13:30Z labels: []
+Crush crashes at startup with `locking protocol (15)` whenever its data  <br>directory sits on a network filesystem such as NFS, SMB, or some FUSE  <br>mounts. WAL journal mode relies on shared-memory locking (the `-shm`  <br>mmap) that those filesystems do not provide, and Crush hard-codes  <br>`journal_mode=WAL`.
+
+Closes charmbracelet/crush#3461. Related: [#473](<https://github.com/charmbracelet/crush/issues/473>), [#465](<https://github.com/charmbracelet/crush/issues/465>), charmbracelet/crush#2903.
+
+## What this does
+
+On connect, Crush now verifies that WAL actually took effect rather than  <br>assuming the pragma succeeded. SQLite fails in two ways on these mounts:  <br>it either returns `SQLITE_PROTOCOL` / `SQLITE_IOERR_LOCK` outright, or it  <br>silently ignores the journal-mode change and stays on the rollback  <br>journal. Both are detected, and Crush retries once with the rollback  <br>journal (`DELETE`), which only needs POSIX file locks.
+
+Locking failures also get a one-line hint pointing at  <br>`options.data_directory` for users who would rather keep state on local  <br>storage than accept the fallback.
+
+## Impact
+
+* Local-disk users see no behavioral change; the fallback never engages  <br>when WAL works. The only addition is a single read-only  <br>`PRAGMA journal_mode` check at connect time, and connections are pooled  <br>so that runs once per process.
+* Network-mount users get a working startup instead of a crash. The  <br>rollback journal is heavier on fsyncs than WAL, but Crush is already  <br>single-connection with immediate locking (`SetMaxOpenConns(1)`,  <br>`_txlock=immediate`), so the WAL concurrency advantage was not in play  <br>to begin with.
+
+## Testing
+
+Added `internal/db/journal_test.go` covering pragma defaults, WAL-by-default  <br>on a real connection, lock-error recognition, and the hint path. Full suite  <br>green, `golangci-lint` clean.
+
+
+===== charmbracelet/crush#2868 [closed] fix(backend): deduplicate workspaces by data directory to prevent SQLite contention
+created: 2026-05-11T18:14:30Z closed: 2026-07-26T04:24:12Z labels: []
+## Summary
+
+Fixes a race condition where multiple crush clients connecting from the same directory would each open separate database connections to the same `.crush/crush.db` file, causing SQLite WAL checkpoint conflicts and potential database corruption.
+
+## Problem
+
+When the crush server receives workspace creation requests from multiple clients in the same directory:
+
+1. Each client creates a new workspace with a unique UUID
+2. Each workspace opens its own `*sql.DB` connection to the same `crush.db` file
+3. SQLite WAL mode allows concurrent readers but multiple writers from different processes can cause:
+   - WAL/header desync resulting in `SQLITE_NOTADB` (error 26) on subsequent opens
+   - Logical race conditions where concurrent writes overwrite each other's changes
+   - The comment in `internal/db/connect.go:53-57` already warns about this issue within a single process
+
+This was discovered by observing that `GET /v1/workspaces` could return multiple workspace entries for the same data directory, each with different IDs but pointing to the same database file.
+
+## Solution
+
+Track workspaces by their data directory path and share the workspace instance when multiple clients connect to the same directory:
+
+- **`dataDirToID`** - maps data directory paths ΓåÆ workspace IDs to detect duplicates
+- **`workspaceClients`** - maps workspace ID ΓåÆ set of client IDs to track usage
+- **`clientToWorkspace`** - maps client ID ΓåÆ workspace ID for reverse lookup during disconnect
+
+### Behavior Changes
+
+- `CreateWorkspace`: Returns existing workspace (with new client ID) when data directory already has a workspace
+- `DeleteWorkspace`: Only shuts down workspace when the **last** client disconnects
+- `GetWorkspace`: Supports lookup by either workspace ID or client ID
+
+## Test Plan
+
+- [x] Added `TestCreateWorkspace_DeduplicatesByDataDir` - verifies workspace sharing
+- [x] Added `TestDeleteWorkspace_OnlyDeletesWhenLastClientDisconnects` - verifies cleanup logic  
+- [x] Added `TestDeleteWorkspace_CleansUpDataDirMapping` - verifies mapping cleanup after full disconnect
+- [x] All existing tests pass
+
+
+≡ƒÆ£ Generated with Crush
+
+
+===== anomalyco/opencode#65370 [open] fix(core): scope revert to delegated subagent steps
+created: 2026-11-21T10:26:38Z closed: None labels: []
+### Issue for this PR
+
+Closes #63884.
+
+### Type of change
+
+- [x] Bug fix
+
+### What does this PR do?
+
+Reverting a parent prompt now follows the background subagent prompts that were delegated by its tool calls, including nested subagents. The subagent result records the admitted prompt ID so a continued child session is bounded to the prompt that belongs to that call.
+
+For older results without a prompt ID, the lookup uses the durable inbox enqueue event. This covers follow-ups queued while the tool runs and delivered after it returns.
+
+The restore plan keeps edits from direct child prompts and other sessions. If another writer changes the same path between delegated steps, it restores that intervening version; if another writer changes it afterward, the newer version stays on disk.
+
+### How did you verify your code works?
+
+- Added separate real Git snapshot and SQLite regressions for background edits, continued child sessions, direct child prompts, same-path sibling edits, delayed legacy follow-ups, nested subagents, and revert/clear. The delayed delivery case sets its projected timestamp explicitly.
+- The delayed legacy case failed before the enqueue-event lookup and passed after it.
+- `bun run script/test.ts test/session-revert.test.ts test/tool-subagent.test.ts`: 21 passed, 0 failed.
+- `bun run typecheck:tsc` in `packages/core`: passed.
+- Prettier and `git diff --check`: passed.
+
+### Screenshots / recordings
+
+Core session logic only.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Related: #54026
+
+Public API: adds `promptMessageID` to the subagent tool result metadata (backwards compatible)
+<!-- /opencode-github-bot:pr-section -->

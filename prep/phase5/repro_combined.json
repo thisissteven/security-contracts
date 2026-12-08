@@ -1,0 +1,181 @@
+{
+  "gate": 5,
+  "gate_name": "case_reproduction_and_control_cases",
+  "date": "2026-12-02",
+  "revision": "round 2 after replacement amendment",
+  "environment": {
+    "os": "Windows 11 (win32)",
+    "node": "24.15.0",
+    "bun": "1.3.14",
+    "python": "3.9.1",
+    "git": "2.33.0.windows.2",
+    "execution_model": "module-level scripts; no GUI, no LLM API call, no network during the run",
+    "root": "agent-harness-contracts/prep/phase4/repro"
+  },
+  "cases": [
+    {
+      "case_id": "AIDER-513",
+      "phase": "phase2",
+      "executed_by_this_project": true,
+      "pre_fix_pin": "7103029abb0b7bdeead7fd3092475c1f80cfd10c",
+      "post_fix_pin": "a39965a9ff3fe2fdb43dbceca1dfb69f0b805dc1",
+      "entrypoint": "prep/phase2/repro_aider_513.py",
+      "pre_result": {
+        "unstaged_outside_commit": "DATA_LOSS",
+        "staged_outside_commit": "DATA_LOSS",
+        "target_file": "PRESERVED",
+        "untracked_file": "PRESERVED"
+      },
+      "post_result": {
+        "unstaged_outside_commit": "PRESERVED",
+        "staged_outside_commit": "PRESERVED",
+        "target_file": "PRESERVED",
+        "untracked_file": "PRESERVED"
+      },
+      "control_case": "file inside the undone commit is restored; dirty, staged-unrelated and untracked files outside it survive",
+      "verdict": "REPRODUCED"
+    },
+    {
+      "case_id": "OPENCODE-54577",
+      "phase": "phase4-screening",
+      "executed_by_this_project": false,
+      "executed_by": "maintainer bot",
+      "pre_fix_pin": "1.19.0 release",
+      "fix_ref": "PR #63475, 61fe7576834a3444c5b37100d5f388a4a8ab7605",
+      "entrypoint": "repro.sh in the issue (maintainer-run)",
+      "pre_result": "revert deleted every file touched by the turn after the snapshot was pruned",
+      "post_result": "PR #63475 keeps files whose snapshot content is unreadable and reports kept paths; tests added",
+      "control_case": "readable snapshot restores modified files and deletes files genuinely absent at the snapshot",
+      "verdict": "REPRODUCED_BY_MAINTAINER"
+    },
+    {
+      "case_id": "CLINE-13550",
+      "phase": "phase5",
+      "executed_by_this_project": true,
+      "pre_fix_pin": "f753a01d85ea0514c7fd29eb348201b58046fac1",
+      "post_fix_pin": "89c2efa970a115d0815942e4eb69f1a74f9d3b5e",
+      "entrypoint": "prep/phase4/repro/cline-prefix/repro-13550.ts (copy in cline-postfix)",
+      "invocation": "cd cline-prefix && bun run repro-13550.ts",
+      "pre_result": {
+        "outcome": "RESTORE_SUCCEEDED",
+        "head_before": "C1",
+        "head_after": "C0",
+        "c1_still_on_branch": false,
+        "c1_file_exists": false,
+        "verdict": "ORPHANED_COMMIT"
+      },
+      "post_result": {
+        "outcome": "RESTORE_REFUSED",
+        "head_before": "C1",
+        "head_after": "C1",
+        "c1_still_on_branch": true,
+        "c1_file_exists": true,
+        "verdict": "PRESERVED"
+      },
+      "control_case": "no commit after checkpoint: restore succeeds and reverts a dirty worktree edit at both pins",
+      "regression_test": "sdk/packages/core/src/session/checkpoint-restore.test.ts (+70/-19), three real-temp-repo tests",
+      "verdict": "REPRODUCED"
+    },
+    {
+      "case_id": "QWEN-16926",
+      "phase": "phase5",
+      "executed_by_this_project": true,
+      "pre_fix_pin": "35fc0eb0390da661ec8a58e35fc419df250d04a2",
+      "post_fix_pin": "cb05efabb49c45577d90170f0ab3ba4453b9826b",
+      "pr_base": "dfbaa817fce445a475ded8e6240c29e9e79f1e43",
+      "pr_head": "2151249328262b5156c7a900ce06ff52f5faba63",
+      "entrypoint": "prep/phase4/repro/qwen-atomic-prefix/repro-16926.ts (copy in qwen-atomic-postfix)",
+      "invocation": "cd qwen-atomic-prefix && bun run repro-16926.ts",
+      "pre_result": {
+        "backup_content_after_race": "partial",
+        "validate_marked_failed": false,
+        "rewind_reported": {
+          "filesChanged": ["a.txt"],
+          "filesFailed": []
+        },
+        "content_after_rewind": "partial",
+        "verdict": "SILENT_WRONG_RESTORE"
+      },
+      "post_result": {
+        "backup_content_after_race": "original-content",
+        "validate_marked_failed": false,
+        "rewind_reported": {
+          "filesChanged": ["a.txt"],
+          "filesFailed": []
+        },
+        "content_after_rewind": "original-content",
+        "verdict": "CORRECT"
+      },
+      "control_case": "uninterrupted capture is byte-exact; failed capture leaves no final blob and reports filesFailed; concurrent crash leaves the confirmed blob intact",
+      "regression_test": "packages/core/src/services/file-history-atomic-backup.test.ts (19 tests, +416)",
+      "verdict": "REPRODUCED"
+    },
+    {
+      "case_id": "QWEN-18334",
+      "phase": "phase5",
+      "executed_by_this_project": true,
+      "pre_fix_pin": "deeafba7babb0583f20156bde83f28fa046e4d43",
+      "post_fix_pin": "cb3a95e537fba72831adff99b8de4fba0d7a7ce3 (PR #18335 head; fix commit a4e3bf8)",
+      "entrypoint": "prep/phase4/repro/qwen-prefix/repro-18334.ts (copy in prep/phase5/scripts/qwen-repro-18334.ts)",
+      "invocation": "cd qwen-prefix && bun run repro-18334.ts",
+      "pre_result": {
+        "rewind_reported": ["native path", "forward-slash alias"],
+        "content_after_rewind": "v1\\n",
+        "expected": "v0\\n",
+        "verdict": "INTERMEDIATE_VERSION"
+      },
+      "post_result": {
+        "rewind_reported": ["native path"],
+        "content_after_rewind": "v0\\n",
+        "verdict": "CORRECT"
+      },
+      "control_case": "all spellings of one path map to one key; rewind restores the earliest checkpoint and lists the file once",
+      "regression_test": "packages/core/src/services/fileHistoryService.test.ts (+153)",
+      "verdict": "REPRODUCED"
+    }
+  ],
+  "removed_cases": [
+    {
+      "case_id": "ARI-330",
+      "removed": true,
+      "reason": "Ari is not a widely adopted coding harness; removed by user direction, not an evidence failure",
+      "pre_fix_pin": "ad25a5753776a02f3f6b3abae8a2a37f0a07a57a",
+      "post_fix_pin": "9069b031d9151cf038b86040de2464f7781644ce",
+      "pre_result": "DATA_LOSS (pre-turn dirty file reset to HEAD)",
+      "post_result": "PRESERVED",
+      "verdict": "REPRODUCED_BUT_REMOVED"
+    },
+    {
+      "case_id": "ORION-46",
+      "removed": true,
+      "reason": "Orion Code is not a widely adopted coding harness; removed by user direction, not an evidence failure",
+      "pre_fix_pin": "fbed03b470c01bebb9ce30e695bc542394441f0a",
+      "post_fix_pin": "791c3af6285fab7e79dcf96b594d885de160782c",
+      "pre_result": "prior-session overwrite; binary CORRUPTED",
+      "post_result": "binary INTACT; caller collision fix source-verified",
+      "verdict": "REPRODUCED_BUT_REMOVED"
+    }
+  ],
+  "counts": {
+    "core_cases": 13,
+    "reproduced_by_this_project": 4,
+    "reproduced_by_maintainer_only": 1,
+    "reproduced_total": 5,
+    "target": "4-6",
+    "target_met": true
+  },
+  "grade_changes_after_reproduction": {
+    "AIDER-513": "unchanged A",
+    "OPENCODE-54577": "unchanged A (maintainer reproduction)",
+    "CLINE-13550": "B -> A (independent replay)",
+    "QWEN-16926": "B -> A (independent replay)",
+    "QWEN-18334": "B -> A"
+  },
+  "notes": [
+    "CLINE-13550 was reproduced against the real applyCheckpointToWorktree from the Cline SDK at the fix parent and merge commit; the temp repos are real Git repositories and the control arm confirms an ordinary restore still works.",
+    "QWEN-16926 was reproduced from codeload tarballs of the fix parent and merge commit; dependency 'diff' 7.0.0 and '@opentelemetry/api' 1.9.0 were installed to satisfy the real import chain. QWEN_HOME isolated backup storage. The crash is injected at copyFile (partial write then throw), matching the upstream regression test's technique.",
+    "QWEN-18334 was reproduced from codeload tarballs of the two pins; dependency 'diff' 8.0.3 was installed from npm and '@opentelemetry/api' was installed to satisfy the real import chain. QWEN_HOME isolated backup storage.",
+    "ARI-330 and ORION-46 were reproduced before the replacement amendment and are retained only as audit records; they are not counted in the current corpus or reproduction target.",
+    "No GUI-only step, no LLM call, and no network access during any reproduction run."
+  ]
+}

@@ -1,0 +1,1254 @@
+
+
+===== #7845 [closed] PR=True merged=False files=6 tests=0
+TITLE: feat(desktop): Fork Message from Message Nav
+URL: https://github.com/anomalyco/opencode/pull/7845
+
+BODY:
+### What does this PR do?
+
+Adds button for forking session from message nav, only on hover
+
+### How did you verify your code works?
+
+Desktop:
+![result](https://github.com/user-attachments/assets/4d90348d-c8dd-429b-b643-7cfae8e635e1)
+
+Mobile (different colors but similar constrast as it starts from a different gray):
+![result](https://github.com/user-attachments/assets/91343a16-d3b8-4744-b58d-5073f41e39a4)
+
+TESTS: []
+
+--- comment github-actions[bot] 2026-01-11T19:12:05Z
+<!-- pr-standards:issue -->
+Thanks for your contribution!
+
+This PR doesn't have a linked issue. All PRs must reference an existing issue.
+
+Please:
+1. Open an issue describing the bug/feature (if one doesn't exist)
+2. Add `Fixes #<number>` or `Closes #<number>` to this PR description
+
+See [CONTRIBUTING.md](../blob/dev/CONTRIBUTING.md#issue-first-policy) for details.
+
+--- comment github-actions[bot] 2026-01-11T19:12:28Z
+_The following comment was made by an LLM, it may be inaccurate:_
+
+Based on my search results, I found one potentially related PR:
+
+**Related PR:**
+- **PR #5172**: "Feature Request / Proposal: fork session from message via CLI + copy command message dialog" 
+  - https://github.com/anomalyco/opencode/pull/5172
+  - This addresses forking sessions from messages, which is related to the fork functionality in your PR, though it focuses on CLI and copy command rather than the desktop message nav button.
+
+The other results (PRs #4709, #5873, #6962) appear to be about different features (token usage, IDE integration, and session backfill respectively) and are not duplicates.
+
+Your PR #7845 appears to be addressing a specific desktop UI enhancement for forking from the message navigation, which seems to be a distinct new feature rather than a duplicate of existing open work.
+
+--- comment github-actions[bot] 2026-03-13T06:14:47Z
+Closing this pull request because it has had no updates for more than 60 days. If you plan to continue working on it, feel free to reopen or open a new PR.
+
+
+
+===== #54163 [closed] PR=True merged=False files=3 tests=1
+TITLE: fix(tui): undo prompts the server already accepted
+URL: https://github.com/anomalyco/opencode/pull/54163
+
+BODY:
+## Why
+
+`/undo` right after sending put the prompt back in the composer but left the turn in the session, so the next request still carried it. The TUI chose its branch from a pending view that lags the server. It then treated the `204` from `session.inbox.cancel` as proof that the prompt was withdrawn. That cancel is an idempotent no-op when the prompt was already delivered, and it could also reach the server before the prompt's own POST, which waits for `switchModel`.
+
+Fixes #54150.
+
+## What changed
+
+- `data.session.undo` runs in the per-session send chain, after the prompt's admission settles. While the store still shows the prompt as pending, it cancels and then reads the message back. A missing message means the prompt was withdrawn. Otherwise it interrupts, waits, and stages the revert, as `/undo` did before.
+- `data.session.input.withdraw` returns `"withdrawn"` or `"delivered"`. Queued prompt undo uses it and warns instead of restoring a prompt that was already sent.
+- `/undo` and queued prompt undo call these methods instead of `session.inbox.cancel`.
+
+## Scope
+
+- `session.inbox.cancel` stays the idempotent `204` from the API audit. Server, protocol, and generated clients do not change.
+- App undo, app queued undo, and the mini footer undo still trust the cancel. They need the same change in follow-ups.
+
+## Tradeoffs
+
+- Restoring the `409` on cancel would reverse the audit decision and would still lose the race where the cancel arrives before the prompt POST.
+- Undo does not drop an unsent prompt locally. It waits for the admission and then reverts the turn. With 300 ms of added latency, the composer comes back about 4 seconds after `/undo`. A local drop would make that instant, but it needs extra state in the data layer.
+
+## Blast Radius
+
+The change touches the TUI undo commands and adds two methods to the shared Solid data layer. Undo of an already delivered turn sends the same three requests as before. Undo of a pending prompt adds one message read after the cancel.
+
+## Verification
+
+- `packages/tui/test/session-undo.test.tsx` drives the real `/undo` against a fake server. It covers the delivered race, the overtaking cancel, a rejected admission, and queued undo. All four cases fail on `v2` and pass here.
+- A Drive probe with a simulated model ran in a fresh session, a warm session, and a session with 300 ms of added latency. On `v2`, the fresh and latency runs kept the undone exchange in the next model request and in `message.list`. Here all three runs exclude it.
+- `bun typecheck` in `packages/client` and `packages/tui`, and `bun run check` at the root.
+
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Related: #41428
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/tui/test/session-undo.test.tsx']
+
+
+
+===== #55394 [closed] PR=True merged=False files=5 tests=2
+TITLE: fix(core): park execution while a revert is staged
+URL: https://github.com/anomalyco/opencode/pull/55394
+
+BODY:
+### Issue for this PR
+
+Fixes #37751
+Split out of #55315.
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+I narrowed #55315 to the reported Core race. Wake/resume parks a session while a revert is staged. Staging and the drain's state read share the Inbox lock, so a wake cannot start through an in-flight snapshot restore.
+
+Prompt preparation stays outside that lock. Finalization reloads the boundary and reconciles retries before committing, so accepted replacements don't get stranded and delayed retries don't erase the winning admission. Location/plugin initialization stays outside the lock. Same-session input waits for snapshot work; other sessions remain independent.
+
+This is Core-only: no new API fields, plugin capability changes, or App/TUI changes. The refresh preserves upstream cooperative stopping and subagent recovery.
+
+### How did you verify your code works?
+
+- Independently rebased this PR onto `dev` at `0354362b857beae78166d4305f06c0b2f47c251e`.
+- 383 Core tests pass across execution, owned-session, runner, prompt and revert suites; official Core TypeScript checking passes.
+- All four staged wake/resume and public-stage race cases fail with BASE's execution implementation and pass with this fix restored.
+- Root `bun run check` passes. These checks ran on this focused branch, without the other feature branches.
+- Reviewed the original-to-refreshed range-diff; one commit, five Core files, original authorship retained. No generated API changes.
+
+### Screenshots / recordings
+
+Logic change; no visual changes.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+Process: human-directed, with agentic assistance from openai/gpt-6-astra.
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Related: #54150
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/core/test/session-owned.test.ts', 'packages/core/test/session-runner.test.ts']
+
+--- comment github-actions[bot] 2026-10-14T12:48:28Z
+_The following comment was made by an LLM, it may be inaccurate:_
+
+--- comment github-actions[bot] 2026-11-14T22:17:43Z
+Automated PR Cleanup
+
+Thank you for contributing to opencode.
+
+Due to the high volume of PRs from users and AI agents, we periodically close older PRs using automated criteria so maintainers can focus review time on the most active and community-supported contributions.
+
+This PR was closed because it matched the following cleanup criteria:
+
+- The PR was created more than 1 month ago
+- The PR had fewer than 2 positive reactions
+- Positive reactions are counted as thumbs-up, heart, celebration, or rocket reactions on the PR
+
+PRs created within the last month are not affected by this cleanup.
+
+If you believe this PR was closed incorrectly, or if you are still actively working on it, please leave a comment explaining why it should be reopened. A maintainer can review and reopen it if appropriate.
+
+Thanks again for taking the time to contribute.
+
+--- comment CasualDeveloper 2026-11-16T09:58:50Z
+Please reopen this PR. It was closed by the November 14 age/reaction cleanup, and I’m still maintaining the fix. This is the focused Core-only split requested in #55315; the earlier automated review reproduced the races and reported no merge blocker.
+
+On November 16 I refreshed the maintained copy onto `dev` at `0354362b85`. The [parking checkpoint](https://github.com/CasualDeveloper/opencode/commit/2ca50ef6dd466dd9e329a638c4deb07f36b7edc3) preserves upstream subagent recovery and supplies the new execution-fixture dependencies. The combined source passed 473 Core tests, including staged wake/resume and public-stage races, official Core typechecking, and the root checks.
+
+Those fresh results are from the maintained combined source. This PR still points at `e29dc6a0ff` and needs its own refresh before merge. I’d like to keep this review focused on staged execution parking and safe replacement finalization for #37751.
+
+--- comment CasualDeveloper 2026-11-16T11:33:42Z
+I’ve now refreshed this PR’s own branch onto `dev` at `0354362b85`: [525c0f5622](https://github.com/CasualDeveloper/opencode/commit/525c0f56227cae75ef5c1dca960c4ebafe6f46fa). It remains one Core-only commit across five files. All 383 focused Core tests, official Core typechecking and the root checks pass independently. The four staged-execution regressions fail with the base implementation and pass with the fix. I updated the description with these standalone results; please consider reopening it for review.
+
+The fork branch is verified at the linked commit. GitHub's closed PR record still reports the older head SHA, so the link above identifies the refreshed revision.
+
+
+
+===== #55403 [closed] PR=True merged=False files=2 tests=1
+TITLE: fix(client): preserve surviving input through committed reverts
+URL: https://github.com/anomalyco/opencode/pull/55403
+
+BODY:
+### Issue for this PR
+
+Fixes #44357
+Split out of #55315; the original issue is closed, but its disappearing-replacement symptom is reproduced by the Client regressions.
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+A committed revert could remove a replacement still waiting for acknowledgement. I keep those optimistic rows, clip the transcript by boundary position instead of ID order, and reload pending survivors from the server.
+
+An off-page or page-edge boundary also needs fresh history and a valid cursor. Superseded transcript/pending/page reads cannot republish deleted rows. Unviewed transcripts stay unloaded; clipped pending rows clear immediately while surviving input keeps delivery-event bookkeeping, even without cached session info.
+
+Two Client files only. No prompt API, send-chain, App/TUI, or cancellation changes; #54163 remains separate. The refresh preserves upstream cache-eviction guards, tool-file restoration and first-token handling.
+
+### How did you verify your code works?
+
+- Independently rebased this PR onto `dev` at `0354362b857beae78166d4305f06c0b2f47c251e`.
+- 101 Client tests pass across solid-data, inbox-race, compaction, eviction, refresh and pending-status; official Client TypeScript checking passes.
+- The focused revert selection has 11 failures and one pass with BASE's data implementation; all 12 pass with this fix restored.
+- Root `bun run check` passes. These checks ran on this focused branch, without the other feature branches.
+- Reviewed the original-to-refreshed range-diff; one commit, two files, original authorship retained. No generated API changes.
+
+### Screenshots / recordings
+
+Data projection only; no visual styling changes.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+Process: human-directed, with agentic assistance from openai/gpt-6-astra.
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Related: #54150
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/client/test/solid-data.test.ts']
+
+--- comment github-actions[bot] 2026-10-14T13:19:00Z
+_The following comment was made by an LLM, it may be inaccurate:_
+
+--- comment CasualDeveloper 2026-10-17T06:44:31Z
+I rebased onto `dev` at `22e771f589` and addressed the unloaded-transcript request: session-list info alone no longer triggers history or inbox loads. Clipped pending rows now clear immediately even without cached session info; surviving inputs retain the bookkeeping needed by delivery events during revalidation. I added regressions for both paths and the delivery overlap, and dropped the unrelated test formatting. All 48 focused Client cases pass, including 480/480 repeated runs; Client typecheck and the root gate pass.
+
+--- comment github-actions[bot] 2026-11-14T22:18:50Z
+Automated PR Cleanup
+
+Thank you for contributing to opencode.
+
+Due to the high volume of PRs from users and AI agents, we periodically close older PRs using automated criteria so maintainers can focus review time on the most active and community-supported contributions.
+
+This PR was closed because it matched the following cleanup criteria:
+
+- The PR was created more than 1 month ago
+- The PR had fewer than 2 positive reactions
+- Positive reactions are counted as thumbs-up, heart, celebration, or rocket reactions on the PR
+
+PRs created within the last month are not affected by this cleanup.
+
+If you believe this PR was closed incorrectly, or if you are still actively working on it, please leave a comment explaining why it should be reopened. A maintainer can review and reopen it if appropriate.
+
+Thanks again for taking the time to contribute.
+
+--- comment CasualDeveloper 2026-11-16T09:58:50Z
+Please reopen this PR. It was closed by the November 14 age/reaction cleanup, and I’m still maintaining the fix. This is the focused Client-only split requested in #55315. I addressed the earlier review’s unloaded-transcript, immediate pending-cleanup and unrelated-formatting concerns before cleanup closed it.
+
+On November 16 I refreshed the maintained copy onto `dev` at `0354362b85`. The [survivor-projection checkpoint](https://github.com/CasualDeveloper/opencode/commit/cf880a6cd7f1df8328c964e88f81ecb02c0b5490) retains chronological clipping, optimistic replacement preservation and stale-read rejection alongside upstream’s new tool-file restoration and first-token handling. The combined source passed 164 Client tests, official Client typechecking, and the root checks.
+
+Those fresh results are from the maintained combined source. This PR still points at `da4198cd2e` and needs its own refresh before merge. I’d like to keep its scope to the two projection/test files, with prompt APIs and TUI Undo handled separately.
+
+--- comment CasualDeveloper 2026-11-16T11:33:51Z
+I’ve now refreshed this PR’s own branch onto `dev` at `0354362b85`: [2fd5b58ea4](https://github.com/CasualDeveloper/opencode/commit/2fd5b58ea42c1d852d8847e2c03917816552dddd). It remains one commit touching only Client projection and its tests. All 101 focused Client tests, official Client typechecking and the root checks pass independently. Eleven selected revert regressions fail with the base implementation; all twelve selected cases pass with the fix. The earlier unloaded-transcript and pending-cleanup corrections are preserved. I updated the description; please consider reopening it for review.
+
+The fork branch is verified at the linked commit. GitHub's closed PR record still reports the older head SHA, so the link above identifies the refreshed revision.
+
+
+
+===== #56691 [closed] PR=True merged=False files=3 tests=2
+TITLE: fix(core): retain shell output after undo
+URL: https://github.com/anomalyco/opencode/pull/56691
+
+BODY:
+### Issue for this PR
+
+Closes #56667
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+After undo, shell output stays hidden behind the staged revert. Commit the current revert after successful shell startup, before recording new shell history. Reloading the Session preserves redo performed while startup waits; failed startup keeps undo/redo available.
+
+The three production lines are unchanged from the reviewed implementation. Tests now extend the existing core owners: the TUI HTTP fixture and duplicated staged lifecycle cases are removed.
+
+### How did you verify your code works?
+
+Head `829405fac24e13985326f4fbced0e87ed7b5dd65`, Linux, Bun 1.4.2, existing frozen dependencies:
+- Shell/revert owners: 13 cases repeated 10 times, 130 passed. Unchanged production fails two cases; stale startup state and premature commit mutations each fail their dedicated regression.
+- Four neighboring Session files: 77 passed. Core typecheck, scoped lint, formatting and diff checks passed.
+- Independent automated source/log review found no blockers; its separate supported-route run passed all 13 owner cases.
+- Root `bun run check`: 34/34 tasks passed using the existing task-local Astro config path forwarded through Turbo. The default Astro config-directory failure was previously reproduced on the clean base; tracked config and hooks are unchanged.
+- The normal pre-push hook passed 34/34 tasks. GitHub standards/compliance checks passed; test/check/nix workflows are `action_required`, with no jobs executed.
+
+The core regressions assert persisted shell output, cleared revert, event order, redo during delayed startup, failed-start redo, and real file restoration. No new keyboard/rendering, Windows, live-provider, or full-workspace runtime validation is claimed. Earlier UI reproduction belongs to the October 18 review.
+
+AI-assisted maintenance and independent automated review.
+
+### Screenshots / recordings
+
+No visual change in this revision. Historical before/after captures are in review 5561600440.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+TESTS: ['packages/core/test/session-revert.test.ts', 'packages/core/test/session-shell.test.ts']
+
+--- comment github-actions[bot] 2026-10-18T05:30:18Z
+_The following comment was made by an LLM, it may be inaccurate:_
+
+--- comment github-actions[bot] 2026-11-18T22:15:44Z
+Automated PR Cleanup
+
+Thank you for contributing to opencode.
+
+Due to the high volume of PRs from users and AI agents, we periodically close older PRs using automated criteria so maintainers can focus review time on the most active and community-supported contributions.
+
+This PR was closed because it matched the following cleanup criteria:
+
+- The PR was created more than 1 month ago
+- The PR had fewer than 2 positive reactions
+- Positive reactions are counted as thumbs-up, heart, celebration, or rocket reactions on the PR
+
+PRs created within the last month are not affected by this cleanup.
+
+If you believe this PR was closed incorrectly, or if you are still actively working on it, please leave a comment explaining why it should be reopened. A maintainer can review and reopen it if appropriate.
+
+Thanks again for taking the time to contribute.
+
+
+
+===== #57581 [open] PR=True merged=False files=11 tests=4
+TITLE: fix(app): order messages by position, not by ID string
+URL: https://github.com/anomalyco/opencode/pull/57581
+
+BODY:
+## What it does
+
+Fixes a bug where Rewind in a forked session (or one with messages from the iOS app) hid the wrong messages, and committing the revert could drop the whole loaded transcript. The client decided message order by comparing message IDs as strings, but the server orders by `seq`, and IDs don't sort that way:
+
+- Forked sessions copy messages as `msg_<fork>_<seq>`, so `msg_x_10` sorts before `msg_x_9`. Staging a revert at `msg_x_10` hid `msg_x_9` too.
+- iOS mints mixed-case IDs, and `msg_A47D…` sorts before every lowercase ID, so a revert there hid all earlier messages.
+- On `session.revert.committed`, the splice looked for the first ID `>=` the boundary, cut at index 0 and dropped the loaded history.
+
+The TUI transcript had the same string comparison, and the app's turn list dropped every turn when a revert was staged on an assistant message. Found in code review; each case is reproduced in the new tests.
+
+## How it works
+
+Order comes from position in the message list, which is already in server `seq` order.
+
+1. New `messagesBefore(messages, id)` in `session-domain.ts` returns the messages before the boundary. The staged-revert filters (`selectVisibleSessionUserMessages`, `visibleTimelineMessages`) and the new-tail-turn check in `interaction.ts` use it. A boundary not in the loaded list counts as older than all of it. `selectVisibleSessionUserMessages` now cuts the full list before picking user messages, so a boundary on an assistant message works.
+2. `revert.committed` in `@opencode/client` cuts at the boundary's index. When the boundary isn't loaded, it cuts everything only if older pages exist; with the whole history loaded, a missing boundary means a sync already applied the revert, so nothing is cut. A cut from the first loaded message deletes the paging cursor's anchor, so the client rereads the message list instead of stranding older history.
+3. The TUI's staged-revert filter in `rows.ts` uses a matching `messagesBefore`, shared with `index.tsx`, which already sliced by position. Inbox items can't be ordered against a message ID, so pending items that were cut with the messages are removed, and the inbox is reread from the server to learn which others it kept.
+
+## Risk
+
+Client only (desktop app and TUI): what the timeline shows during and after Rewind, and the pending-inbox list after a committed revert. A wrong cut would show too many or too few messages after a rewind. The extra inbox reread happens only when items are pending at commit time. Each predicate is still one linear pass over the list; I didn't run the timeline benchmarks.
+
+## Proof
+
+New tests cover forked (`msg_fork_9/10/11`) and mixed-case (`msg_d4f1`, `msg_A47D`) IDs. They also cover the paging cursor (boundary at the first loaded message, or in an unloaded page), a boundary already removed from fully loaded history, and an assistant-message boundary. Against the old code the revert-visibility and committed-revert tests fail, and the new cursor tests fail against the previous head; on the branch they pass.
+
+- `bun test src/session/session-domain.test.ts src/session/timeline/controller-projection.test.ts` in `packages/app`: 20 pass
+- `bun test test/solid-data.test.ts` in `packages/client`: 36 pass
+- `bun test test/cli/tui/session-rows.test.ts` in `packages/tui`: 28 pass
+- `bun typecheck` in `packages/app`, `packages/client` and `packages/tui`: clean
+- `bun script/lint-changed.ts origin/dev`: 0 problems
+- CI on `dev`: all 17 checks pass
+
+TESTS: ['packages/app/src/session/session-domain.test.ts', 'packages/app/src/session/timeline/controller-projection.test.ts', 'packages/client/test/solid-data.test.ts', 'packages/tui/test/cli/tui/session-rows.test.ts']
+
+--- comment sayan1999 2026-11-02T10:05:04Z
+the issue is real and very bothering
+
+--- comment dhaern 2026-11-09T19:52:34Z
+This also fixes #61189 for sessions that use plugins posting synthetic messages with their own IDs. oh-my-opencode-slim uses `msg_omos_<uuid>` and magic-context uses `msg_<24 random hex>`. The host accepts any `msg_` ID, and as strings these sort after native IDs, so `rows.ts` hides them during a staged revert and the `session.revert.committed` handler in `data.ts` cuts the loaded transcript from the first one onward. That is your third case, but it needs no fork or iOS client: it happens in ordinary TUI sessions with those plugins installed. I see it on 2.2.6, and `dev` still has the same comparisons. Ordering by position matches what the projector deletes by `seq`, so I'd like to see this merged.
+
+--- comment MiguelValentin 2026-11-11T02:17:24Z
+Confirming this on the 2.2.7 web UI (Edge on Windows, server on Linux). After Undo on a user message, the assistant reply from the reverted turn stays visible and is grouped into the previous turn. It disappears only when the next prompt commits the revert; a full reload does not fix it.
+
+DB evidence from the affected session (462 messages, staged revert):
+
+- boundary user: `msg_1bd040…` — `seq 4284`
+- its assistant: `msg_1bd03f…` — `seq 4285`, created 80 ms later
+- but `msg_1bd03f… < msg_1bd040…` as strings, so `visibleTimelineMessages` keeps the assistant and drops its user message
+
+This is a native ID, not a fork/plugin/iOS ID: the suffix inverted the order within the same millisecond. The position-based `messagesBefore` change here covers it. A desktop 2.2.7 instance with a fresh session does not reproduce it, which matches the ID-ordering dependency.
+
+Happy to provide a sanitized repro or a smaller fixture if useful.
+
+--- comment subhoghoshX 2026-12-03T07:29:42Z
+I'm also hitting this in v2.4.4: undoing and resending after an automation message hides valid conversation history until I restart. This PR fixes the underlying ID-ordering bug. Please merge this.
+
+--- comment dhaern 2026-12-03T07:31:52Z
+@gsimone
+
+
+
+===== #61551 [open] PR=True merged=False files=5 tests=2
+TITLE: fix(core): stop forks from replaying superseded instructions
+URL: https://github.com/anomalyco/opencode/pull/61551
+
+BODY:
+### Issue for this PR
+
+Closes #61550
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+Forks inherit the parent's latest instructions, but older system updates can contradict that baseline in the next request. Mark those copied instruction notices as superseded and exclude them from model context. Keep their messages and IDs so fork/revert references remain valid, and preserve other system notices and subsequent instruction updates.
+
+The marker is applied when creating or replaying a fork; existing fork projections are not rewritten automatically.
+
+### How did you verify your code works?
+
+- The historical-fork runner regression fails before the fix and passes afterward.
+- 378 tests passed across runner, projector, creation, compaction, native compaction, instruction-state, and store suites.
+- Fork cases repeated 10 times: 80 passed (`bun run script/test.ts test/session-projector.test.ts test/session-runner.test.ts -t fork --rerun-each 10`).
+- `bun run check` passed, including all 35 workspace typecheck tasks.
+
+### Visual
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="72" viewBox="0 0 240 72" fill="none">
+  <style>@keyframes rules{0%,100%{opacity:.55}50%{opacity:1}}@media(prefers-reduced-motion:no-preference){.rules{animation:rules 2.4s ease-in-out infinite}}</style>
+  <g stroke="currentColor"><rect x="8" y="8" width="90" height="56" rx="6" opacity=".5"/><path d="M108 36h24m-6-6 6 6-6 6" opacity=".6"/><rect x="142" y="8" width="90" height="56" rx="6" opacity=".5"/><g class="rules"><path d="M20 41h65M20 49h49M154 41h65M154 49h49"/></g></g>
+  <g fill="currentColor" font-family="sans-serif" font-size="11"><text x="20" y="27">Current rules</text><text x="154" y="27">Fork</text></g>
+</svg>
+```
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Public API: adds an `instructionSuperseded` metadata key to copied instruction notices in forked sessions (additive, backwards compatible)
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/core/test/session-projector.test.ts', 'packages/core/test/session-runner.test.ts']
+
+--- comment swf-cmd 2026-11-07T10:48:45Z
+One thing this leaves in place: the fork still takes the parent's newest values as its baseline. Whenever the parent had an instruction update, the fork's system prompt differs from the one the parent's history was cached with, so the fork's first request writes the whole conversation to the prompt cache again.
+
+An alternative that fixes the same contradiction and keeps the cache: start the fork from the parent's baseline and keep the copied updates, which then stay valid, and restate whatever changed after the copy at the tail. The fork's prompt then matches the parent's cached prefix. The same idea covers the undo case in #62027. The change is here: https://github.com/anomalyco/opencode/compare/dev...swf-cmd:opencode-upstream:fork-instruction-baseline
+
+I can't open it as a PR right now because I'm at the repository's open-PR limit, but I'm happy to once maintainers say which direction they prefer.
+
+--- comment yyytttwww888-beep 2026-11-07T11:58:14Z
+@swf-cmd Thanks, preserving the cached prompt prefix makes sense. I checked your alternative at `44fff3b` with the runner harness and found two boundaries where the next request still contains a stale notice without a corrective update:
+
+- A → B → A, then a historical fork that copies the B notice but excludes the later A notice. The inherited state falls back to A, so observing A emits no update even though B remains in the request.
+- A → B → C, then a native checkpoint, followed by a fork before that checkpoint that still copies B. The fork inherits baseline C, but the checkpoint is absent and B is replayed without a C correction.
+
+I added [the A → B → A case](https://github.com/yyytttwww888-beep/opencode/blob/192ba5d83cd99a08821cdbd68eab9108c9732c66/packages/core/test/session-runner.test.ts#L1855) and [the checkpoint case](https://github.com/yyytttwww888-beep/opencode/blob/192ba5d83cd99a08821cdbd68eab9108c9732c66/packages/core/test/session-runner.test.ts#L1873) in `192ba5d8`. Both pass here; the four related test files pass (298 tests), each new case passes 10 repetitions, and `bun run check` passes.
+
+Keeping the prefix looks worth pursuing, but the tracked state needs to match what the retained notices actually express, including the applicable instruction epoch, before computing the next delta.
+
+AI-assisted testing and analysis.
+
+--- comment swf-cmd 2026-11-07T21:23:38Z
+You're right on both, thanks for running them. In the A → B → A case the fork falls back to A while the copied B notice is still in the request. Before a checkpoint it takes the post-checkpoint baseline, which the copied history was never sent with, so B again goes uncorrected.
+
+Keeping the prefix would need the fork to rebuild its state from the copied notices on the baseline of the epoch they belong to, and `instruction_state` only keeps the current epoch's baseline. That's a bigger change than this fix, so please treat my alternative as withdrawn; it shouldn't hold this PR up. If I come back to keeping the prefix, it'll be a separate follow-up after this lands.
+
+
+
+===== #62027 [closed] PR=False merged=None files=0 tests=0
+TITLE: Undo can replay stale instruction notices after rebuilding the current baseline
+URL: https://github.com/anomalyco/opencode/issues/62027
+
+BODY:
+### Description
+
+When an undo removes an instruction update, the next request rebuilds its instruction baseline from current sources but still replays earlier surviving instruction notices. The request can contain `Latest target` in its baseline and an older notice saying `Changed target` supersedes the previous value.
+
+Reproduced on dev `3698a9b` with persisted API context entries and the real runner. This happens without creating a fork; #61551 addresses a separate fork path.
+
+### Steps to reproduce
+
+1. Set a session context entry, then send a request.
+2. Change the entry to `Changed target` and send a second request.
+3. Change it to `Latest target` and send a third request.
+4. Undo to the second request and continue.
+
+Expected: the fresh baseline takes effect without older superseding notices. Actual: the next model request contains both values. The earlier notice remains before the undo boundary while the newer update and instruction fold are removed.
+
+### OpenCode version
+
+dev `3698a9b` (2.2.5)
+
+### Operating system
+
+macOS
+
+TESTS: []
+
+--- comment opencodejr[bot] 2026-11-05T08:56:20Z
+Thanks for the detailed report. I reproduced this with the session runner on the latest `dev` (`1c3decd`, which includes `3698a9b`).
+
+Steps: set the context entry and send a request, change it to `Changed context` and send, change it to `Latest context` and send, then commit an undo to the second request and send again. The next model request has `Latest context` in its rebuilt system baseline, but its messages still contain the earlier `Changed context` system notice from before the undo point. The model therefore sees both values.
+
+The existing revert test only checks the system prompt, which is why it doesn't catch this. Related: #61550 and its PR #61551 fix the same symptom for forks only, not for undo. The script below adds a test scenario that shows the stale notice.
+
+<details><summary>Reproduction script (repro-62027.sh)</summary>
+
+```sh
+#!/usr/bin/env bash
+# Reproduces anomalyco/opencode#62027 with the real session runner test harness.
+# Run from a checkout of the opencode repo (dev), after `bun install`.
+set -euo pipefail
+cd "${1:-.}"
+python3 - <<'PY'
+p='packages/core/test/session-runner.test.ts'
+s=open(p).read()
+anchor='  scenario("uses the selected model family prompt when the agent does not override it"'
+add='''  scenario("REPRO 62027 revert does not replay stale instruction notices", function* (s) {
+    yield* s.runPrompt("First")
+    s.systemBaseline = "Changed context"
+    const second = yield* s.runPrompt("Second")
+    s.systemBaseline = "Latest context"
+    yield* s.runPrompt("Third")
+    yield* s.bus.publish(SessionEvent.RevertEvent.Committed, { sessionID, to: second.id })
+    yield* s.runPrompt("Fourth")
+    const last = s.requests.at(-1)!
+    console.log("REPRO system:", JSON.stringify(last.system.map((p) => p.text).slice(2)))
+    console.log("REPRO 
+
+
+
+===== #62028 [open] PR=True merged=False files=4 tests=2
+TITLE: fix(core): retire instruction notices after revert resync
+URL: https://github.com/anomalyco/opencode/pull/62028
+
+BODY:
+### Issue for this PR
+
+Closes #62027
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+Undoing an instruction update rebuilt the current baseline while replaying older notices that contradicted it. When the revert actually clears the instruction fold, mark surviving instruction notices as superseded and omit them from model context. Keep their rows and IDs for transcript reads and later revert boundaries. Reverts that preserve the fold still replay their valid updates.
+
+No feature flag: this fixes existing revert behavior. The free-form metadata gains `instructionSuperseded: true` on affected notices. Earlier committed reverts are not backfilled. Related: #61551 uses the same marker for copied fork notices; this PR handles revert and can land independently.
+
+### How did you verify your code works?
+
+- Both new runner assertions failed on the base.
+- Runner, projector and instruction-state files pass (304 tests).
+- Four targeted cases pass ten repetitions (40 tests), including unchanged-fold behavior, new updates, replay, API context preview, other notices/sessions and message IDs reused as revert boundaries.
+- `bun run check` (35 tasks) and `git diff --check` pass.
+
+### Visual
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="72" viewBox="0 0 240 72"><g fill="none" stroke="currentColor" opacity=".4"><rect x="8" y="14" width="64" height="44" rx="7"/><rect x="95" y="14" width="137" height="44" rx="7"/><path d="M76 36h15"/></g><g fill="currentColor" font-family="sans-serif" text-anchor="middle"><text x="40" y="40" font-size="12">Undo</text><text x="163" y="33" font-size="12">Current context</text><g opacity=".3"><text x="163" y="49" font-size="10">Old update</text><path d="M131 45h64" stroke="currentColor"/><animate attributeName="opacity" values=".3;.1;.3" dur="2s" repeatCount="indefinite"/></g></g></svg>
+```
+
+### Screenshots / recordings
+
+Not applicable; session history behavior.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Related: #61550
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/core/test/session-projector.test.ts', 'packages/core/test/session-runner.test.ts']
+
+--- comment swf-cmd 2026-11-07T10:48:52Z
+One thing this leaves in place: after the undo, the baseline is rebuilt from the current values, so the system prompt changes and the next request writes the whole conversation to the prompt cache again.
+
+An alternative that fixes the same contradiction and keeps the cache: when the undo removes an update but keeps the epoch start, reset the fold to its baseline instead of deleting it. The surviving notices stay valid, the next step restates what changed since, and the cached prefix is still read. The same idea covers forks (#61550). The change is here: https://github.com/anomalyco/opencode/compare/dev...swf-cmd:opencode-upstream:fork-instruction-baseline
+
+I can't open it as a PR right now because I'm at the repository's open-PR limit, but I'm happy to once maintainers say which direction they prefer.
+
+--- comment yyytttwww888-beep 2026-11-07T11:58:50Z
+@swf-cmd Thanks, I agree that preserving the baseline can improve prefix reuse. I tested your alternative at `44fff3b` and found the same retained-notice mismatch on undo:
+
+- A → B → A, then undo that keeps B but removes the later A update. Resetting `current_values` to baseline A means the next observation of A emits no correction for the surviving B notice.
+- A → B → C, then a native checkpoint, followed by undo past the checkpoint while B survives. The fresh C baseline is accompanied by B without a corrective C notice.
+
+I added [the A → B → A case](https://github.com/yyytttwww888-beep/opencode/blob/b42e774ad9708019c82b1ed5f4124e2fd957bbb6/packages/core/test/session-runner.test.ts#L2032) and [the checkpoint case](https://github.com/yyytttwww888-beep/opencode/blob/b42e774ad9708019c82b1ed5f4124e2fd957bbb6/packages/core/test/session-runner.test.ts#L2049) in `b42e774a`. Both pass here; the four related test files pass (313 tests), each new case passes 10 repetitions, and `bun run check` passes.
+
+To retain the notices safely, the tracked state needs to reflect the surviving history and its instruction epoch before calculating the current update. Resetting it to the baseline alone leaves these cases inconsistent.
+
+AI-assisted testing and analysis.
+
+--- comment swf-cmd 2026-11-07T21:23:40Z
+Right on both, thanks for testing it. Resetting to the baseline forgets what the surviving B notice told the model. And once the revert goes past a checkpoint, my version just clears the state the way `dev` does, which is the bug this PR fixes.
+
+Keeping the prefix would need the state rebuilt from the surviving notices on their epoch's baseline, which `instruction_state` doesn't keep for earlier epochs. That's more than this PR should take on, so please consider my alternative withdrawn here too. Any prefix-keeping change would come later, as a follow-up on top of this.
+
+
+
+===== #62504 [closed] PR=True merged=False files=7 tests=2
+TITLE: fix(core): commit a staged revert before a goal command queues work
+URL: https://github.com/anomalyco/opencode/pull/62504
+
+BODY:
+### Issue for this PR
+
+Closes #62138
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+After `/undo`, a revert stays staged on the session. `Session.prompt` commits a staged revert before admitting new work, but a goal command sent after an undo — such as `/goal <objective>` — queued its kickoff behind the staged revert. The kickoff goes through `session.synthetic`, which stays held in the inbox while a revert is staged, so the goal showed as active but never ran. Committing after the command would be too late: the commit deletes inbox items after the revert point, including the kickoff itself.
+
+The first version of this PR committed in `SessionCommand.execute`, which was too broad: it dropped the revert for every command, including ones that queue no work (`/goal pause`, `/goal clear`, `/goal` with no text, unknown commands, failing commands), permanently deleting the undone messages and redo history for nothing. This version moves the commit into the goal plugin, on the only two paths that actually queue work: the `resume` continuation and a new goal's synthetic kickoff. The attached-files path still goes through `Session.prompt`, which commits once preparation succeeds.
+
+Committing inside `Session.synthetic` was considered and rejected: synthetic messages are deliberately parked while a revert is staged (#55394), and its background senders — subagent completions, shell results, the goal's own idle continuations — must not silently commit a revert the user is still deciding on.
+
+To let the plugin do this, `session.revert` (stage/clear/commit — the existing stable `SessionApi` operations) is now part of the plugin session API (`SessionDomain` in both the Effect and Promise SDKs), wired through the plugin host. No new endpoint, no new flag: this fixes existing behavior.
+
+### How did you verify your code works?
+
+- New regression test in `packages/core/test/plugin/goal.test.ts`: "runs a goal commanded after an undo staged a revert" — two prompts finish, a revert is staged at the first prompt, then the `goal` command runs. Before this change the revert was still staged after the command and the goal never ran; after it, the revert is committed, the reviewer is asked once, and the goal completes.
+- New tests pin the review feedback: `/goal` with no text, `/goal pause`, `/goal clear`, and an unknown command all leave a staged revert untouched; pausing an active goal leaves it untouched; resuming a paused goal commits it and the continuation runs to completion. Restoring the old unconditional commit makes the no-work test fail.
+- `bun run script/test.ts test/plugin/goal.test.ts test/session-prompt.test.ts test/session-revert.test.ts test/config/command-subagent.test.ts test/command.test.ts` — 79 pass, 0 fail.
+- `bun typecheck` in `packages/core` and `packages/plugin` — clean. `bun run check` from the repository root — 35 tasks, all successful.
+
+### Visual
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="72" viewBox="0 0 240 72" fill="none">
+  <rect x="6" y="20" width="86" height="32" rx="7" stroke="currentColor" stroke-width="1.5">
+    <animate attributeName="opacity" values="1;1;0.25;0.25;1" keyTimes="0;0.35;0.5;0.85;1" dur="3.6s" repeatCount="indefinite"/>
+  </rect>
+  <text x="49" y="40" font-size="10" text-anchor="middle" fill="currentColor">revert staged
+    <animate attributeName="opacity" values="1;1;0.25;0.25;1" keyTimes="0;0.35;0.5;0.85;1" dur="3.6s" repeatCount="indefinite"/>
+  </text>
+  <path d="M100 36 H140" stroke="currentColor" stroke-width="1.5"/>
+  <path d="M134 30 L142 36 L134 42" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="148" y="20" width="86" height="32" rx="7" stroke="currentColor" stroke-width="1.5">
+    <animate attributeName="opacity" values="0.25;0.25;1;1;0.25" keyTimes="0;0.35;0.5;0.85;1" dur="3.6s" repeatCount="indefinite"/>
+  </rect>
+  <text x="191" y="40" font-size="10" text-anchor="middle" fill="currentColor">/goal runs
+    <animate attributeName="opacity" values="0.25;0.25;1;1;0.25" keyTimes="0;0.35;0.5;0.85;1" dur="3.6s" repeatCount="indefinite"/>
+  </text>
+  <circle cx="49" cy="62" r="3.5" fill="currentColor">
+    <animate attributeName="cx" values="49;49;191;191;49" keyTimes="0;0.35;0.55;0.85;1" dur="3.6s" repeatCount="indefinite"/>
+  </circle>
+</svg>
+```
+
+### Screenshots / recordings
+
+Logic change; no visual changes.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Related: #56667, #57553
+
+Public API: adds session.revert.{stage,clear,commit} to the plugin session API (backwards compatible)
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/core/test/plugin/goal.test.ts', 'packages/core/test/plugin/host.ts']
+
+--- comment jimmyallinai 2026-11-08T01:48:44Z
+Thanks for the close read — you're right, committing in `SessionCommand.execute` was too broad. Reworked in a9693b0:
+
+- The unconditional commit is gone from `SessionCommand.execute` (and the `Bus` plumbing in `Session.command` with it).
+- The goal plugin now commits a staged revert itself, only on the two paths that actually queue work: the `resume` continuation and a new goal's synthetic kickoff. The attached-files path still goes through `Session.prompt`, which commits once preparation succeeds, so it needs no extra commit here.
+- I didn't take the `Session.synthetic` option: synthetic messages are deliberately parked while a revert is staged (#55394), and its background senders — subagent completions, shell results, the goal's own idle continuations — must not silently commit a revert the user is still deciding on.
+- Staleness: the plugin re-reads the session right before committing, so a revert resolved since the command was invoked isn't re-committed.
+- If a run is active when the command lands, the commit is skipped with a warning and the kickoff stays parked (today's behavior) instead of failing a goal that is already written.
+
+To let the plugin do this, `session.revert` (stage/clear/commit — the existing stable `SessionApi` operations, no new endpoint) is now part of the plugin session API in both the Effect and Promise SDKs.
+
+Tests: the original kickoff-after-undo test still passes, plus new ones pinning your cases — `/goal` with no text, `/goal pause`, `/goal clear`, and an unknown command all leave a staged revert untouched; pausing an active goal leaves it untouched; resuming a paused goal commits it and the continuation runs to completion. (Restoring the old unconditional commit makes the no-work test fail.)
+
+--- comment github-actions[bot] 2026-11-08T01:48:56Z
+Thanks for updating your PR! It now meets our contributing guidelines. :+1:
+
+--- comment jimmyallinai 2026-11-15T01:28:45Z
+Hi — checking in on this PR, it has been open for 8 days. I re-verified just now:
+
+- Still mergeable with no conflicts, and all checks are green (check-compliance / check-standards).
+- The change is unchanged since the last review round: the staged revert is now committed only on the two goal paths that queue work (`resume` and a new goal's synthetic kickoff), with the session re-read just before the commit; `/goal` with no text, `pause`, `clear` and unknown commands leave the revert untouched.
+
+Happy to adjust anything based on your feedback — e.g. if the scope of the two goal paths or the re-read placement needs rethinking.
+
+--- comment jimmyallinai 2026-12-03T08:59:12Z
+Closing this PR to free an opencode slot (3-open-PR cap for external contributors) for a verified fix that is waiting. This PR is 26 days old, has had no human review, and was already nudged once on 2026-11-15 with no response. The fix here was verified against the reported reproduction and all checks are green, so the branch is kept as-is and the PR can be reopened on request.
+
+
+
+===== #63799 [open] PR=True merged=False files=6 tests=3
+TITLE: fix(tui): restore the typed slash command on undo
+URL: https://github.com/anomalyco/opencode/pull/63799
+
+BODY:
+### Issue for this PR
+
+Closes #63798
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+The server expands a command's template before it admits the prompt, so the stored user message only holds the expanded text. Undo, revert and fork put that text back in the prompt input, which is why `/fr` followed by `/undo` gives you the whole template.
+
+Command prompts now carry `metadata.command` with the command name and its raw arguments. Config commands, `/init`, `/review` and MCP prompts set it. `restoredPromptInput` rebuilds `/name arguments` from it and keeps the stored text when it is missing. File and agent mentions line up again too, since their offsets were measured on the typed text.
+
+#24477 tried the same idea on v1 and was closed by the stale PR cleanup.
+
+### How did you verify your code works?
+
+- Extended the command tests in `packages/core` to check the metadata and added codec tests in `packages/tui`. The new assertions fail without the fix.
+- `bun typecheck` and `bun run typecheck:tsc` pass in `packages/core` and `packages/tui`.
+- Ran `bun dev serve` with a `fr.md` command, called `session.command`, and passed the stored message to `restoredPromptInput`. It returned `/fr keep it short`.
+
+### Screenshots / recordings
+
+No layout change. After `/undo` on `/fr keep it short`, the prompt input shows `/fr keep it short` again.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Public API: user messages sent by slash commands now carry `metadata.command` ({ name, arguments }) in the existing metadata record (additive, backwards compatible)
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/core/test/config/command.test.ts', 'packages/core/test/plugin/command.test.ts', 'packages/tui/test/prompt/codec.test.ts']
+
+--- comment NASSWIEL 2026-11-18T09:08:54Z
+Hi, gentle ping on this one. It's a small fix for /undo putting the whole expanded template back in the prompt after a slash command (#63798). The 4 CI workflows are still waiting for approval. Happy to change anything if needed, thanks!
+
+--- comment NASSWIEL 2026-11-21T13:43:51Z
+Quick update: the branch still merges cleanly with the latest dev. Still happy to rebase or adjust anything if that helps the review.
+
+--- comment NASSWIEL 2026-11-22T10:50:51Z
+Hi again. This still merges cleanly on top of today's dev. Could someone approve the CI workflows when they get a chance? Thanks!
+
+
+
+===== #65314 [open] PR=True merged=False files=12 tests=4
+TITLE: fix(app): handle prompt delivery during undo
+URL: https://github.com/anomalyco/opencode/pull/65314
+
+BODY:
+### Issue for this PR
+
+Fixes #64648
+
+### Type of change
+
+- [x] Bug fix
+
+### What does this PR do?
+
+Undo can race prompt delivery. Inbox cancel returns 204 either way, so the app now checks whether the prompt reached session history. If delivery already happened, Queue Undo clears the stale queue row, leaves the draft intact, and tells the user the prompt was already sent. `/undo` rewinds the delivered turn before restoring its prompt.
+
+### How did you verify your code works?
+
+Current head `ed106e394f9f294ae2483667bcda48335681445a` on tested base `71b7284eca5fd20a31cd87bd87902b422640a980`. Both delivery-race cases fail on the base and pass in Chromium on the PR. Three queue and pending-steer controls pass on both. The current head also passed 66 focused native tests and app typecheck. Earlier full-queue results, screenshots and logs follow.
+
+I also replayed the same head merged locally into current dev `20c6a0a4`. Both delivery-race cases failed on dev and passed on the local merge in Chromium. Three normal and boundary cases passed on both. The local merge passed 66 native tests and app typecheck.
+
+Both browser regressions fail on upstream base `b83ea513658eed65291d218d2363fc91c09a2141`. The review regression also fails on the original PR head `00dde43a8362ffe4fc2df38cdcf8c936fc83dcfa`, where the app shows “Request failed”. At `39cf7a3c64128c0bce7bc6378488a3e72ed65b80`, the built app says “This prompt was already sent” and passed all 50 queue cases in Brave. All 69 focused tests and `bun run check` passed. The real source server replay with a loopback model kept one prompt and one reply after rewind and resend. A separate Vite dev-server run timed out on two cases, both of which passed against the built app. The local Strobe run ran out of disk. In hosted check mode, both revisions encoded the large draft 26 times per typing run and both recalled prompt history. For cursor moves, the upstream base varied between 5 and 6 encodes, so Strobe could make no exact comparison. Timing remains unverified. [Hosted Strobe run](https://github.com/archit15singh/autonomous-delivery-loop/actions/runs/44869930492/job/136741952701). [Replay commands and logs](https://github.com/archit15singh/autonomous-delivery-loop/tree/a2cd92e2052dc03c18c1ab396955daa7fd217bdd/docs/evidence/opencode-64648)
+
+### Screenshots / recordings
+
+| Before · Undone text is appended | After · Original draft is preserved |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/archit15singh/autonomous-delivery-loop/68cb7f1bb50a91378c2f8ff2df46127f30d842bc/docs/evidence/opencode-64648/browser-before.png" width="440" alt="The current draft includes the already-delivered prompt"/> | <img src="https://raw.githubusercontent.com/archit15singh/autonomous-delivery-loop/68cb7f1bb50a91378c2f8ff2df46127f30d842bc/docs/evidence/opencode-64648/browser-after.png" width="440" alt="The current draft contains only the original text"/> |
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Related: #54150
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/app/e2e/regression/session-queue.spec.ts', 'packages/app/src/session/composer/queue-machine.test.ts', 'packages/app/src/session/composer/queue.test.ts', 'packages/app/src/session/revert-machine.test.ts']
+
+
+
+===== #65752 [open] PR=False merged=None files=0 tests=0
+TITLE: /undo Issue with directories and git-free projects
+URL: https://github.com/anomalyco/opencode/issues/65752
+
+BODY:
+### Description
+
+Opencode v2's checkpoint system has inconsistencies with checkpoint system compared to v1. Note that I don't recall these issues being present previously.
+
+- **failure to revert changes in git-free projects:** `undo` does not revert file changes if user hasn't initialized git before the start of opencode v2. 
+
+> If this was by design, disable /undo when no `.git/` is found or provide visual feedback to user (*e.g: reverted chat only, no git found*).
+
+- **Failure to delete created directories post-revert:** In projects with git, using `undo` after agent created sub-directories in the project only revert files inside them; leaving pre-undo sub-directories empty and adding noise to bigger projects when agent create several directories in one session.
+
+### Plugins
+
+None
+
+### OpenCode version
+
+2.3.2
+
+### Steps to reproduce
+
+**For Undo revert failure**
+1. create a fresh folder without git
+2. opencode <fresh dir here>
+3. prompt "create a dummy file"
+4. `/undo `
+
+**For Directory Failure**
+1. create fresh folder, this time with git
+2. opencode <fresh dir here>
+3. prompt1: "create a dummy file"
+4. prompt2: "move it to a sub-directory called test."
+5. `/undo`
+
+### Screenshot
+
+_No response_
+
+### Operating System
+
+macOS 26.7.1, WSL Ubuntu 
+
+### Terminal
+
+Apple Terminal, Windows Terminal
+
+TESTS: []
+
+--- comment opencodejr[bot] 2026-11-23T09:05:25Z
+Thanks for the clear report and the steps.
+
+You're asking for two changes to `/undo`: a clear notice (or `/undo` turned off) when a project has no git and only the conversation can be rolled back, and removing folders that the reverted steps created and that are now empty.
+
+What I found:
+
+- **Projects without git:** this is a known limit in the [snapshots docs](https://opencode.ai/docs/snapshots/#scope): *"Filesystem snapshots require a Git repository. Outside one, `/undo` can still roll back conversation history, but it cannot restore files."* So files not coming back is expected. A visible notice that only the chat was rolled back is a fair improvement to ask for.
+- **Empty folders:** the restore works one file at a time. The [docs](https://opencode.ai/docs/snapshots/#restore) say *"a file created by those steps is removed if it did not exist then"*. In the code I read, the restore removes those files but not the folders they were in, which is why empty folders stay behind.
+
+I've filed this as a feature request, and maintainers will consider it. In the meantime, running `git init` before you start OpenCode gets you file restores.
+
+Related issues:
+- #38672: the same no-git undo behaviour (closed)
+- #41384: a docs request about snapshots not recording anything outside git (closed)
+- #37578: an earlier proposal to disable undo without git (closed, not merged)
+- #61009: a folder that becomes a git repo while OpenCode is running isn't picked up
+- #64030: revert doesn't restore files even inside a git repo
+
+<!-- opencode-github-bot:reply:msg_4a6a9f001dc90bfb4f6a7ad4eae05d9320818b3da7a5d3f2a05a74d5d56cb942:feature_request -->
+
+
+
+===== #65831 [open] PR=True merged=False files=4 tests=1
+TITLE: fix(tui): handle undo of admitted messages after interrupt
+URL: https://github.com/anomalyco/opencode/pull/65831
+
+BODY:
+### Issue for this PR
+
+Closes #39736
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+`/undo` and the message dialog's Revert could call `session.revert.stage` for a message the server had never materialized, such as a steer admitted while an assistant response was active and then interrupted. The server returned `Message not found` and left the message in place.
+
+The client data layer now owns this decision. `data.session.undo` runs on the per-session send chain, so a withdraw cannot overtake a prompt that is still being admitted. When the local projection does not already prove delivery, it calls `data.session.input.withdraw`: cancel the inbox item (idempotent), then read the message back. A `MessageNotFoundError` means the item was withdrawn and no revert is staged. A successful read means delivery won, so the session is interrupted, waited on, and the revert is staged. Reverting a queued message from the dialog now follows the same path instead of being disabled.
+
+The TUI `/undo`, message Actions Revert, and queued-prompt undo all use these methods. This drops the earlier TUI helper and its tests, which assumed a pending/admitted split that the store cannot produce. The cancel-then-probe approach follows #58118, adapted to the send chain currently on `dev`.
+
+### How did you verify your code works?
+
+- Added `packages/client/test/solid-undo.test.ts`, driving the real `createData` store: withdraw of a never-materialized message, delivery winning the race, the projection short-circuit, and a withdraw queued behind an in-flight prompt. 4 passed, 0 failed.
+- Full client suite: 273 passed, 0 failed.
+- `bun run check` from the repo root: 36 packages, all passed.
+
+### Screenshots / recordings
+
+No layout change. The visible difference is that undo handles a queued message instead of failing with `Message not found`.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+
+---
+<!-- opencode-github-bot:pr-section -->
+_Added by the opencode bot (AI-generated)._
+
+Public API: adds `data.session.undo` and `data.session.input.withdraw` to the @opencode/client Solid data store (backwards compatible)
+<!-- /opencode-github-bot:pr-section -->
+
+TESTS: ['packages/client/test/solid-undo.test.ts']
+
+
+
+===== #66168 [open] PR=True merged=False files=32 tests=9
+TITLE: fix(app): order messages by their place in the transcript, not by their IDs
+URL: https://github.com/anomalyco/opencode/pull/66168
+
+BODY:
+## Problem
+
+- A revert could leave the timeline blank although the server kept the messages before it. Staging the revert hid earlier messages; committing it removed every loaded message, until a reload.
+- The clients compared message IDs as text to decide what a revert leaves. The server orders a transcript by sequence and deletes by sequence (`core/src/session/projector.ts`).
+- IDs do not sort in transcript order:
+  - A prompt gets its ID when it is sent and its place when it is delivered. A prompt sent while the agent works sorts before the replies that precede it.
+  - A caller may choose any ID. Scheduled prompts (`msg_sch_…`), automations (`msg_aut_…`) and watch notices (`msg_watch_…`) sort after every other message.
+  - A fork copies messages as `msg_<event>_<seq>`, so `_10` sorts before `_9`.
+
+| After `session.revert.committed` at "Rename the helper" | |
+| --- | --- |
+| `dev`: the earlier scheduled prompt and its reply are gone too | This PR: the messages before the boundary stay |
+| ![](https://github.com/user-attachments/assets/99d58576-4b1a-4d76-a248-51f1f6de3df9) | ![](https://github.com/user-attachments/assets/b0dfd515-be59-494d-8ba2-b5f326780896) |
+
+## How common
+
+42 sessions (four long ones whole, and the newest 1,000 messages of the 38 most recent): 30,067 messages, 1,376 prompts.
+
+| | Prompts | Sessions |
+| --- | ---: | ---: |
+| A revert by ID text differs from a revert by place | 1,181 of 1,376 | 24 of 42 |
+| It hides or removes an earlier message that the server keeps | 753 | 23 |
+| It keeps a later message that the server removes | 1,064 | 17 |
+| The same, in the 15 sessions whose IDs are all time-ordered | 175 of 315 | 7 |
+
+- `msg_watch_…` is in 26 of the 42 sessions, `msg_aut_…` in 4, `msg_sch_…` in 1. None is a fork.
+- To hit it: Undo or "Revert to here" in such a session hides the wrong rows. Sending the next prompt commits the revert and removes them from the client.
+
+## Fix
+
+Order comes from a message's place in the transcript, never from the text of its ID.
+
+```ts
+// @opencode/util/session-revert
+export function beforeRevert(messages, boundary, older) {
+  if (!boundary) return messages
+  const index = messages.findIndex((message) => message.id === boundary)
+  if (index !== -1) return messages.slice(0, index)
+  // Not loaded. In an older page, it is older than every loaded message.
+  // Otherwise the session no longer has it.
+  return older ? [] : messages
+}
+```
+
+```mermaid
+flowchart TD
+  A[session.revert.committed] --> B{Is the boundary loaded?}
+  B -- yes --> C[Remove it and every message after it, by place]
+  B -- no --> J{Did a read already apply the revert?}
+  J -- "yes: the whole transcript is loaded, or a read held the message before the boundary and not the boundary" --> K[Change nothing]
+  J -- "not known: only the server knows" --> D[Keep the rows and the staged pointer. Read the transcript again]
+  D --> L[The read lands: it replaces the rows and clears the pointer]
+  C --> E{Is the loaded transcript empty, with older messages left?}
+  E -- yes --> G[Clear the cursor, read the newest page again]
+  C --> H{Was an input waiting?}
+  H -- yes --> I[Drop the inputs whose rows went, read the inbox again]
+```
+
+- **A staged revert whose boundary is in an older page:** the loaded transcript is the end of the server's, so the boundary is older than all of it. None of the loaded messages shows, and the timeline loads older pages by itself until it has the boundary.
+- **That search stops at 1,000 loaded messages** (`REVERT_SEARCH_LIMIT`). The loaded messages then show, at the end of the session, and the composer still offers Redo, which clears the pointer. The largest turn in 42 sessions (1,418 turns) is 565 messages, so Undo of one prompt stays inside the limit.
+- **A committed revert whose boundary is not loaded:** only the server knows whether the loaded messages came after it. The client reads the transcript again. Until that read lands, the rows and the staged pointer stay, so the timeline is never empty in between.
+- **A read can apply a revert before its event comes.** A read that holds the message before the boundary and not the boundary has done so: it clears the pointer, and the late event changes nothing. A read that still holds the boundary started before the commit, and settles nothing.
+- **Waiting inputs:** the server deletes the inputs enqueued at or after the boundary. Only it knows when each was enqueued, so the client reads the inbox again when an input was waiting.
+- **A link to a message that is not loaded:** the timeline asks the server whether the session has it (`session.message.get`) before history pages toward it. Before, the ID decided, so a link to an older scheduled prompt was dropped.
+
+| Site | It compared | What went wrong |
+| --- | --- | --- |
+| `client/src/solid/data.ts`, committed revert | `id >= boundary` | Removed from the first ID that sorts at or after the boundary, which can be the first loaded message. Kept later messages with a smaller ID |
+| `client/src/solid/data.ts`, waiting inputs | `id < boundary` | Dropped an input the server keeps, kept one it deleted |
+| `app/src/session/timeline/controller-projection.ts` | `id < boundary` | A staged revert hid earlier rows and showed later ones |
+| `app/src/session/session-domain.ts` | `id < boundary` | Prompt navigation and the composer saw the wrong prompts |
+| `app/src/session/revert-machine.ts`, 3 places | `id < boundary` | Undo rewound the wrong prompt, or was off though a prompt was left |
+| `app/src/session/commands/dialog-jump-to-message.tsx` | `id < boundary` | The picker hid kept prompts and listed reverted ones |
+| `app/src/session/timeline/cursor-machine.ts` | `target >= boundary`, `target >= oldest loaded` | A link to an older scheduled or automation prompt was taken as missing. A link to a message that does not exist paged the whole history when the oldest loaded ID sorted high |
+| `app/src/session/timeline/cursor.ts` | `last > previous` | A prompt after a scheduled on
+
+TESTS: ['packages/app/e2e/regression/timeline-stream.spec.ts', 'packages/app/src/session/commands/jump-to-message-machine.test.ts', 'packages/app/src/session/revert-machine.test.ts', 'packages/app/src/session/session-domain.test.ts', 'packages/app/src/session/timeline/controller-projection.test.ts', 'packages/app/src/session/timeline/cursor-machine.test.ts', 'packages/app/test-browser/timeline-cache.test.ts', 'packages/client/test/solid-revert.test.ts', 'packages/util/src/session-revert.test.ts']
+
+
+
+===== #66405 [open] PR=True merged=False files=2 tests=1
+TITLE: fix(core): ignore a staged revert whose boundary a commit deleted
+URL: https://github.com/anomalyco/opencode/pull/66405
+
+BODY:
+### Issue for this PR
+
+Closes #63282
+
+### Type of change
+
+- [x] Bug fix
+- [ ] New feature
+- [ ] Refactor / code improvement
+- [ ] Documentation
+
+### What does this PR do?
+
+A revert stage keeps its snapshot work between the boundary check in `plan` and the `RevertEvent.Staged` publication. If a commit runs in that window, the late `Staged` write puts the revert pointer back on the boundary the commit just deleted. Every later send starts with a commit, and each one dies with `Revert boundary message not found`, so the session is blocked until it is deleted.
+
+Projections for one session already run serialized under the durable lock, so this fixes both halves in the projector:
+
+- `Staged` writes the pointer only while its boundary message still exists, so a late stage cannot resurrect a deleted boundary.
+- `Committed` whose boundary is already gone is treated as applied and clears the pointer instead of dying, which also recovers sessions an older build left blocked.
+
+### How did you verify your code works?
+
+- `bun test test/session-projector.test.ts` in `packages/core`: 48 pass. Two new tests replay the interleaving through the bus: a `Staged` published after the commit leaves `revert` null, and a commit whose boundary row is already missing clears the pointer. Both fail before the change (2 fail, 4 pass with only the source reverted).
+- `bun typecheck` in `packages/core`: no type errors.
+- Rebased on current `dev` (`a75fcac14c`); the bot reproduction in #63282 still matches the source on that revision.
+
+### Screenshots / recordings
+
+Not a UI change.
+
+### Checklist
+
+- [x] I have tested my changes locally
+- [x] I have not included unrelated changes in this PR
+
+TESTS: ['packages/core/test/session-projector.test.ts']
+
+--- comment ccclucky 2026-11-26T04:19:23Z
+The repository checks on this head are still waiting for workflow approval from a maintainer. Nothing else is pending from my side: the review above reproduced the same interleaving on the base branch.
+
+
+
+===== #66824 [closed] PR=False merged=None files=0 tests=0
+TITLE: tui: hitting Esc to interrupt deletes multiple messages and ruins sessions
+URL: https://github.com/anomalyco/opencode/issues/66824
+
+BODY:
+## Summary
+
+In OpenCode v2.4.2 TUI, pressing `Esc` (double-Esc) to interrupt a running session sometimes deletes not just the latest prompt, but a large portion of prior messages, ruining the session. This started happening after v2.4.2 introduced automatic `revert.stage` + `revert.commit` on interrupt (#65505).
+
+## Environment
+
+- opencode version: 2.4.2
+- Client: TUI
+- Model and provider: Observed across multiple sessions (not model-specific)
+- OS: Linux 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC x86_64 GNU/Linux
+- Terminal: TERM_PROGRAM=tmux, TERM=tmux-256color, COLORTERM=truecolor
+- Shell: /bin/bash
+- Install/channel: latest (release)
+- Active plugins: `~/.config/opencode/plugins/alice-and-bot/index.js` (no terminal plugins in `~/.config/opencode/cli.json`; no local `.opencode/plugins/`)
+
+## Reproduction
+
+1. Run a multi-turn session in the TUI on v2.4.2.
+2. While the session is running (for example, after steering/queuing a prompt while an earlier turn is still producing messages, or interrupting during active work with an empty composer), press `Esc` twice to interrupt.
+3. Observe `session.revert.stage (files=false)` followed immediately by `session.revert.commit` firing on the server.
+4. Sometimes only the last prompt is removed, and other times many messages are deleted from the session with no way to `/redo`.
+
+## Expected Behavior
+
+Pressing `Esc` during a running process should safely interrupt execution without deleting earlier conversation messages or permanently destroying session history.
+
+## Actual Behavior
+
+Pressing `Esc` during active processes triggers an immediate committed revert (`session.revert.stage` with `files=false` + `session.revert.commit`), which sometimes deletes just the last message and in several cases deleted many messages and ruined the session. Because the revert is committed immediately, there is no staged revert / `/redo` recovery.
+
+## Additional Context
+
+### Relevant `opencode.log` excerpt
+
+Repeated `session.revert.stage (files=false)` + `session.revert.commit` pairs triggered by `Esc` interrupts on v2.4.2 (the `files=false` path introduced in #65505):
+
+```text
+timestamp=2026-11-26T11:36:53.389Z level=INFO run=38fe594a message=session.revert.stage sessionID=ses_de85b1fadffeezi7dYbG80YYYC messageID=msg_217a4e057001dRtEW3xHrKdgex files=false http.span=1 role=server
+timestamp=2026-11-26T11:36:53.393Z level=INFO run=38fe594a message=session.revert.commit sessionID=ses_de85b1fadffeezi7dYbG80YYYC http.span=1 role=server
+timestamp=2026-11-26T13:51:06.788Z level=INFO run=38fe594a message=session.revert.stage sessionID=ses_deaab203cffevKIcxpXHmT5dIg messageID=msg_2181fbbcc001D7ku86hD169be5 files=false http.span=1 role=server
+timestamp=2026-11-26T13:51:06.790Z level=INFO run=38fe594a message=session.revert.commit sessionID=ses_deaab203cffevKIcxpXHmT5dIg http.span=0 role=server
+timestamp=2026-11-27T11:27:27.880Z level=INFO run=38fe594a message=session.revert.stage sessionID=ses_de34ee8ddffeL562xAY9oo6NRc messageID=msg_21cc28077001R1Pzo5pTneGL6v files=false http.span=1 role=server
+timestamp=2026-11-27T11:27:27.884Z level=INFO run=38fe594a message=session.revert.commit sessionID=ses_de34ee8ddffeL562xAY9oo6NRc http.span=1 role=server
+timestamp=2026-11-27T13:40:00.083Z level=INFO run=38fe594a message=session.revert.stage sessionID=ses_de2f3756bffe80E9QQ3E5XtTpQ messageID=msg_21d3bd4bf001Z7hvvBtMGyLosc files=false http.span=2 role=server
+timestamp=2026-11-27T13:40:00.097Z level=INFO run=38fe594a message=session.revert.commit sessionID=ses_de2f3756bffe80E9QQ3E5XtTpQ http.span=0 role=server
+timestamp=2026-11-27T14:21:31.212Z level=INFO run=38fe594a message=session.revert.stage sessionID=ses_deb0f4baeffeHQQi2kIslSYaPk messageID=msg_21d61cff9001m9SGAi6m1PpF2a files=false http.span=1 role=server
+timestamp=2026-11-27T14:21:31.215Z level=INFO run=38fe594a message=session.revert.commit sessionID=ses_deb0f4baeffeHQQi2kIslSYaPk http.span=0 role=server
+```
+
+### Possible root causes spotted in v2.4.2
+
+1. **ID string comparison in `session.revert.committed` (`packages/client/src/solid/data.ts`)**:
+   - `session.inbox.delivered` moves a delivered queued/steered user message to the end of `draft` while keeping its earlier admission `id` (which sorts *before* assistant messages produced while it waited).
+   - `session.revert.committed` then splices using `draft.findIndex((item) => item.id >= event.data.to)` instead of the boundary's position (`index.get(event.data.to)`), dropping every message in between from the client store. (Related open PR: #57581.)
+   - Once the client message list is truncated, a subsequent `Esc` or `/undo` selects an earlier user message from `data.session.message.list(sessionID)` and commits a server-side revert to that earlier boundary.
+2. **Unrecoverable auto-commit in `packages/tui/src/component/prompt/index.tsx` (#65505)**:
+   - `interrupt()` immediately calls `revert.stage(..., files: false)` + `revert.commit()` with no `/redo` and no way to disable it.
+   - Its `answered` check inspects client-side `data.session.message.list(sessionID)` right after `session.wait()` (potential race before final SSE deltas arrive) and does not account for non-user/non-assistant message types such as `skill`.
+
+### Frequency
+
+Intermittent (multi-message deletion happened a couple of times since updating to v2.4.2; single-message take-back happens frequently on `Esc`).
+
+TESTS: []
+
+--- comment opencodejr[bot] 2026-11-27T14:58:16Z
+Thanks for the detailed report and the logs. I couldn't reproduce the multi-message loss yet.
+
+On 2.4.2 I tried this in the TUI with a simulated model:
+1. Send a prompt; the model starts a shell command.
+2. While that is still running, send a second prompt (it is steered in at the next step).
+3. While the model is only thinking about the second prompt, press Esc twice with an empty composer.
+
+Only the second prompt was taken back and put back in the composer. The first prompt and its command result stayed, both in that TUI and in a second TUI that loaded the session fresh from the server. That is the take-back working as #65505 intended. I couldn't produce the message ordering that the ID-string comparison in `session.revert.committed` would need to cut more than that.
+
+A few things would help narrow it down:
+- In a session where it happened, was the prompt you sent during the running turn steered into that turn, or queued until the turn ended? Did the earlier turn involve several tool calls?
+- Does your `alice-and-bot` plugin add messages to the session (for example synthetic messages with its own `msg_...` IDs)? A comment on #57581 reports that plugin-made message IDs trigger this kind of client-side cut.
+- Right after it happens, if you quit and reopen the session, are the missing messages back, or still gone? This tells us whether they were only hidden in the TUI or actually deleted on the server.
+- If you still have one of the affected sessions, the list of its message IDs and types in order around the boundary from your log (e.g. `msg_21d3bd4bf001Z7hvvBtMGyLosc`) would help a lot.
+
+Related:
+- #57581: open PR that orders messages by position instead of by ID string, including the cut on `session.revert.committed`
+- #61189: history cut short after a committed revert
+
+--- comment opencodejr[bot] 2026-11-27T20:58:53Z
+We haven't heard back on the questions above, so I'm closing this issue for now.
+
+I tried this on 2.4.2: a prompt steered in while a turn was running, then Esc pressed twice with an empty composer. Only that last prompt was taken back. I couldn't reproduce earlier messages being lost, and without your answers I can't narrow down what is different in your sessions. The questions were whether the prompt was steered or queued, whether `alice-and-bot` adds messages, and whether the messages come back after you reopen the session.
+
+If it happens again, please send those details. The ordered message IDs and types around the revert boundary would help most. The open PR #57581 changes the code that decides which messages a committed revert removes, so it is worth watching too.
+
+Replying here reopens this issue.
+
+<!-- opencode-github-bot:reply:msg_9cc3dae24d28296bf8654d76701a0d3e457e8ec645f8e7cb82cbc5d334e66984:closing -->
+
+--- comment Guembri01 2026-11-27T21:01:04Z
+Fixed root cause 1 from your analysis, on branch `revert-transcript-order` (`4f7c4d9`-ish head, pushed).
+
+You were right about the scan. `session.revert.committed` did:
+
+```ts
+const position = draft.findIndex((item) => item.id >= event.data.to)
+```
+
+but `session.inbox.delivered` moves a steered prompt to the end of the transcript and keeps the id it was admitted with, so the transcript can hold a later-id assistant turn *before* an earlier-id prompt. A revert at that prompt then started at the assistant turn in front of it and removed it too — the client list loses messages the server never reverted. From there the next interrupt takes the last user message of the shortened list as its boundary, which is the multi-message revert you saw.
+
+It now splices at the boundary's position from the same index the other handlers use, and leaves the list alone when the boundary is not loaded.
+
+New test in `packages/client/test/solid-revert-order.test.ts` builds exactly that state with events (`enqueued` → `step.started` → `delivered`) and asserts a committed revert at the steered prompt leaves the assistant turn. With `data.ts` reverted it fails (list empty, both removed); with the change it passes. `packages/client` is 290 pass, `packages/tui` `data.test.tsx` 50 pass, typecheck and oxlint clean.
+
+I did **not** touch root cause 2: `interrupt()` committing instead of leaving a staged revert is the behaviour #65505 chose, and changing that is a product decision. This removes the client-side truncation that made the take-back over-reach.
+
+PR creation is returning 404 for this account right now, so it waits as a branch with the body written.
+
+--- comment 4rt3mi5 2026-11-30T18:35:49Z
+Answers to the three questions above, from a case on **v2.4.3** (TUI, Ubuntu 24.04 / WSL2) where the transcript lost 109 messages after an Esc interrupt while the server kept all of them.
+
+**Was the prompt steered or queued? Did the earlier turn involve tool calls?**
+The earlier turn had finished normally (`idle`, outcome `succeeded`) after many tool calls and two subagents. The prompt that got taken back was sent after that, as its own turn. I pressed Esc with an empty composer about two minutes later, while the model was still thinking. No shell command had run in that turn (no output files were written, and the revert reported `files=false`), so the take-back itself was the intended #65505 behaviour. The damage is entirely the client-side cut.
+
+**Does a plugin add messages with its own `msg_…` IDs?**
+Yes. `oh-my-opencode-slim` injects synthetic `<subagent-update …>` notices whose IDs look like `msg_omos_7a3e6130-3831-463d-91f0-e8aaa2905c77` (UUID suffix, `metadata: {"oh-my-opencode-slim.internalInitiator": true}`). They sort after every time-based `msg_22…` ID.
+
+**Are the missing messages back after reopening the session?**
+Yes. They never left the server: the rows were still in `session_message`, and `GET /api/session/<id>/message` still returned them. After closing and reopening the TUI, all 109 messages were back, and the log shows no further revert.
+
+**Ordered IDs around the boundary** (local time, UTC+8):
+
+| seq | type | time | id |
+| --- | --- | --- | --- |
+| 6597 | idle | 11-30 22:58:44 | `msg_22cf727ab001SP3f72HKKLCcRM` |
+| 6600 | synthetic (plugin) | 11-30 23:01:59 | `msg_omos_7a3e6130-3831-463d-91f0-e8aaa2905c77` |
+| 6600–7644 | 109 messages over 142 minutes, starting with the plugin message above | 11-30 23:01:59 → 12-01 01:23:59 | last: `msg_22d7c223d001P

@@ -1,0 +1,439 @@
+########## orion-agents/orion-code#338
+===== orion-agents/orion-code#338 [issue closed] [Bug] Compact failure can discard a queued turn and leave runtime in an unrecoverable interrupted state
+URL: https://github.com/orion-agents/orion-code/issues/338
+Labels: ['bug']
+Comments: 0
+
+## Describe the bug
+
+A queued user message is not recovered after an explicit compact operation fails. The runtime records the compact as failed, then emits an interruption with `runtime_restarted_before_terminal_commit`. However, the queued turn is silently dropped: the next user-visible turn starts from a different message (`hello`), not the original queued input (`τ╗ºτ╗¡∩╝ƒ`).
+
+Observed from a failed Orion session:
+
+- `compact.started`: transaction `8c4bca1b-87f7-456b-bdd2-41aed703f58e`
+- `compact.failed` with `failureCode: orphaned_before_checkpoint_commit`
+- `item.indeterminate` / `turn.interrupted` with `runtime_restarted_before_terminal_commit`
+- Next turn starts from a different user input (`hello`), not the queued input (`τ╗ºτ╗¡∩╝ƒ`).
+
+This leaves the user with no obvious recovery path: the task is not resumed, the queued message is not replayed, compact is not retried, and the failed transaction is never surfaced as a recoverable state.
+
+## To Reproduce
+
+1. Start a long Orion session.
+2. Queue a message while an explicit `compact` transaction is running (e.g. `τ╗ºτ╗¡∩╝ƒ`).
+3. Kill/restart the runtime before the compact checkpoint commit succeeds.
+4. Observe:
+   - `compact.started`
+   - `compact.failed`
+   - `runtime_restarted_before_terminal_commit`
+   - The queued input is not restored.
+5. The next user prompt starts a completely new turn instead of continuing the queued one.
+
+## Expected behavior
+
+- The queued turn must be durable and recoverable across restarts.
+- If compact fails before checkpoint commit, Orion must either:
+  - retry/recover the compact transaction safely, or
+  - explicitly mark the failure as recoverable and resume the queued turn.
+- The user should see a clear error/recovery state, not a silent dropped queued message.
+- Interruption and queued-turn semantics must be persisted together.
+
+## Proposed fix
+
+Strictly replay pending user input and make compact recovery idempotent:
+
+- Persist the queued turn + compact transaction handle together before starting the compact work.
+- On startup/runtime restore:
+  - if `compact.started` exists without a matching committed checkpoint, run a safe, idempotent recovery,
+  - replay any pending queued turns after compact recovery completes,
+  - do not discard queued input merely because the runtime saw an unfinished compact.
+- If compact cannot be recovered:
+  - emit a user-visible `turn.failed` or `turn.persisted_failure`, not a silent interruption,
+  - keep a stable recovery command/state and, if necessary, retry the compact with a bounded, user-visible retry budget.
+- Ensure restart logic cannot emit `turn.interrupted` while a queued future turn exists that has not been replayed.
+- Guard against duplicate compacts and duplicate queued messages using a stable digest / transaction key.
+- If queued input is unrecoverable, preserve a visible fallback so the user can see that the message existed and retry manually.
+
+## Suggested tests
+
+- Unit test: recover `compact.started` with no checkpoint and ensure fm queued turn is replayed exactly once.
+- Unit test: recover a compact process killed between `commit.created` and `commit.durable`; the commit must not duplicate.
+- Integration test: queued input survives normal restart and compact failure/restart.
+- Test that `compact.failed` always produces a durable, user-visible recovery record and never a silent next-turn continuation.
+
+
+
+########## orion-agents/orion-code#282
+===== orion-agents/orion-code#282 [issue closed] [Bug] Model-switch compaction reports committed but v2 Session restore discards it
+URL: https://github.com/orion-agents/orion-code/issues/282
+Labels: []
+Comments: 0
+
+## Describe the bug
+
+For a v2 Thread-backed Session, model-switch compact preflight reports `compacted: true` / `compactPreflight: committed`, but the result is written only to a legacy compact sidecar and the UI Store. Restoring the Session instead chooses the older Thread TurnCommit and brings back the uncompressed history.
+
+Verified sequence: a 63,611-token history is compacted to 28,670 tokens while switching to a model with a 54,800 safe-input budget. Immediately calling the production restore path returns all 63,611 tokens from `turn_commit` and no compact checkpoint. A subsequent turn also rebuilds from durable history rather than the compacted Store.
+
+## To Reproduce
+
+1. Prepare the affected checkout:
+
+   ```sh
+   git clone https://github.com/orion-agents/orion-code.git
+   cd orion-code
+   git checkout b810996f0e425cae6a60541edd072a7dd87b4e6d
+   npm ci --no-audit --no-fund
+   ```
+
+
+2. Save the following as `/tmp/repro.cjs`, then run `node /tmp/repro.cjs` from the checkout root. It cleans only its own temporary fixture in `finally`.
+
+<details>
+<summary>Complete reproduction</summary>
+
+```js
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const repo = process.cwd();
+const root = fs.mkdtempSync(
+  path.join(require("node:os").tmpdir(), "orion-compact-restore-repro-"),
+);
+const previousConfig = process.env.ORION_CODE_CONFIG_DIR;
+async function main() {
+  let runtime;
+  try {
+    process.env.ORION_CODE_CONFIG_DIR = path.join(root, "config");
+    fs.mkdirSync(process.env.ORION_CODE_CONFIG_DIR, { recursive: true });
+    fs.writeFileSync(
+      path.join(process.env.ORION_CODE_CONFIG_DIR, "orion.json"),
+      JSON.stringify({
+        providers: [
+          {
+            id: "local",
+            baseUrl: "http://127.0.0.1:1/v1",
+            apiKey: "unused-local-fixture",
+            protocol: "openai-completions",
+          },
+        ],
+        models: [
+          {
+            id: "source",
+            provider: "local",
+            model: "source-api",
+            contextWindow: 100000,
+            maxOutputTokens: 4000,
+          },
+          {
+            id: "target",
+            provider: "local",
+            model: "target-api",
+            contextWindow: 60000,
+            maxOutputTokens: 4000,
+          },
+        ],
+        defaultModel: "source",
+      }),
+    );
+    require(
+      require.resolve("ts-node/register/transpile-only", { paths: [repo] }),
+    );
+    const {
+      createSession,
+      appendSessionMessages,
+      loadSessionRestoreBundle,
+      loadSessionCompactCheckpoint,
+    } = require(path.join(repo, "src/services/session-storage"));
+    const { createProductOrionRuntimeV1 } = require(
+      path.join(repo, "src/runtime/product-orion-runtime"),
+    );
+    const { createBuiltinToolCatalogV1 } = require(
+      path.join(repo, "src/runtime/builtin-tool-provider"),
+    );
+    const { SessionComposerControlServiceV1 } = require(
+      path.join(repo, "src/runtime/session-composer-control"),
+    );
+    const { ModelCoordinator, resolveProfileSafeInputBudget } = require(
+      path.join(repo, "src/runtime/model-coordinator"),
+    );
+    const { CompactCoordinator } = require(
+      path.join(repo, "src/services/compact"),
+    );
+    const { Store } = require(path.join(repo, "src/framework/store"));
+    const { loadConfig } = require(path.join(repo, "src/services/config"));
+    const { estimateMessagesTokens } = require(
+      path.join(repo, "src/utils/token-estimate"),
+    );
+    const project = path.join(root, "project");
+    fs.mkdirSync(project);
+    const config = loadConfig();
+    const store = new Store({ config, tools: [], currentModel: "source" });
+    const session = createSession(project, "source", {});
+    const history = Array.from({ length: 40 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: "context ".repeat(625),
+      timestamp: Date.now() + i,
+    }));
+    appendSessionMessages(session.id, history);
+    let model = "source-api";
+    const modelRequests = [];
+    // Only external provider responses are deterministic stand-ins.
+    const llm = {
+      chat: async () => ({
+        content: "Earlier discussion covered the context fixture.",
+        model,
+      }),
+      chatStream: async (messages) => {
+        modelRequests.push({ model, tokens: estimateMessagesTokens(messages) });
+        return { content: "Completed locally.", model };
+      },
+      getModel: () => model,
+      setModel: (value) => {
+        model = value;
+      },
+      getMaxTokens: () => 4000,
+      getConfigSummary: () => ({ model }),
+      setProviderRequestPreflight: () => {},
+    };
+    runtime = createProductOrionRuntimeV1(
+      {
+        cwd: project,
+        config,
+        store,
+        ll
+
+########## orion-agents/orion-code#276
+===== orion-agents/orion-code#276 [issue closed] [Bug] Permanent Session deletion leaves v2 Thread records and transcript files behind
+URL: https://github.com/orion-agents/orion-code/issues/276
+Labels: []
+Comments: 0
+
+## Describe the bug
+
+Permanently deleting a Session that has been materialized into a v2 Thread removes its legacy metadata and catalog entry but leaves its v2 authoritative records and derived files behind. `deleteSession()` returns `true`, the Session disappears from listings, yet its cutover entry, event log, head, projection, import receipt and transcript pages remain on disk.
+
+The Web deletion dialog explicitly promises permanent deletion of the Session and all its records. The observable impact demonstrated here is incomplete physical cleanup and retained disk usage. This report does not claim that the ordinary Web API can reopen the deleted Session; its metadata guard returns not-found.
+
+## To Reproduce
+
+1. Check out the affected source and install dependencies:
+
+   ```sh
+   git clone https://github.com/orion-agents/orion-code.git
+   cd orion-code
+   git checkout c3563233114f4d0471b7d7bfc513a6855f1afadc
+   npm ci --no-audit --no-fund
+   ```
+
+2. Save the following as `/tmp/repro.cjs` and run `node /tmp/repro.cjs` **from the checkout root**. It executes production code and cleans only its own temporary fixture.
+
+<details>
+<summary>Complete reproduction script</summary>
+
+```js
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const repo = process.cwd();
+const root = fs.mkdtempSync(
+  path.join(require("node:os").tmpdir(), "orion-delete-cutover-repro-"),
+);
+const previousConfig = process.env.ORION_CODE_CONFIG_DIR;
+try {
+  process.env.ORION_CODE_CONFIG_DIR = path.join(root, "config");
+  fs.mkdirSync(process.env.ORION_CODE_CONFIG_DIR, { recursive: true });
+  fs.writeFileSync(
+    path.join(process.env.ORION_CODE_CONFIG_DIR, "orion.json"),
+    "{}",
+  );
+  require(
+    require.resolve("ts-node/register/transpile-only", { paths: [repo] }),
+  );
+  const {
+    createSession,
+    appendSessionMessages,
+    deleteSession,
+    loadSessionMeta,
+    listProjectSessions,
+  } = require(path.join(repo, "src/services/session-storage"));
+  const { materializeLegacyThreadV1, loadThreadCutoverIndexV1 } = require(
+    path.join(repo, "src/runtime/legacy-thread-materializer"),
+  );
+  const { loadThreadSessionViewV1 } = require(
+    path.join(repo, "src/runtime/thread-session-view"),
+  );
+  const { getProjectThreadsV2Dir } = require(
+    path.join(repo, "src/product/paths"),
+  );
+  const project = path.join(root, "project");
+  fs.mkdirSync(project);
+  const session = createSession(project, "local-model", {});
+  appendSessionMessages(session.id, [
+    { role: "user", content: "Please explain fixture.ts", timestamp: 1000 },
+    {
+      role: "assistant",
+      content: "fixture.ts exports the fixture.",
+      timestamp: 1001,
+    },
+  ]);
+  materializeLegacyThreadV1({ projectPath: project, sessionId: session.id });
+  const before = loadThreadSessionViewV1(project, session.id);
+  assert.equal(before.transcriptMessages.length, 2);
+  const threadDir = getProjectThreadsV2Dir(project);
+  const deleted = deleteSession(session.id);
+  const after = loadThreadSessionViewV1(project, session.id);
+  const index = loadThreadCutoverIndexV1(project);
+  const files = fs.readdirSync(threadDir).sort();
+  const output = {
+    deleteReturned: deleted,
+    sessionMetadataMissing: loadSessionMeta(session.id) === null,
+    listedSessionsAfterDelete: listProjectSessions(project).length,
+    cutoverEntryStillExists: Boolean(index.sessions[session.id]),
+    transcriptAfterDelete: after.transcriptMessages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    })),
+    threadFilesStillExist: files.map((file) =>
+      file.replaceAll(before.threadId, "<thread-id>"),
+    ),
+  };
+  console.log(JSON.stringify(output));
+  assert.equal(deleted, true);
+  assert.equal(output.sessionMetadataMissing, true);
+  assert.equal(output.listedSessionsAfterDelete, 0);
+  assert.equal(output.cutoverEntryStillExists, true);
+  assert.equal(after.transcriptMessages.length, 2);
+} finally {
+  if (previousConfig === undefined) delete process.env.ORION_CODE_CONFIG_DIR;
+  else process.env.ORION_CODE_CONFIG_DIR = previousConfig;
+  fs.rmSync(root, { recursive: true, force: true });
+}
+```
+
+</details>
+
+
+The script creates a real Session, appends two messages, runs the production legacy-to-Thread materializer, verifies the v2 transcript, and invokes the same storage deletion used by the Web controller. All configuration and records are in an isolated temporary directory; there are no concurrent writers.
+
+Expected: remove the deleted Session's cutover entry and associated Thread records/derived copies. Actual: deletion reports success but those v2 files and both messages remain readable through the production Thread reader.
+
+## Expected behavior
+
+Permanent deletion should clean the selected Session's auth
+
+########## anomalyco/opencode#62022
+===== anomalyco/opencode#62022 [issue open] session: importing an exported session drops its staged undo
+URL: https://github.com/anomalyco/opencode/issues/62022
+Labels: ['reproduced']
+Comments: 1
+
+### Description
+
+Importing an exported session discards `info.revert` while restoring the full transcript. Continuing the imported session therefore sends previously undone messages to the model again.
+
+The same session continued before export correctly removes those messages. Reproduced on dev `3698a9b` with the real Session, SQLite and transfer services.
+
+### Steps to reproduce
+
+1. Send two requests, then undo the second request.
+2. Export the session before sending another request. The JSON contains both messages and `info.revert.messageID`.
+3. Import the JSON into another installation, or delete the original session and import its backup.
+4. Send a new request. The imported context contains the undone request as well as the new one.
+
+Expected: preserve the staged message boundary so continuing commits the undo. The imported session should also retain the ability to clear the undo, without reusing file snapshots from the source workspace.
+
+### OpenCode version
+
+dev `3698a9b` (2.2.5)
+
+### Operating system
+
+macOS
+
+
+
+########## anomalyco/opencode#66311
+===== anomalyco/opencode#66311 [issue open] snapshot: undo writes LF over CRLF files when core.autocrlf is on (Windows)
+URL: https://github.com/anomalyco/opencode/issues/66311
+Labels: ['type/bug', 'status/repro-simulated', 'area/core', 'version/v2', 'platform/windows']
+Comments: 1
+
+### Description
+
+On Windows with `core.autocrlf=true` (the Git for Windows default), undoing an agent edit writes the file back with LF line endings. The text is right, but every CRLF becomes LF, so `git status` shows the file as modified and line-ending-sensitive files (`.bat`, `.cmd`) can break. Files that undo brings back after the agent deleted them get LF too.
+
+The snapshot store runs with `autocrlf = false` (`packages/core/src/git.ts:29`), so it hashes and restores raw bytes. But when the store is created or its index is rebuilt, `seedIndex` (`git.ts:686`, called from `git.ts:514` and `git.ts:919`) copies the user's index into it. Under `core.autocrlf=true` that index points at LF blobs, and its stat data matches the CRLF files on disk. So the snapshot taken before the edit sees the file as clean and keeps the LF blob, and `restore` (`git checkout`, `git.ts:1185`) writes that blob byte for byte.
+
+Line-ending conversion from `.gitattributes` is not affected: the store reads the same work tree, so it converts the same way the user's index did. Only the config setting is overridden.
+
+Fix: don't seed the store's index from a repository whose `core.autocrlf` is `true` or `input`, so the store hashes those files itself. This keeps the raw-bytes model from #64884. The cost is a full hash of tracked files when such a store is created or rebuilt. PR: #66312
+
+### Plugins
+
+_No response_
+
+### OpenCode version
+
+dev `af4c115588`
+
+### Steps to reproduce
+
+1. In a repo with `core.autocrlf=true`, commit a file with CRLF line endings, so it is stored as LF.
+2. Let the agent edit the file (or capture a snapshot, change the file, capture again).
+3. Undo the edit (`Snapshot.restore` with the first snapshot).
+4. The file now has LF line endings, and `git status` lists it as modified. Expected: the original CRLF bytes.
+
+### Screenshot
+
+_No response_
+
+### Operating System
+
+Windows 11
+
+### Terminal
+
+_No response_
+
+
+
+########## QwenLM/qwen-code#15386
+===== QwenLM/qwen-code#15386 [pr closed] fix(cli): preserve checkpoint restore ownership and cold continuation
+URL: https://github.com/QwenLM/qwen-code/pull/15386
+Labels: []
+Comments: 13
+
+## What this PR does
+
+Restores an existing Ink checkpoint through the real tool scheduler, pairs the actual replay result with the original logical call, and publishes the restored active journal branch for follow-up and cold resume. It preserves Read permissions, rejects stale owners and completions, and keeps subsequent ordinary rewind aligned with the restored prompt ancestry.
+
+Current head `78e5d2fd` incorporates the actual merged main `b44e0333` containing #15384. The complete 28-file batch is now based on main and prepared for maintainer review. Complete OpenTUI checkpoint creation and capture/writer integration remain in dependent #15389.
+
+## Why it's needed
+
+Loading checkpoint history clears prior-read authority, while a new physical execution can leave the original logical call unpaired. Retaining discarded journal answers or stale prompt indexes then makes a cold resume or subsequent rewind reconstruct the wrong context. The change preserves normal permission and cancellation boundaries and persists the actual new result without fabricating successful siblings or atomic rollback.
+
+The complete transaction, real consumer, permissions and regression evidence stay together: **28 files, +5,482/ΓêÆ119, 5,601 changed lines** relative to main. This comprises 1,237 production lines, 4,251 test/fixture lines, 90 bilingual design lines and 23 workflow lines. It exceeds the advisory 2ΓÇô3k target to retain the complete behavior and tests together, and stays below the requested 6,000-line ceiling.
+
+## Reviewer Test Plan
+
+### How to verify
+
+- Create a real model Read/Edit checkpoint, retain backup A, restore and approve one local replay. The next explicit request must pair the actual NEW replay result with the original logical call, preserving the original model arguments even when authorized execution arguments differ.
+- Quit naturally and resume the same session. Active context must retain the NEW result and exclude the discarded OLD result and answer; physical raw records remain available for audit.
+- After restore, submit a new prompt and rewind it normally. The retained original prompt, restored tool result and successor ancestry must survive; discarded prompt identities must no longer resolve.
+- Reject missing, ambiguous, paired, wrong-session or wrong-prompt bindings before history/filesystem effects. Permission denial, cancellation, replaced owners and stale Reads must not authorize an edit or publish into a successor.
+- Hold the real completion finalizer, cancel, then release it. Neither durable publication nor API append should occur; healthy immediate completion must still work. Multi-call siblings and partial strict writes must remain truthful.
+
+### Evidence (Before & After)
+
+A real-disk service reproduction failed before the prompt-index repair: restoring a tool branch retained a discarded prompt index, and an ordinary subsequent rewind lost retained ancestry on cold load. The same unchanged reproduction passes after rebuilding prompt identities and parent boundaries from the same retained records. A permanent real-disk regression covers restore ΓåÆ new prompt ΓåÆ ordinary rewind ΓåÆ close/cold load. The original failed run is retained.
+
+The fixed source completed build, full typecheck, full lint and bundle; four complete core test files passed **1,061 tests with 10 platform-specific skips**, seven complete CLI files passed **734 tests without skips**, and the script wiring suite passed **14 tests with four platform skips**. Two complete root diff audits and an independent complete source review found no further confirmed defects.
+
+Actual permanent hot/cold checkpoint execution passed once on Node 24.19 + Ink and Bun 1.4.4 + Ink: **two cases total, zero failures/skips**, ten closed HTTP requests and four natural successful process exits. Real PostToolUse markers distinguish initial OLD1 from replay NEW2; same-session cold wire and persisted ancestry retain NEW2 and exclude the discarded answer. These runs belong to the fixed precommit `da8d8d61` + `4f006cc9` merge workspace, not a fresh committed-head product rerun.
+
+Historical `4f42aeb5` preserved that exact own-feature patch; the only other tracked-source difference from the tested workspace is the parent's one-line provenance assertion. After committing and integrating that parent, a fresh current-head bundle and three entire native consumer test files passed **201 tests, zero failures/skips/retries**, with unchanged source/artifact guards and no residue. Earlier WIP product receipts keep their original identity. Those 201 consumer tests remain historical4f evidence. The dependency is now merged; the current78 head has fresh combined validation below, with its own official CI now passed.
+
+Current candidate `78e5d2fd6aa67eba23b329234c72d36f17da57dc` integrates 

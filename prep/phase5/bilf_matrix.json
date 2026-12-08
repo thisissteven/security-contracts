@@ -1,0 +1,485 @@
+{
+  "artifact": "BILF tag matrix for the Aider/OpenCode recovery corpus",
+  "generated": "2026-12-06",
+  "scope": "All Aider and OpenCode cases selected in corpus_v1, expansion 1 and expansion 2.",
+  "definitions": {
+    "B": "Boundary/ownership: the operation acts outside its own scope or uses the wrong boundary identity (whole worktree, other sessions, delegated edits, stale path/commit/baseline identity).",
+    "I": "Materialization integrity: the durable result (bytes, transcript, commit message, snapshot, account) differs from what the operation claims, or success is reported without the change.",
+    "L": "Post-recovery liveness: after the recovery-related action or fault, a required subsequent operation is blocked/inert, or the session/workspace cannot make progress.",
+    "F": "Pre-recovery fail-safe: a fault, rejection, race or invalid precondition is not contained and surfaced; it crashes, commits destructive state, or is masked as success."
+  },
+  "tag_rule": "A case receives every tag its boundary/property/effect text supports; the primary tag is the dominant property. Counts are tag incidences, so they can exceed the number of cases.",
+  "pool": {
+    "strict_grade_a": 22,
+    "a_eligible": 5,
+    "strict_case_ids": [
+      "AIDER-5085",
+      "AIDER-513",
+      "AIDER-5410",
+      "AIDER-5689",
+      "AIDER-5845",
+      "AIDER-5874",
+      "AIDER-5878",
+      "AIDER-5987",
+      "AIDER-6017",
+      "AIDER-6048",
+      "AIDER-882",
+      "OPENCODE-37751",
+      "OPENCODE-39736",
+      "OPENCODE-44357",
+      "OPENCODE-54150",
+      "OPENCODE-54577",
+      "OPENCODE-56667",
+      "OPENCODE-61189",
+      "OPENCODE-61550",
+      "OPENCODE-62027",
+      "OPENCODE-62138",
+      "OPENCODE-63282"
+    ],
+    "a_eligible_case_ids": [
+      "OPENCODE-57553",
+      "OPENCODE-62022",
+      "OPENCODE-63884",
+      "OPENCODE-64030",
+      "OPENCODE-66311"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "AIDER-5085",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Corrupt Git index crashes startup instead of reporting corruption",
+      "issue_url": "https://github.com/Aider-AI/aider/issues/5061",
+      "bilf_tags": [
+        "L",
+        "F"
+      ],
+      "bilf_primary": "F",
+      "rationale": "A corrupt index crashes startup instead of reporting corruption; aider cannot start."
+    },
+    {
+      "case_id": "AIDER-513",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "corpus_v1",
+      "title": "",
+      "issue_url": "https://github.com/Aider-AI/aider/issues/513",
+      "bilf_tags": [
+        "B",
+        "I",
+        "F"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Undo authority spans the whole worktree, deletes unrelated edits, and bypasses the staged-change guard."
+    },
+    {
+      "case_id": "AIDER-5410",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Trailing tool output is dropped when restoring a chat",
+      "issue_url": "https://github.com/Aider-AI/aider/pull/5410",
+      "bilf_tags": [
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "The end-of-input flush drops trailing tool output from the restored transcript."
+    },
+    {
+      "case_id": "AIDER-5689",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Failed background summarization replaces chat history with an empty list",
+      "issue_url": "https://github.com/Aider-AI/aider/pull/5689",
+      "bilf_tags": [
+        "I",
+        "F"
+      ],
+      "bilf_primary": "I",
+      "rationale": "A failed summarization commits an empty history instead of preserving the prior snapshot."
+    },
+    {
+      "case_id": "AIDER-5845",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Unicode dirty paths are returned quoted and cannot be matched",
+      "issue_url": "https://github.com/Aider-AI/aider/pull/5845",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "B",
+      "rationale": "Unicode path identity in the dirty set is wrong, so commits and recovery miss or misattribute files."
+    },
+    {
+      "case_id": "AIDER-5874",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "/undo silently withholds its acknowledgement from the model",
+      "issue_url": "https://github.com/Aider-AI/aider/issues/5874",
+      "bilf_tags": [
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Undo acknowledgement never reaches the model, so model-visible session state is wrong."
+    },
+    {
+      "case_id": "AIDER-5878",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Empty /code replaces completed chat history with a summary",
+      "issue_url": "https://github.com/Aider-AI/aider/issues/5878",
+      "bilf_tags": [
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "A mode switch replaces completed history with a summary."
+    },
+    {
+      "case_id": "AIDER-5987",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Missing git user.name crashes the commit path instead of reporting failure",
+      "issue_url": "https://github.com/Aider-AI/aider/pull/5987",
+      "bilf_tags": [
+        "L",
+        "F"
+      ],
+      "bilf_primary": "F",
+      "rationale": "A missing git user.name crashes the commit path instead of reporting failure; the commit cannot complete."
+    },
+    {
+      "case_id": "AIDER-6017",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Detached HEAD diff includes intermediate content and cancelling changes",
+      "issue_url": "https://github.com/Aider-AI/aider/pull/6017",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "B",
+      "rationale": "Diff base/commit boundary is wrong; the commit message describes content no longer present."
+    },
+    {
+      "case_id": "AIDER-6048",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Restored history loses Markdown headings and code comments",
+      "issue_url": "https://github.com/Aider-AI/aider/pull/6048",
+      "bilf_tags": [
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Restored history loses headings and code comments."
+    },
+    {
+      "case_id": "AIDER-882",
+      "harness": "Aider",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "/undo crashes when the commit added a file absent from HEAD~1",
+      "issue_url": "https://github.com/Aider-AI/aider/issues/882",
+      "bilf_tags": [
+        "B",
+        "L",
+        "F"
+      ],
+      "bilf_primary": "B",
+      "rationale": "Commit delta/parent tree boundary is miscomputed; undo crashes instead of refusing, leaving a partial checkout."
+    },
+    {
+      "case_id": "OPENCODE-37751",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Session execution starts while a revert is still staged",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/37751",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "B",
+      "rationale": "Execution starts while a revert is still staged, producing a workspace that matches neither boundary."
+    },
+    {
+      "case_id": "OPENCODE-39736",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Undo selects an admitted-but-unpromoted boundary and fails with Message not found",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/39736",
+      "bilf_tags": [
+        "B",
+        "L",
+        "F"
+      ],
+      "bilf_primary": "B",
+      "rationale": "A visible but unpromoted boundary is offered as undoable; undo fails with Message not found and leaves a half-selected state."
+    },
+    {
+      "case_id": "OPENCODE-44357",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "A quick resend after /undo is deleted by the late committed revert",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/44357",
+      "bilf_tags": [
+        "B",
+        "I",
+        "F"
+      ],
+      "bilf_primary": "B",
+      "rationale": "A late committed revert deletes a newly admitted prompt that belongs to the new boundary."
+    },
+    {
+      "case_id": "OPENCODE-54150",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "/undo after sending leaves the reverted turn in model context and duplicates on resend",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/54150",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "B",
+      "rationale": "Undo after send leaves the reverted turn in model context and duplicates it on resend."
+    },
+    {
+      "case_id": "OPENCODE-54577",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "corpus_v1",
+      "title": "",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/54577",
+      "bilf_tags": [
+        "B",
+        "I",
+        "F"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Delete authority exceeds the available snapshot evidence; recovery deletes a file and later edits on a false \"did not exist\" claim."
+    },
+    {
+      "case_id": "OPENCODE-56667",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Shell commands are silently blocked after /undo until a chat turn completes",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/56667",
+      "bilf_tags": [
+        "L"
+      ],
+      "bilf_primary": "L",
+      "rationale": "Recovery state blocks ordinary shell execution until an unrelated chat turn completes."
+    },
+    {
+      "case_id": "OPENCODE-57553",
+      "harness": "OpenCode",
+      "grade": "A-eligible",
+      "source": "expansion1",
+      "title": "core: rejected compaction truncates history and clears staged undo",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/57553",
+      "bilf_tags": [
+        "I",
+        "F"
+      ],
+      "bilf_primary": "I",
+      "rationale": "A rejected compaction truncates history and clears the staged undo."
+    },
+    {
+      "case_id": "OPENCODE-61189",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "ID-string ordering hides or drops the wrong transcript messages on revert",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/61189",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "ID-string ordering hides or drops the wrong transcript messages on revert."
+    },
+    {
+      "case_id": "OPENCODE-61550",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Historical forks replay instruction updates that contradict the inherited baseline",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/61550",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "A forked baseline replays contradictory instruction updates as current rules."
+    },
+    {
+      "case_id": "OPENCODE-62022",
+      "harness": "OpenCode",
+      "grade": "A-eligible",
+      "source": "expansion1",
+      "title": "session: importing an exported session drops its staged undo",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/62022",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Importing an exported session drops its staged undo boundary."
+    },
+    {
+      "case_id": "OPENCODE-62027",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "Undo rebuilds the baseline but replays contradictory instruction notices",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/62027",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Undo rebuilds the baseline but replays contradictory instruction notices, leaving two current values."
+    },
+    {
+      "case_id": "OPENCODE-62138",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "A goal queued after /undo never runs behind the staged revert",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/62138",
+      "bilf_tags": [
+        "B",
+        "L"
+      ],
+      "bilf_primary": "L",
+      "rationale": "A goal queued after undo never runs behind the staged revert."
+    },
+    {
+      "case_id": "OPENCODE-63282",
+      "harness": "OpenCode",
+      "grade": "A",
+      "source": "expansion2",
+      "title": "A late staged write resurrects a deleted revert boundary and blocks the session",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/63282",
+      "bilf_tags": [
+        "B",
+        "I",
+        "L",
+        "F"
+      ],
+      "bilf_primary": "B",
+      "rationale": "A late staged write resurrects a deleted revert boundary; every subsequent prompt fails."
+    },
+    {
+      "case_id": "OPENCODE-63884",
+      "harness": "OpenCode",
+      "grade": "A-eligible",
+      "source": "expansion1",
+      "title": "Parent timeline revert misses file edits from background subagents",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/63884",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Parent revert misses edits made by background subagents."
+    },
+    {
+      "case_id": "OPENCODE-64030",
+      "harness": "OpenCode",
+      "grade": "A-eligible",
+      "source": "expansion1",
+      "title": "core: revert does not restore file changes - snapshot repo never receives a commit (HEAD empty)",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/64030",
+      "bilf_tags": [
+        "B",
+        "I",
+        "F"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Revert reports success while the file is unchanged; the snapshot plan silently does nothing."
+    },
+    {
+      "case_id": "OPENCODE-66311",
+      "harness": "OpenCode",
+      "grade": "A-eligible",
+      "source": "expansion1",
+      "title": "snapshot: undo writes LF over CRLF files when core.autocrlf is on (Windows)",
+      "issue_url": "https://github.com/anomalyco/opencode/issues/66311",
+      "bilf_tags": [
+        "B",
+        "I"
+      ],
+      "bilf_primary": "I",
+      "rationale": "Undo writes LF over CRLF files, corrupting restored bytes."
+    }
+  ],
+  "counts": {
+    "strict_grade_a": {
+      "Aider": {
+        "B": 4,
+        "F": 5,
+        "I": 8,
+        "L": 3
+      },
+      "OpenCode": {
+        "B": 10,
+        "F": 4,
+        "I": 8,
+        "L": 4
+      }
+    },
+    "all_selected": {
+      "Aider": {
+        "B": 4,
+        "F": 5,
+        "I": 8,
+        "L": 3
+      },
+      "OpenCode": {
+        "B": 14,
+        "F": 6,
+        "I": 13,
+        "L": 4
+      }
+    }
+  },
+  "frozen_target": {
+    "choice": "expanded per-class split (2026-12-06, supersedes 3-per-cell)",
+    "unit": "BILF class across both harnesses",
+    "derivation_per_class": "4-6",
+    "held_out_per_class": "2-3",
+    "achieved": "B 6+3, I 6+3, L 4+3, F 6+3 (22 derivation + 12 held-out instances)",
+    "split_artifact": "bilf_split.json / bilf_split.md"
+  },
+  "four_case_probe": {
+    "cell": "Aider / L",
+    "strict_count": 3,
+    "target": 4,
+    "cases": [
+      "AIDER-882",
+      "AIDER-5085",
+      "AIDER-5987"
+    ],
+    "reason": "The 726-record remaining pool contains no fourth in-scope Aider post-recovery liveness case with an independent fix and regression test. AIDER-882, AIDER-5085 and AIDER-5987 are the only strict-A Aider cases where a required operation (undo, startup, commit) cannot make progress. Re-tagging a correctness case as L to fill a quota would lower the bar. This is why the split is per class across harnesses, not per harness per cell."
+  },
+  "notes": [
+    "The five expansion-1 OpenCode cases are A-eligible, not strict Grade A; they are listed but excluded from the strict counts.",
+    "All 22 strict-A cases are independently replayed (pinned pre-fix FAIL -> fix PASS) in grade_a_expansion2_replay.md or corpus_v1.",
+    "With strict-A cases alone, 4 per class per harness is reachable in 7 of 8 cells; Aider/L is the binding cell at 3. A per-harness split of 4-6 derivation + 2-3 held-out would need at least 6 tagged cases in every cell, but Aider B (4), Aider F (5), Aider L (3), OpenCode L (4) and OpenCode F (4) are below that. The frozen split therefore uses the BILF class across both harnesses, where every class reaches 4-6 derivation + 2-3 held-out.",
+    "A case-level derivation/held-out split assigns every case wholly to one side; the split artifact records which class instances each case serves."
+  ]
+}

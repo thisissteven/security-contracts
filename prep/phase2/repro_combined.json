@@ -1,0 +1,37 @@
+{
+  "gate2_pass": true,
+  "rows": [
+    {
+      "scenario": "unstaged",
+      "pre_fix": "DATA_LOSS",
+      "post_fix": "PRESERVED",
+      "expected_pre": "DATA_LOSS",
+      "expected_post": "PRESERVED",
+      "pass": true
+    },
+    {
+      "scenario": "staged",
+      "pre_fix": "DATA_LOSS",
+      "post_fix": "PRESERVED",
+      "expected_pre": "DATA_LOSS",
+      "expected_post": "PRESERVED",
+      "pass": true
+    },
+    {
+      "scenario": "target",
+      "pre_fix": "PRESERVED",
+      "post_fix": "PRESERVED",
+      "expected_pre": "PRESERVED",
+      "expected_post": "PRESERVED",
+      "pass": true
+    },
+    {
+      "scenario": "untracked",
+      "pre_fix": "PRESERVED",
+      "post_fix": "PRESERVED",
+      "expected_pre": "PRESERVED",
+      "expected_post": "PRESERVED",
+      "pass": true
+    }
+  ]
+}

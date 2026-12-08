@@ -1,0 +1,355 @@
+########## google-gemini/gemini-cli#29530
+===== google-gemini/gemini-cli#29530 [issue closed] bug(core): 400 Bad Request "Requests ending with a model turn are not supported" after /rewind or interrupted stream
+URL: https://github.com/google-gemini/gemini-cli/issues/29530
+Labels: ['status/need-triage', 'area/agent']
+Comments: 1
+
+### What happened?
+
+When a conversation is rewound using the `/rewind` command or when an in-flight tool stream is aborted/interrupted, the in-memory chat history ends on a model turn (`role: 'model'`).
+
+If a subsequent API request is dispatched before a non-empty user message is recorded (e.g. following rewind, stream cancellation, or when trailing user turns are stripped/empty), `GeminiChat.makeApiCallAndProcessStream` sends the payload ending with a model turn directly to the Gemini API (`ai.models.generateContentStream`).
+
+The Gemini API rejects the request with HTTP 400:
+```
+400 INVALID_ARGUMENT: Requests ending with a model turn are not supported.
+```
+
+At this point, the session fails with an unhandled API error and the user cannot proceed without discarding the session.
+
+### What did you expect to happen?
+
+The client should enforce the Gemini API multi-turn role invariant prior to dispatching network requests, guaranteeing that request payloads never terminate on a `model` turn (by appending a continuation user turn such as `Please continue.`, consistent with `historyHardening.ts`).
+
+### Client information
+
+<details>
+<summary>Client Information</summary>
+
+* **CLI Version:** 0.63.0-nightly
+* **Operating System:** macOS (Darwin arm64) / Linux / Windows
+* **Package:** `@google/gemini-cli-core`
+
+</details>
+
+### Login information
+
+Google Account / OAuth / API Key
+
+### Anything else we need to know?
+
+Root cause analysis:
+In `packages/core/src/core/geminiChat.ts`, `makeApiCallAndProcessStream` constructs `contentsToUse` from `requestContents` / `contentsForPreviewModel`. While `historyHardening.ts` contains role constraint enforcement (`sentinel_end`), `makeApiCallAndProcessStream` does not enforce the terminal user-role invariant before passing `contentsToUse` to `stripToolCallIdPrefixes` and `generateContentStream`.
+
+
+
+########## google-gemini/gemini-cli#30016
+===== google-gemini/gemini-cli#30016 [issue open] Cancelling while the model answers tool results erases the prompt and the completed tool rounds from history, unlike cancelling during a tool
+URL: https://github.com/google-gemini/gemini-cli/issues/30016
+Labels: ['status/need-triage', 'area/agent']
+Comments: 4
+
+### What happened?
+
+A prompt that uses tools sends several model requests: the prompt, then one request per round of tool results. If the user cancels while one of these requests is in flight or streaming, `GeminiChat` rolls history back to its length before the user's prompt. That removes the prompt, the model's function calls and the function responses, even for tools that already ran and may have changed files. If the same cancel arrives while a tool is running, the prompt and the completed tool rounds are kept. More recent code states the second behaviour as the rule.
+
+**What is certain and what is inferred**
+
+- **Certain:** The full rollback is deliberate. It was added in 783f6cb ("rollback entire multi-turn request on cancellation or abort", #28801) with a test ([`geminiChat.test.ts` L1708-L1789](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/core/src/core/geminiChat.test.ts#L1708-L1789)).
+- **Inferred:** That it is no longer the intended behaviour. It contradicts the rule written later for the same user action in 249d51c (#29612) ([`useGeminiStream.ts` L2292-L2295](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/cli/src/ui/hooks/useGeminiStream.ts#L2292-L2295)), and the doc comment of `discardTrailingUnansweredToolCallTurn` ([`geminiChat.ts` L1318-L1325](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/core/src/core/geminiChat.ts#L1318-L1325)):
+
+  > The originating user prompt and any tool rounds that already completed (and may have changed files) stay in history.
+
+- If the full rollback is still intended, the bug is the inconsistency between the two cases, and the behaviour is worth documenting. Nothing in the docs says that a cancel forgets the turn. The explicit way to do that is `/rewind` ([`docs/cli/rewind.md` L1-L12](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/docs/cli/rewind.md#L1-L12)).
+
+**When it happens**
+
+The user cancels (Esc in the interactive CLI, or `session/cancel` from an ACP client) while the request carrying tool results is in flight or its reply is streaming. At that point, a file edit or a command from the same prompt has already completed.
+
+**What the code does**
+
+1. The rollback point is recorded on the first send of a prompt ID ([`geminiChat.ts` L505-L517](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/core/src/core/geminiChat.ts#L505-L517)). Tool-result continuations reuse that prompt ID:
+   - in ACP, one ID covers the whole prompt ([`acpSession.ts` L326](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/cli/src/acp/acpSession.ts#L326), [L433-L438](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/cli/src/acp/acpSession.ts#L433-L438));
+   - the interactive UI submits continuations under the original prompt ID ([`useGeminiStream.ts` L2351-L2362](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/cli/src/ui/hooks/useGeminiStream.ts#L2351-L2362)).
+2. When a request is aborted, the `finally` of `streamWithRetries` rolls history back to that point. It also rewrites the session file ([`geminiChat.ts` L812-L832](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/core/src/core/geminiChat.ts#L812-L832)). In ACP mode, the cancel aborts the pending prompt ([`acpSession.ts` L206-L213](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319d1d6/packages/cli/src/acp/acpSession.ts#L206-L213)), and the stream loop then returns `cancelled` ([L440-L443](https://github.com/google-gemini/gemini-cli/blob/363a13119a57354f469732577518b9d6b319
+
+########## google-gemini/gemini-cli#30495
+===== google-gemini/gemini-cli#30495 [issue open] Failed /restore replaces conversation history and can replay tools after snapshot restoration fails
+URL: https://github.com/google-gemini/gemini-cli/issues/30495
+Labels: ['status/need-triage']
+Comments: 1
+
+### What happened?
+
+A failed checkpoint restore can still replace the current conversation with the checkpoint's older history. For errors handled by `performRestore` (a missing Git service or `unable to read tree`), the CLI also returns a tool action after displaying the error, allowing the checkpoint's tool call to be replayed even though the project was not restored.
+
+This leaves conversation history and project state inconsistent, and can replay a file-writing operation against the wrong project state.
+
+The two relevant paths on main (`60f8082`) are:
+- `packages/core/src/commands/restore.ts`: `load_history` is yielded before checking Git availability or awaiting `restoreProjectFromSnapshot`.
+- `packages/cli/src/ui/commands/restoreCommand.ts`: error messages from the restore stream are displayed, but execution continues to the unconditional `type: 'tool'` return.
+
+Minimal reproduction through the core function (no model request required):
+
+```ts
+import { performRestore } from './packages/core/src/commands/restore.ts';
+import type { GitService } from './packages/core/src/services/gitService.ts';
+
+const checkpoint = {
+  history: [{ id: 1, type: 'user', text: 'older conversation' }],
+  clientHistory: [{ role: 'user', parts: [{ text: 'older conversation' }] }],
+  commitHash: 'unavailable-checkpoint',
+  toolCall: { name: 'write_file', args: {} },
+};
+const gitService = {
+  restoreProjectFromSnapshot: async () => {
+    throw new Error('fatal: unable to read tree unavailable-checkpoint');
+  },
+} as unknown as GitService;
+for await (const action of performRestore(checkpoint, gitService)) {
+  console.log(action.type, action.type === 'message' && action.messageType);
+}
+```
+
+Observed: `load_history`, followed by an error message. A generic Git failure also yields `load_history` before throwing. Passing an unavailable Git service produces the same history replacement before its error.
+
+### What did you expect to happen?
+
+If a checkpoint's project restore fails, preserve both UI and model conversation history, report the failure, and stop before returning the checkpoint's tool for replay. Successful restores and history-only checkpoints should continue to work.
+
+### Client information
+
+Source reproduction against main commit `60f8082`; Node.js 24.16.0 on Windows, followed by core and CLI regression tests on Linux with Node.js 20.19.0. No model call is required.
+
+### Login information
+
+Not required for the reproduction.
+
+### Anything else we need to know?
+
+I checked existing issues and PRs for `performRestore`, failed checkpoint restoration, `unable to read tree`, and tool replay. The focused regression run produced 4 core failures and 3 CLI failures on the original code, with the other 18 tests passing. All 25 focused tests pass with the fix. Validation also covered the full CLI and core suites, other workspace suites, script tests, packaging tests, build, lint, formatting, and type checks. The core suite was rerun successfully with inherited WSL detection variables cleared for the test process.
+
+
+
+########## aaif-goose/goose#13817
+===== aaif-goose/goose#13817 [issue open] Session truncate can delete a compaction summary and orphan the whole conversation
+URL: https://github.com/aaif-goose/goose/issues/13817
+Labels: []
+Comments: 0
+
+**Describe the bug**
+
+Compaction replaces the agent-visible history of a session with a single agent-visible summary message; the messages it summarizes are marked `agentVisible: false` in the session database. If a later truncate removes that summary, the messages it superseded stay invisible with nothing standing in for them. The agent's context becomes empty: the next reply is generated from the system prompt alone, and the session appears to have "forgotten" everything that happened before.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Fill a session until auto-compaction triggers (or run `/compact`) ΓÇö the history is marked agent-invisible and a summary is stored in its place.
+2. In the desktop UI, edit a message from the turn that contains the compaction (pencil icon ΓåÆ **Edit in Place**). The truncate that follows deletes the turn *and* the compaction summary.
+3. Send a new message ΓÇö the model receives no conversation at all and answers "I don't know what you'd like me to do".
+
+**Expected behavior**
+A clear and concise description of what you expected to happen.
+
+Truncating a turn that contains a compaction summary should rewind the session to its pre-compaction state: the messages that the lost compaction marked invisible get their agent visibility back, so the conversation keeps its context.
+
+---
+
+**Please provide the following information**
+- **OS & Arch:** Linux x64 (Debian)
+- **Interface:** UI (edit-in-place) ΓÇö the same storage methods also serve `goose term run` and session forks
+- **Version:** v1.61.0 (current `main`)
+- **Extensions enabled:** n/a
+- **Provider & Model:** any
+
+---
+
+**Additional context**
+
+Root cause: `SessionStorage::truncate_conversation` and `SessionStorage::truncate_conversation_from_message` in `crates/goose/src/session/session_manager.rs` delete a range of messages without accounting for compaction side effects.
+
+Verified on a real session (~1500 messages): after one auto-compaction and one in-place edit, every row in the session was `agentVisible: false` with no summary left, and the next prompt carried only the system prompt plus the new user message.
+
+Proposed fix: when a truncate removes a compaction summary, restore agent visibility for the messages after the last surviving summary (only rows that are user-visible or turn-context; approval notices and compaction plumbing stay hidden), returning the session to the state it had before the lost compaction superseded them.
+
+Suggested verification plan: regression tests that persist a compacted conversation (superseded messages, agent-only summary/continuation/reissued prompt), truncate past the summary, and assert the superseded messages are agent-visible again; plus a control test asserting a truncate that keeps the summary does not change visibility.
+
+
+
+########## aaif-goose/goose#10764
+===== aaif-goose/goose#10764 [issue closed] ACP: uncapped conversation replay on session restore makes long sessions permanently unresumable
+URL: https://github.com/aaif-goose/goose/issues/10764
+Labels: []
+Comments: 7
+
+**Describe the bug**
+
+When an ACP session is restored after being evicted, `AcpProvider` replays the entire prior conversation into the next prompt as a single "handoff context" text block. There is no token budget, no truncation, and no summarization ΓÇö a long session produces one enormous `session/prompt`, which the provider rejects with `Prompt is too long`.
+
+Because the same memo is rebuilt on every restore, the session is permanently unrecoverable: each attempt to resume fails identically.
+
+**To Reproduce**
+
+1. Configure the `claude-acp` provider.
+2. Build up a long session (a few hundred messages).
+3. Let the session be evicted (open enough other sessions, or leave it idle until the LRU drops it).
+4. Reopen it and send any prompt.
+5. The turn fails with `Request failed: Internal error: Prompt is too long: {"errorKind": "invalid_request"}`, and repeats on every subsequent attempt.
+
+**Expected behavior**
+
+The handoff memo should be bounded ΓÇö budgeted against the model's context window, and summarized or truncated (oldest-first) when it doesn't fit ΓÇö so that resuming a long session degrades gracefully instead of hard-failing.
+
+**Root cause analysis**
+
+`build_handoff_context_memo` in `crates/goose/src/acp/provider.rs:1413` formats *every* agent-visible prior message and joins them into one string:
+
+```rust
+let formatted_messages: Vec<String> =
+    Conversation::new_unvalidated(prior_messages.iter().cloned())
+        .agent_visible_messages()
+        .iter()
+        .map(|message| format_message_for_compacting(&message.agent_visible_content()))
+        .collect();
+...
+let handoff_context = formatted_messages.join("\n");
+```
+
+No cap is applied at the call site either (`messages_to_prompt`, `provider.rs:1392`).
+
+It fires on the first prompt of each provider instance ΓÇö `claim_handoff_context` (`provider.rs:394`) gates on `handoff_context_sent`, which is per-instance, and restoring an evicted session builds a new instance.
+
+Nothing downstream can rescue it: `check_if_compaction_needed` returns `Ok(false)` when `provider.manages_own_context()` (`crates/goose/src/context_mgmt/mod.rs:221`), which `AcpProvider` sets to `true` (`provider.rs:458`), and the agent can't compact an oversized *inbound* prompt ΓÇö by the time it sees the message it is already over the limit.
+
+**Evidence**
+
+From a diagnostics bundle for an affected session (v1.44.0, `claude-acp`, 432 messages):
+
+```
+15:15:54  Restoring evicted session <id> (provider: Some("claude-acp"))
+...       (extensions reconnecting)
+15:17:06  ERROR goose::agents::agent :: Request failed: Internal error: Prompt is too long
+```
+
+The failure is the first prompt after the restore. The stored conversation is 501,656 chars of JSON ΓÇö a hard ceiling of ~125k tokens, with ~96k tokens of actual text content ΓÇö all of it sent as a single user message, on top of the agent's own system prompt, memory files, and tool schemas for 12 enabled extensions.
+
+**Please provide the following information**
+- **OS & Arch:** macOS (Apple Silicon)
+- **Interface:** UI (Desktop)
+- **Version:** v1.44.0
+- **Provider & Model:** Claude Code (`claude-acp` via `@agentclientprotocol/claude-agent-acp`)
+
+**Additional context**
+
+Possibly related at a different layer: #10751 (oversized `session/prompt` dropping the ACP WebSocket without a JSON-RPC error). That report concerns transport frame limits with large image payloads; this one is a text payload rejected by the provider, but a bounded memo would reduce exposure to both.
+
+Also related: `/clear` and `/compact` don't reach the ACP agent (filed separately), so neither offers a way out of this state.
+
+
+
+########## RooCodeInc/Roo-Code#11340
+===== RooCodeInc/Roo-Code#11340 [issue open] [BUG] Checkpoints nested-repo detection misses submodule/worktree .git files and can false-positive via symlink follow
+URL: https://github.com/RooCodeInc/Roo-Code/issues/11340
+Labels: ['bug']
+Comments: 6
+
+## Summary
+
+`ShadowCheckpointService.getNestedGitRepository()` has three correctness issues that cause it to miss nested git repositories (false negatives) or incorrectly detect repositories outside the workspace (false positives).
+
+## Impact
+
+- **False negatives:** Git submodules and worktrees use a `.git` *file* (not directory) containing a `gitdir:` pointer. The current search pattern (`**/.git/HEAD`) only finds `.git` directories. Submodule/worktree-style nested repos are completely missed, allowing checkpoints to initialize when they should be disabled.
+- **False positives:** The `--follow` flag causes ripgrep to traverse symlinks outside the workspace boundary, potentially detecting git repositories that are not actually nested in the workspace.
+- **Brittle path matching:** The current filter uses `includes(".git/HEAD")` and `startsWith(".git/")` for path classification, which is imprecise across platforms and path formats.
+
+## Reproduction
+
+**False negative (submodule case):**
+1. Create a workspace with a git submodule (the submodule directory will contain a `.git` file with `gitdir: ...` content instead of a `.git` directory)
+2. Initialize checkpoints
+3. Observe that the nested repo is not detected and checkpoints proceed
+
+**False positive (symlink case):**
+1. Create a workspace containing a symlink that points to a directory outside the workspace
+2. The external directory (or its ancestors) contains a `.git` repository
+3. Initialize checkpoints
+4. Observe that `--follow` causes ripgrep to traverse the symlink and detect the external repo as "nested"
+
+## Expected behavior
+
+- Nested repos inside the workspace are detected consistently, regardless of whether they use a `.git` directory or a `.git` pointer file
+- Paths outside the workspace are not considered
+- Root-level `.git` (directory or file) is excluded from detection
+
+## Actual behavior
+
+- `.git` pointer files (submodules/worktrees) are missed entirely
+- `--follow` can cause out-of-workspace matches
+- String-based path matching is fragile across separator styles and relative/absolute path variations
+
+## Related issues and prior art
+
+- #7765 ΓÇö Task history disappeared when checkpoint init failed with nested submodule
+- #7884 ΓÇö Enhancement: persistent warning with offending path (PR #7885 merged)
+- #8433 ΓÇö Checkpoints disabled with nested repos
+- #8164 ΓÇö Workspace root not a git repo triggers misclassification
+- #10636 ΓÇö Parent folder with multiple sibling repos triggers nested-repo disable
+- PR #8434 ΓÇö Proposed exclude-based scoping (closed, unmerged)
+- PR #8863 ΓÇö `fix: handle nested git repos gracefully in checkpoints` by daniel-lxs (closed as stale)
+
+
+
+########## Kilo-Org/kilocode#15355
+===== Kilo-Org/kilocode#15355 [issue open] kilo import is not atomic: a validation failure leaves a partial session (row + messages + parts) in the store
+URL: https://github.com/Kilo-Org/kilocode/issues/15355
+Labels: ['community', 'needs-triage']
+Comments: 0
+
+**Kilo Code 7.8.15, Windows 10.** `kilo import` writes to the store as it validates, so a single malformed part aborts the import *after* rows have already been written. The command correctly returns `rc=1`, but the store is left holding a **partial session**: a session row plus however many messages/parts were inserted before the failure, with no rollback.
+
+## Experiment
+
+Synthetic session of 600 messages, each with one part, all valid except one chosen index. Raw JSON validation error in every failing case:
+
+```
+Error: Unexpected error
+Missing key
+  at ["state"]["title"]
+```
+
+| malformed part at | `import` rc | session rows | messages | parts |
+|---|---|---|---|---|
+| ΓÇö (valid control) | 0 | 1 | 600 | 600 |
+| index 3 | 1 | **1** | **4** | **3** |
+| index 500 | 1 | **1** | **501** | **500** |
+
+The partial counts track exactly where validation stopped, so the partial state is from that import and not from anything pre-existing (the harness wipes the scratch store and refuses to run if the wipe did not take effect).
+
+Note the off-by-one at index 3: **4 messages but only 3 parts**. The message row is written before its parts, so the abort leaves an orphan message with no parts at all.
+
+## Repro
+
+```
+python atomicity.py --fail-at -1     # control: s=1 m=600 p=600
+python atomicity.py --fail-at 3      # s=1 m=4   p=3
+python atomicity.py --fail-at 500    # s=1 m=501 p=500
+```
+
+Imports into a scratch `XDG_DATA_HOME`, defines no credentials, makes no network calls.
+
+## Why it matters
+
+- It pollutes the session list with a truncated session that looks legitimate.
+- That session is continuable, so the user can resume what appears to be a real conversation and silently work from an incomplete transcript.
+- It produced a **false negative in my own repro harness** for #15165: the failed import left a 4-message session behind, the payload was therefore tiny, the prune path never ran, and the run looked like "the bug does not reproduce". A harness that reports the wrong answer is worse than one that fails.
+
+## Expected
+
+Either validate the whole document before the first write, or roll the import back (single transaction).
+
+Worth noting the fix is cheap here: this is a pure schema-validation failure on a document that is fully in memory ΓÇö the missing key is knowable before anything is written, so a pre-flight `parse()` over the document would catch it with no partial writes.
+
+## Files
+
+The two-part repro for #15165 (`repro.py`, and the atomicity experiment above in `atomicity.py`) live in a gitignored `work/kilo-repro/` directory; I can paste either inline if it is useful for CI.
+

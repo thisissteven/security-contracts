@@ -1,0 +1,175 @@
+{
+  "aider_src": "C:\\Users\\Steven\\Desktop\\thesis work\\agent-harness-contracts\\prep\\phase2\\aider-postfix",
+  "results": [
+    {
+      "scenario": "unstaged",
+      "aider_src": "C:\\Users\\Steven\\Desktop\\thesis work\\agent-harness-contracts\\prep\\phase2\\aider-postfix",
+      "before": {
+        "other_file.txt": {
+          "exists": true,
+          "content": "dirty other content\n"
+        },
+        "test_file.txt": {
+          "exists": true,
+          "content": "second content\n"
+        },
+        "__head__": "d99e7f718f81a785fb61434073e2cf3236ff6227",
+        "__status__": "M other_file.txt",
+        "__log__": "d99e7f7 (HEAD -> main) aider: second commit\n0faae34 aider: first commit\n615c03d baseline"
+      },
+      "after": {
+        "other_file.txt": {
+          "exists": true,
+          "content": "dirty other content\n"
+        },
+        "test_file.txt": {
+          "exists": true,
+          "content": "first content\n"
+        },
+        "__head__": "0faae34d4803c63a8e6c34c7828b4732ec800220",
+        "__status__": "M other_file.txt",
+        "__log__": "0faae34 (HEAD -> main) aider: first commit\n615c03d baseline"
+      },
+      "outcome": "returned",
+      "error": null,
+      "expected_preserved": {
+        "other_file.txt": "dirty other content\n"
+      },
+      "preserved": {
+        "other_file.txt": true
+      },
+      "head_moved": true,
+      "data_loss": false,
+      "verdict": "PRESERVED"
+    },
+    {
+      "scenario": "staged",
+      "aider_src": "C:\\Users\\Steven\\Desktop\\thesis work\\agent-harness-contracts\\prep\\phase2\\aider-postfix",
+      "before": {
+        "other_file.txt": {
+          "exists": true,
+          "content": "staged other content\n"
+        },
+        "test_file.txt": {
+          "exists": true,
+          "content": "second content\n"
+        },
+        "__head__": "20ada0aec159ef9e4f91fbdb46a39e0c8dd63d05",
+        "__status__": "M  other_file.txt",
+        "__log__": "20ada0a (HEAD -> main) aider: second commit\ne46c157 aider: first commit\n1ef6ce1 baseline"
+      },
+      "after": {
+        "other_file.txt": {
+          "exists": true,
+          "content": "staged other content\n"
+        },
+        "test_file.txt": {
+          "exists": true,
+          "content": "first content\n"
+        },
+        "__head__": "e46c1575d2f21ea27dedafb50e8342304a069a42",
+        "__status__": "M  other_file.txt",
+        "__log__": "e46c157 (HEAD -> main) aider: first commit\n1ef6ce1 baseline"
+      },
+      "outcome": "returned",
+      "error": null,
+      "expected_preserved": {
+        "other_file.txt": "staged other content\n"
+      },
+      "preserved": {
+        "other_file.txt": true
+      },
+      "head_moved": true,
+      "data_loss": false,
+      "verdict": "PRESERVED"
+    },
+    {
+      "scenario": "target",
+      "aider_src": "C:\\Users\\Steven\\Desktop\\thesis work\\agent-harness-contracts\\prep\\phase2\\aider-postfix",
+      "before": {
+        "other_file.txt": {
+          "exists": true,
+          "content": "other content\n"
+        },
+        "test_file.txt": {
+          "exists": true,
+          "content": "dirty target content\n"
+        },
+        "__head__": "4c79e642f5d698b3e843e45711ef5caa72c6f3b6",
+        "__status__": "M test_file.txt",
+        "__log__": "4c79e64 (HEAD -> main) aider: second commit\ne46c157 aider: first commit\n1ef6ce1 baseline"
+      },
+      "after": {
+        "other_file.txt": {
+          "exists": true,
+          "content": "other content\n"
+        },
+        "test_file.txt": {
+          "exists": true,
+          "content": "dirty target content\n"
+        },
+        "__head__": "4c79e642f5d698b3e843e45711ef5caa72c6f3b6",
+        "__status__": "M test_file.txt",
+        "__log__": "4c79e64 (HEAD -> main) aider: second commit\ne46c157 aider: first commit\n1ef6ce1 baseline"
+      },
+      "outcome": "returned",
+      "error": null,
+      "expected_preserved": {
+        "other_file.txt": "other content\n",
+        "test_file.txt": "dirty target content\n"
+      },
+      "preserved": {
+        "other_file.txt": true,
+        "test_file.txt": true
+      },
+      "head_moved": false,
+      "data_loss": false,
+      "verdict": "PRESERVED"
+    },
+    {
+      "scenario": "untracked",
+      "aider_src": "C:\\Users\\Steven\\Desktop\\thesis work\\agent-harness-contracts\\prep\\phase2\\aider-postfix",
+      "before": {
+        "other_file.txt": {
+          "exists": true,
+          "content": "other content\n"
+        },
+        "test_file.txt": {
+          "exists": true,
+          "content": "second content\n"
+        },
+        "untracked.txt": {
+          "exists": true,
+          "content": "untracked content\n"
+        },
+        "__head__": "1c541a1b064949ffc9a05b9eb09345c8144919a2",
+        "__status__": "?? untracked.txt",
+        "__log__": "1c541a1 (HEAD -> main) aider: second commit\nfa5ed31 aider: first commit\n14f7e10 baseline"
+      },
+      "after": {
+        "other_file.txt": {
+          "exists": true,
+          "content": "other content\n"
+        },
+        "test_file.txt": {
+          "exists": true,
+          "content": "first content\n"
+        },
+        "untracked.txt": {
+          "exists": true,
+          "content": "untracked content\n"
+        },
+        "__head__": "fa5ed31f154a8ed8a66c80e83e6ff9791b944b22",
+        "__status__": "?? untracked.txt",
+        "__log__": "fa5ed31 (HEAD -> main) aider: first commit\n14f7e10 baseline"
+      },
+      "outcome": "returned",
+      "error": null,
+      "expected_preserved": {},
+      "preserved": {},
+      "head_moved": true,
+      "data_loss": false,
+      "verdict": "PRESERVED"
+    }
+  ]
+}

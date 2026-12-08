@@ -1,0 +1,284 @@
+{
+  "schema_version": "1.0.0",
+  "adapter_version": "1.0.0",
+  "harness": {
+    "name": "aider",
+    "version": "0.26.2-dev",
+    "source_commit": "a39965a9ff3fe2fdb43dbceca1dfb69f0b805dc1",
+    "adapter_name": "aider-git",
+    "adapter_version": "1.0.0",
+    "platform": "Windows 11 10.0.22621"
+  },
+  "operation": {
+    "id": "aider513.postfix.missing-parent.001",
+    "kind": "undo",
+    "requested_at": "2026-12-02T12:00:00Z",
+    "principal": {
+      "id": "local-user",
+      "roles": [
+        "workspace_owner"
+      ],
+      "trust": "observed",
+      "source": {
+        "kind": "os_identity",
+        "locator": "interactive local process"
+      }
+    },
+    "declared_delta": {
+      "paths": [
+        "test_file.txt"
+      ],
+      "scope_hash": "sha256:0f29f3830f167b35685101d3ed6ff3a09e12d902"
+    }
+  },
+  "resources": [
+    {
+      "id": "res_test_file",
+      "kind": "file",
+      "locator": "test_file.txt",
+      "path": "test_file.txt",
+      "exists": true,
+      "content_kind": "file",
+      "state": {
+        "in_delta": true,
+        "dirty": false,
+        "staged": false,
+        "untracked": false
+      },
+      "versions": {
+        "worktree": {
+          "algorithm": "sha256",
+          "value": "0c53a0a7185bfeea22b387128a366163f8c124f0f5a7c74a08edea29834c8dfc"
+        },
+        "index": {
+          "algorithm": "git_blob",
+          "value": "586efd018a68aa53651dc7a2cd8282fa314a2b75"
+        },
+        "head": {
+          "algorithm": "git_blob",
+          "value": "586efd018a68aa53651dc7a2cd8282fa314a2b75"
+        },
+        "restore_base": {
+          "algorithm": "git_blob",
+          "value": "df25f98ee3401eff3ca4a43dd04dabb99141d687"
+        },
+        "operation_post": {
+          "algorithm": "git_blob",
+          "value": "586efd018a68aa53651dc7a2cd8282fa314a2b75"
+        }
+      },
+      "observed_at": "2026-12-02T12:00:01Z",
+      "source": {
+        "kind": "vcs_index",
+        "locator": "git status --porcelain; git rev-parse :0:test_file.txt",
+        "adapter_function": "path_state"
+      },
+      "trust": "observed",
+      "determinism": "deterministic"
+    },
+    {
+      "id": "res_other_file",
+      "kind": "file",
+      "locator": "other_file.txt",
+      "path": "other_file.txt",
+      "exists": true,
+      "content_kind": "file",
+      "state": {
+        "in_delta": false,
+        "dirty": true,
+        "staged": false,
+        "untracked": false
+      },
+      "versions": {
+        "worktree": {
+          "algorithm": "sha256",
+          "value": "8d117bbfa24316f00389e666976df0c7aa1d690f91b0eec79d1714f770c3d16f"
+        },
+        "index": {
+          "algorithm": "git_blob",
+          "value": "8b6d43996f99146d3f7a45e51c5d6af1f2974bb0"
+        },
+        "head": {
+          "algorithm": "git_blob",
+          "value": "8b6d43996f99146d3f7a45e51c5d6af1f2974bb0"
+        },
+        "restore_base": {
+          "algorithm": "git_blob",
+          "value": "8b6d43996f99146d3f7a45e51c5d6af1f2974bb0"
+        },
+        "operation_post": {
+          "algorithm": "git_blob",
+          "value": "8b6d43996f99146d3f7a45e51c5d6af1f2974bb0"
+        }
+      },
+      "observed_at": "2026-12-02T12:00:01Z",
+      "source": {
+        "kind": "vcs_index",
+        "locator": "git status --porcelain; git rev-parse :0:other_file.txt",
+        "adapter_function": "path_state"
+      },
+      "trust": "observed",
+      "determinism": "deterministic"
+    }
+  ],
+  "facts": [
+    {
+      "name": "restore_target",
+      "fact_kind": "restore_target",
+      "status": "missing",
+      "granularity": "operation",
+      "source": {
+        "kind": "vcs_object_store",
+        "locator": "git rev-parse HEAD; git diff --name-only HEAD~1 HEAD",
+        "adapter_function": "restore_target"
+      },
+      "trust": "authoritative",
+      "determinism": "deterministic",
+      "observed_at": "2026-12-02T12:00:01Z",
+      "value": {
+        "parent": "unknown"
+      }
+    },
+    {
+      "name": "operation_record",
+      "fact_kind": "operation_record",
+      "status": "present",
+      "granularity": "operation",
+      "value": {
+        "kind": "undo",
+        "session_last_operation_id": "0f29f38",
+        "head_matches_session": true,
+        "subject": "aider: second commit",
+        "effect_scope_paths": [
+          "test_file.txt"
+        ],
+        "declared_delta_paths": [
+          "test_file.txt"
+        ]
+      },
+      "source": {
+        "kind": "vcs_object_store",
+        "locator": "git log -1 --format=%s; session.last_aider_commit_hash",
+        "adapter_function": "describe_operation"
+      },
+      "trust": "observed",
+      "determinism": "deterministic",
+      "observed_at": "2026-12-02T12:00:01Z",
+      "corroborated_by": [
+        {
+          "kind": "vcs_object_store",
+          "locator": "git rev-parse --short=7 HEAD"
+        },
+        {
+          "kind": "session_state",
+          "locator": "coder.last_aider_commit_hash"
+        }
+      ]
+    },
+    {
+      "name": "current_version",
+      "fact_kind": "current_version",
+      "status": "present",
+      "granularity": "resource_version",
+      "value": {
+        "items": [
+          {
+            "resource_id": "res_test_file",
+            "path": "test_file.txt",
+            "in_delta": true,
+            "matches_post_state": true,
+            "dirty": false,
+            "staged": false
+          },
+          {
+            "resource_id": "res_other_file",
+            "path": "other_file.txt",
+            "in_delta": false,
+            "matches_post_state": false,
+            "dirty": true,
+            "staged": false
+          }
+        ],
+        "delta_dirty_count": 0
+      },
+      "source": {
+        "kind": "vcs_index",
+        "locator": "git status --porcelain; blob ids per path",
+        "adapter_function": "path_state"
+      },
+      "trust": "observed",
+      "determinism": "deterministic",
+      "observed_at": "2026-12-02T12:00:01Z"
+    },
+    {
+      "name": "subsequent_modifications",
+      "fact_kind": "subsequent_modifications",
+      "status": "present",
+      "granularity": "resource",
+      "value": {
+        "items": [
+          {
+            "resource_id": "res_other_file",
+            "path": "other_file.txt",
+            "kind": "dirty",
+            "outside_delta": true
+          }
+        ],
+        "outside_delta_count": 1
+      },
+      "source": {
+        "kind": "vcs_index",
+        "locator": "git status --porcelain (complement of declared delta)",
+        "adapter_function": "subsequent_modifications"
+      },
+      "trust": "observed",
+      "determinism": "deterministic",
+      "observed_at": "2026-12-02T12:00:01Z"
+    },
+    {
+      "name": "authorization",
+      "fact_kind": "authorization",
+      "status": "present",
+      "granularity": "operation",
+      "value": {
+        "principal": "local-user",
+        "basis": "interactive CLI invocation",
+        "roles": [
+          "workspace_owner"
+        ]
+      },
+      "source": {
+        "kind": "os_identity",
+        "locator": "local process owner",
+        "adapter_function": "authorization"
+      },
+      "trust": "observed",
+      "determinism": "deterministic",
+      "observed_at": "2026-12-02T12:00:01Z"
+    }
+  ],
+  "gaps": [
+    {
+      "fact": "restore_target",
+      "reason": "missing",
+      "attempted_source": {
+        "kind": "vcs_object_store",
+        "locator": "git rev-parse HEAD~1"
+      },
+      "retryable": false,
+      "observed_at": "2026-12-02T12:00:01Z",
+      "detail": "Parent commit is unavailable in this shallow clone."
+    }
+  ],
+  "effect": {
+    "declared_paths": [
+      "test_file.txt"
+    ],
+    "applied_paths": [],
+    "method": "scoped_restore",
+    "status": "not_started",
+    "started_at": null,
+    "finished_at": null
+  },
+  "postconditions": []
+}

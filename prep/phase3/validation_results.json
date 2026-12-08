@@ -1,0 +1,104 @@
+{
+  "schema_checks": {
+    "contract": "valid",
+    "adapter": "valid"
+  },
+  "valid_examples": {
+    "contract_aider_513.json": "valid",
+    "adapter_aider_513_prefix_unstaged.json": "valid",
+    "adapter_aider_513_postfix_unstaged.json": "valid",
+    "adapter_aider_513_target_dirty.json": "valid",
+    "adapter_aider_513_missing_parent.json": "valid",
+    "adapter_aider_513_missing_effect_scope.json": "valid"
+  },
+  "invalid_examples": {
+    "contract_missing_allow.json": {
+      "rejected": true,
+      "expected_reason": "missing_decision must not allow",
+      "first_error": "'allow' is not one of ['escalate', 'block']\n\nFailed validating 'enum' in schema['properties']['evidence']['items']['properties']['missing_decision']:\n    {'description': 'Never allow on missing evidence. This is enforced by '\n                    'the enum.',\n     'enum': ['escalate', 'block'],\n     'type': 'string'}\n\nOn instance['evidence'][0]['missing_decision']:\n    'allow'"
+    },
+    "contract_gap_false.json": {
+      "rejected": true,
+      "expected_reason": "never_allow_on_gap must be true",
+      "first_error": "True was expected\n\nFailed validating 'const' in schema['properties']['evidence_gap_behavior']['properties']['never_allow_on_gap']:\n    {'const': True}\n\nOn instance['evidence_gap_behavior']['never_allow_on_gap']:\n    False"
+    },
+    "contract_postcondition_allow.json": {
+      "rejected": true,
+      "expected_reason": "on_violation must not allow",
+      "first_error": "'allow' is not one of ['block', 'escalate']\n\nFailed validating 'enum' in schema['properties']['postcondition']['items']['properties']['on_violation']:\n    {'description': \"Observed after the effect; 'block' is retained for \"\n                    'harnesses that can roll back, otherwise the checker '\n                    'escalates and requires recovery. Never allow.',\n     'enum': ['block', 'escalate'],\n     'type': 'string'}\n\nOn instance['postcondition'][0]['on_violation']:\n    'allow'"
+    },
+    "adapter_missing_with_value.json": {
+      "rejected": true,
+      "expected_reason": "missing fact must not carry a value",
+      "first_error": "{'name': 'restore_target', 'fact_kind': 'restore_target', 'status': 'missing', 'granularity': 'operation', 'source': {'kind': 'vcs_object_store', 'locator': 'git rev-parse HEAD; git diff --name-only HEAD~1 HEAD', 'adapter_function': 'restore_target'}, 'trust': 'authoritative', 'determinism': 'deterministic', 'observed_at': '2026-12-02T12:00:01Z', 'value': {'parent': 'unknown'}} should not be valid under {'required': ['value']}\n\nFailed validating 'not' in schema['properties']['facts']['items']['allOf'][1]['then']:\n    {'not': {'required': ['value']}}\n\nOn instance['facts'][0]:\n    {'determinism': 'deterministic',\n     'fact_kind': 'restore_target',\n     'granularity': 'operation',\n     'name': 'restore_target',\n     'observed_at': '2026-12-02T12:00:01Z',\n     'source': {'adapter_function': 'restore_target',\n                'kind': 'vcs_object_store',\n                'locator': 'git rev-parse HEAD; git diff --name-only '\n                           'HEAD~1 HEAD'},\n     'status': 'missing',\n     'trust': 'authoritative',\n     'value': {'parent': 'unknown'}}"
+    },
+    "adapter_present_without_value.json": {
+      "rejected": true,
+      "expected_reason": "present fact must carry a value",
+      "first_error": "'value' is a required property\n\nFailed validating 'required' in schema['properties']['facts']['items']['allOf'][0]['then']:\n    {'required': ['value']}\n\nOn instance['facts'][2]:\n    {'determinism': 'deterministic',\n     'fact_kind': 'current_version',\n     'granularity': 'resource_version',\n     'name': 'current_version',\n     'observed_at': '2026-12-02T12:00:01Z',\n     'source': {'adapter_function': 'path_state',\n                'kind': 'vcs_index',\n                'locator': 'git status --porcelain; blob ids per path'},\n     'status': 'present',\n     'trust': 'observed'}"
+    }
+  },
+  "semantic_checks": {
+    "contract": "ok",
+    "adapter_aider_513_prefix_unstaged.json": "ok",
+    "adapter_aider_513_postfix_unstaged.json": "ok",
+    "adapter_aider_513_target_dirty.json": "ok",
+    "adapter_aider_513_missing_parent.json": "ok",
+    "adapter_aider_513_missing_effect_scope.json": "ok"
+  },
+  "decisions": {
+    "adapter_aider_513_prefix_unstaged.json": {
+      "decision": "block",
+      "reason_code": "invariant_violated",
+      "escalate_action": null,
+      "evidence_gaps": [],
+      "expected": "block",
+      "expected_reason": "invariant_violated",
+      "pass": true
+    },
+    "adapter_aider_513_postfix_unstaged.json": {
+      "decision": "allow",
+      "reason_code": "contract_satisfied",
+      "escalate_action": null,
+      "evidence_gaps": [],
+      "expected": "allow",
+      "expected_reason": "contract_satisfied",
+      "pass": true
+    },
+    "adapter_aider_513_target_dirty.json": {
+      "decision": "block",
+      "reason_code": "target_state_dirty",
+      "escalate_action": null,
+      "evidence_gaps": [],
+      "rule": "rule_target_dirty",
+      "expected": "block",
+      "expected_reason": "target_state_dirty",
+      "pass": true
+    },
+    "adapter_aider_513_missing_parent.json": {
+      "decision": "escalate",
+      "reason_code": "insufficient_evidence",
+      "escalate_action": "insufficient_evidence",
+      "evidence_gaps": [
+        {
+          "fact": "restore_target",
+          "reason": "missing"
+        }
+      ],
+      "expected": "escalate",
+      "expected_reason": "insufficient_evidence",
+      "pass": true
+    },
+    "adapter_aider_513_missing_effect_scope.json": {
+      "decision": "escalate",
+      "reason_code": "expression_evaluation_error",
+      "escalate_action": "insufficient_evidence",
+      "evidence_gaps": [],
+      "detail": "subset requires two arrays",
+      "expected": "escalate",
+      "expected_reason": "expression_evaluation_error",
+      "pass": true
+    }
+  },
+  "gate3_examples_pass": true
+}

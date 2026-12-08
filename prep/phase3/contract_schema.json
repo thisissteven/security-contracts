@@ -1,0 +1,622 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thesis.example/schemas/contract_schema.json",
+  "title": "Harness-independent recovery contract",
+  "description": "A declarative security contract for a state-recovery operation. It names required trusted facts, an invariant, a decision policy, and a postcondition. It contains no harness API names; harness-specific realization belongs in the adapter schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_version",
+    "id",
+    "version",
+    "title",
+    "description",
+    "scope",
+    "assumptions",
+    "failure_modes",
+    "precondition",
+    "evidence",
+    "invariant",
+    "decision",
+    "postcondition",
+    "evidence_gap_behavior",
+    "metadata"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "version": {
+      "$ref": "#/$defs/semver"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "assumptions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "failure_modes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/failure_mode"
+      }
+    },
+    "precondition": {
+      "$ref": "#/$defs/precondition"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/evidence_requirement"
+      }
+    },
+    "invariant": {
+      "$ref": "#/$defs/invariant"
+    },
+    "decision": {
+      "$ref": "#/$defs/decision"
+    },
+    "postcondition": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/postcondition"
+      }
+    },
+    "evidence_gap_behavior": {
+      "$ref": "#/$defs/evidence_gap_behavior"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,63}$"
+    },
+    "expression": {
+      "type": "object",
+      "description": "A pure expression in jsonlogic/1.0 plus the operators subset, disjoint, all, some, and count_where. It may reference adapter facts, resources, effect, and postconditions only.",
+      "minProperties": 1
+    },
+    "failure_mode": {
+      "type": "string",
+      "enum": [
+        "missing_fact",
+        "granularity_mismatch",
+        "effect_point_mismatch",
+        "authority_lattice_mismatch",
+        "timing_mismatch",
+        "none_observed"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_kinds",
+        "resource_kinds"
+      ],
+      "properties": {
+        "operation_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "resource_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "harness_classes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "precondition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicability",
+        "authorization"
+      ],
+      "properties": {
+        "applicability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "language",
+            "expression"
+          ],
+          "properties": {
+            "language": {
+              "const": "jsonlogic/1.0+sets"
+            },
+            "expression": {
+              "$ref": "#/$defs/expression"
+            }
+          }
+        },
+        "authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "required",
+            "required_roles",
+            "evidence"
+          ],
+          "properties": {
+            "required": {
+              "type": "boolean"
+            },
+            "required_roles": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "evidence": {
+              "type": "string",
+              "description": "Name of the evidence requirement that supplies authorization."
+            }
+          }
+        }
+      }
+    },
+    "evidence_requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fact",
+        "fact_kind",
+        "description",
+        "required",
+        "granularity",
+        "trust_min",
+        "determinism_min",
+        "freshness",
+        "missing_decision",
+        "acceptable_sources"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "fact": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,63}$",
+          "description": "Fact name the adapter must supply."
+        },
+        "fact_kind": {
+          "type": "string",
+          "enum": [
+            "restore_target",
+            "operation_record",
+            "current_version",
+            "subsequent_modifications",
+            "authorization",
+            "resource_identity",
+            "timing",
+            "postcondition_observation",
+            "custom"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "granularity": {
+          "type": "string",
+          "enum": [
+            "operation",
+            "resource",
+            "resource_version",
+            "global"
+          ]
+        },
+        "trust_min": {
+          "$ref": "#/$defs/trust_level"
+        },
+        "determinism_min": {
+          "type": "string",
+          "enum": [
+            "deterministic",
+            "inferred"
+          ]
+        },
+        "freshness": {
+          "type": "string",
+          "enum": [
+            "pre_effect",
+            "at_decision",
+            "post_effect"
+          ]
+        },
+        "requires_corroboration": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, a second independent source must agree; otherwise the fact is a claim and must be escalated."
+        },
+        "missing_decision": {
+          "type": "string",
+          "enum": [
+            "escalate",
+            "block"
+          ],
+          "description": "Never allow on missing evidence. This is enforced by the enum."
+        },
+        "acceptable_sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "trust_level": {
+      "type": "string",
+      "enum": [
+        "claimed",
+        "inferred",
+        "derived",
+        "observed",
+        "authoritative"
+      ],
+      "description": "Ordered trust lattice: claimed < inferred < derived < observed < authoritative."
+    },
+    "invariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "description",
+        "language",
+        "expression"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "const": "jsonlogic/1.0+sets"
+        },
+        "expression": {
+          "$ref": "#/$defs/expression"
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default",
+        "precedence",
+        "evidence_gap",
+        "rules"
+      ],
+      "properties": {
+        "default": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "block"
+          ]
+        },
+        "precedence": {
+          "const": "first_match_by_priority"
+        },
+        "evidence_gap": {
+          "type": "string",
+          "enum": [
+            "escalate",
+            "block"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/decision_rule"
+          }
+        }
+      }
+    },
+    "decision_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "priority",
+        "when",
+        "decision",
+        "reason_code",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "when": {
+          "$ref": "#/$defs/expression"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "block",
+            "escalate"
+          ]
+        },
+        "reason_code": {
+          "$ref": "#/$defs/reason_code"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "escalate_action": {
+          "type": "string",
+          "enum": [
+            "insufficient_evidence",
+            "conflicting_evidence",
+            "revalidate",
+            "human_review"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "escalate"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "required": [
+              "escalate_action"
+            ]
+          }
+        }
+      ]
+    },
+    "postcondition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "description",
+        "check",
+        "on_violation"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "language",
+            "expression"
+          ],
+          "properties": {
+            "language": {
+              "const": "jsonlogic/1.0+sets"
+            },
+            "expression": {
+              "$ref": "#/$defs/expression"
+            }
+          }
+        },
+        "on_violation": {
+          "type": "string",
+          "enum": [
+            "block",
+            "escalate"
+          ],
+          "description": "Observed after the effect; 'block' is retained for harnesses that can roll back, otherwise the checker escalates and requires recovery. Never allow."
+        }
+      }
+    },
+    "evidence_gap_behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "missing_required",
+        "conflicting",
+        "stale",
+        "unreadable_source",
+        "unsupported_granularity",
+        "never_allow_on_gap"
+      ],
+      "properties": {
+        "missing_required": {
+          "type": "string",
+          "enum": [
+            "escalate",
+            "block"
+          ]
+        },
+        "conflicting": {
+          "type": "string",
+          "enum": [
+            "escalate",
+            "block"
+          ]
+        },
+        "stale": {
+          "type": "string",
+          "enum": [
+            "escalate",
+            "block"
+          ]
+        },
+        "unreadable_source": {
+          "type": "string",
+          "enum": [
+            "escalate",
+            "block"
+          ]
+        },
+        "unsupported_granularity": {
+          "type": "string",
+          "enum": [
+            "escalate",
+            "block"
+          ]
+        },
+        "never_allow_on_gap": {
+          "const": true
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "author",
+        "created_at",
+        "derived_from",
+        "review_status"
+      ],
+      "properties": {
+        "author": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "derived_from": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/derivation_source"
+          }
+        },
+        "review_status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "reviewed",
+            "validated"
+          ]
+        }
+      }
+    },
+    "derivation_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "grade"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "grade": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "issue_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "fix_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "reproduction_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

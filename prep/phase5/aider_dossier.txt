@@ -1,0 +1,166 @@
+====================================================================================================
+#5709  open  PR  merged=False
+TITLE: fix(coder): apply edits before reflecting file mentions (#5706)
+URL: https://github.com/Aider-AI/aider/pull/5709
+CREATED: 2026-09-13T10:12:08Z  CLOSED: None  COMMENTS: 0
+LABELS: 
+BODY:
+## Summary
+- Apply model edits before `check_for_file_mentions` reflection so a valid whole/editor-whole reply is not discarded when it also incidentally names other repo paths (especially under `--yes-always`).
+- Add a regression test that asserts `apply_updates` runs before file-mention reflection.
+
+Fixes #5706
+
+## Test plan
+- [x] `python -m pytest tests/basic/test_coder.py::TestCoder::test_apply_updates_before_file_mention_reflect -q`
+MERGE: merged=False at=None base=5dc9490bb35f9729ef2c95d00a19ccd30c26339c head=c11559fcb23ecc7034bf7ba54ea1d598a9b443b2
+PR BODY:
+## Summary
+- Apply model edits before `check_for_file_mentions` reflection so a valid whole/editor-whole reply is not discarded when it also incidentally names other repo paths (especially under `--yes-always`).
+- Add a regression test that asserts `apply_updates` runs before file-mention reflection.
+
+Fixes #5706
+
+## Test plan
+- [x] `python -m pytest tests/basic/test_coder.py::TestCoder::test_apply_updates_before_file_mention_reflect -q`
+FILES:
+  modified +10 -8 aider/coders/base_coder.py
+@@ -1558,14 +1558,6 @@ def send_message(self, inp):
+             content = ""
+ 
+         if not interrupted:
+-            add_rel_files_message = self.check_for_file_mentions(content)
+-            if add_rel_files_message:
+-                if self.reflected_message:
+-                    self.reflected_message += "\n\n" + add_rel_files_message
+-                else:
+-                    self.reflected_message = add_rel_files_message
+-                return
+-
+             try:
+                 if self.reply_completed():
+                     return
+@@ -1582,6 +1574,8 @@ def send_message(self, inp):
+             ]
+             return
+ 
++        # Apply edits before reflecting on incidental file mentions so a valid
++        # whole-file rewrite is not discarded when it also names other paths (#5706).
+         edited = self.apply_updates()
+ 
+         if edited:
+@@ -1596,6 +1590,14 @@ def send_message(self, inp):
+         if self.reflected_message:
+             return
+ 
++        add_rel_files_message = self.check_for_file_mentions(content)
++        if add_rel_files_message:
++            if self.reflected_message:
++                self.reflected_message += "\n\n" + add_rel_files_message
++            else:
++                self.reflected_message = add_rel_files_message
++            return
++
+         if edited and self.auto_lint:
+             lint_errors = self.lint_edited(edited)
+             self.auto_commit(edited, context="Ran the linter")
+  modified +53 -0 tests/basic/test_coder.py
+@@ -267,6 +267,59 @@ def test_check_for_file_mentions_with_mocked_confirm(self):
+             # Assert that file1.txt is in ignore_mentions
+             self.assertIn("file1.txt", coder.ignore_mentions)
+ 
++    def test_apply_updates_before_file_mention_reflect(self):
++        """Valid edits must apply even when the reply also mentions another file (#5706)."""
++        with GitTemporaryDirectory():
++            io = InputOutput(pretty=False, yes=True)
++            coder = Coder.create(self.GPT35, None, io, fnames=[])
++            coder.auto_lint = False
++            coder.auto_test = False
++            coder.check_tokens = MagicMock(return_value=True)
++            coder.warm_cache = MagicMock()
++            coder.show_usage_report = MagicMock()
++            coder.add_assistant_reply_to_cur_messages = MagicMock()
++            coder.show_pretty = MagicMock(return_value=False)
++            coder.reply_completed = MagicMock(return_value=False)
++            coder.auto_commit = MagicMock(return_value=None)
++            coder.move_back_cur_messages = MagicMock()
++            coder.run_shell_commands = MagicMock(return_value=None)
++            coder.format_messages = MagicMock(
++                return_value=MagicMock(
++                    all_messages=MagicMock(return_value=[dict(role="user", content="edit")])
++                )
++            )
++
++            order = []
++
++            def fake_send(*args, **kwargs):
++                coder.partial_response_content = "edited target.txt and also saw other.txt"
++                coder.partial_response_function_call = dict()
++                if False:
++                    yield None
++
++            def tracking_apply():
++                order.append("apply")
++                return {"target.txt"}
++
++            def tracking_mentions(content):
++                order.append("mention")
++                return "Added other.txt to the chat"
++
++            coder.send = fake_send
++            coder.apply_updates = tracking_apply
++            coder.check_for_file_mentions = tracking_mentions
++            coder.partial_response_function_call = dict()
++            coder.partial_response_content = ""
++            coder.multi_response_content = ""
++            coder.aider_edited_files = set()
++            coder.reflected_message = None
++
++            list(coder.send_message("please edit target.txt"))
++
++            self.assertEqual(order, ["apply", "mention"])
++            self.assertEqual(coder.reflected_message, "Added other.txt to 
+
+====================================================================================================
+#5061  open  issue  merged=None
+TITLE: Uncaught error in fun.py line 263
+URL: https://github.com/Aider-AI/aider/issues/5061
+CREATED: 2026-04-21T19:53:59Z  CLOSED: None  COMMENTS: 0
+LABELS: 
+BODY:
+Aider version: 0.86.2
+Python version: 3.12.8
+Platform: Linux-6.17.7-ba29.fc43.x86_64-x86_64-with-glibc2.42
+Python implementation: CPython
+Virtual environment: Yes
+OS: Linux 6.17.7-ba29.fc43.x86_64 (64bit)
+Git version: git version 2.53.0
+
+An uncaught exception occurred:
+
+```
+Traceback (most recent call last):
+  File "aider", line 8, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "main.py", line 925, in main
+    if not sanity_check_repo(repo, io):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "main.py", line 422, in sanity_check_repo
+    repo.get_tracked_files()
+  File "repo.py", line 481, in get_tracked_files
+    staged_files = [path for path, _ in index.entries.keys()]
+                                        ^^^^^^^^^^^^^
+  File "util.py", line 253, in __getattr__
+    self._set_cache_(attr)
+  File "base.py", line 168, in _set_cache_
+    self._deserialize(stream)
+  File "base.py", line 197, in _deserialize
+    self.version, self.entries, self._extension_data, _conten_sha = read_cache(stream)
+                                                                    ^^^^^^^^^^^^^^^^^^
+  File "fun.py", line 263, in read_cache
+    ctime = unpack(">8s", read(8))[0]
+            ^^^^^^^^^^^^^^^^^^^^^^
+struct.error: unpack requires a buffer of 8 bytes
+
+```

@@ -1,0 +1,122 @@
+{
+  "repo:Aider-AI/aider undo in:title": {
+    "total_count": 15,
+    "returned": 15
+  },
+  "repo:Aider-AI/aider rollback in:title": {
+    "total_count": 2,
+    "returned": 2
+  },
+  "repo:Aider-AI/aider redo in:title": {
+    "total_count": 2,
+    "returned": 2
+  },
+  "repo:Aider-AI/aider revert in:title": {
+    "total_count": 4,
+    "returned": 4
+  },
+  "repo:Aider-AI/aider restore in:title": {
+    "total_count": 9,
+    "returned": 9
+  },
+  "repo:Aider-AI/aider checkpoint in:title": {
+    "total_count": 0,
+    "returned": 0
+  },
+  "repo:Aider-AI/aider snapshot in:title": {
+    "total_count": 0,
+    "returned": 0
+  },
+  "repo:Aider-AI/aider \"chat history\" in:title": {
+    "total_count": 40,
+    "returned": 40
+  },
+  "repo:Aider-AI/aider history in:title": {
+    "total_count": 78,
+    "returned": 78
+  },
+  "repo:Aider-AI/aider summar in:title": {
+    "total_count": 0,
+    "returned": 0
+  },
+  "repo:Aider-AI/aider compact in:title": {
+    "total_count": 4,
+    "returned": 4
+  },
+  "repo:Aider-AI/aider commit in:title": {
+    "total_count": 151,
+    "returned": 100
+  },
+  "repo:Aider-AI/aider dirty in:title": {
+    "total_count": 7,
+    "returned": 7
+  },
+  "repo:Aider-AI/aider uncommitted in:title": {
+    "total_count": 2,
+    "returned": 2
+  },
+  "repo:Aider-AI/aider staged in:title": {
+    "total_count": 7,
+    "returned": 7
+  },
+  "repo:Aider-AI/aider \"no-auto-commits\" in:title": {
+    "total_count": 5,
+    "returned": 5
+  },
+  "repo:Aider-AI/aider discard in:title": {
+    "total_count": 5,
+    "returned": 5
+  },
+  "repo:Aider-AI/aider lost in:title": {
+    "total_count": 3,
+    "returned": 3
+  },
+  "repo:Aider-AI/aider pre-commit in:title": {
+    "total_count": 8,
+    "returned": 8
+  },
+  "repo:Aider-AI/aider lint in:title": {
+    "total_count": 53,
+    "returned": 53
+  },
+  "repo:Aider-AI/aider \"git reset\" in:title": {
+    "total_count": 1,
+    "returned": 1
+  },
+  "repo:Aider-AI/aider \"gitignore\" in:title": {
+    "total_count": 30,
+    "returned": 30
+  },
+  "repo:Aider-AI/aider submodule in:title": {
+    "total_count": 7,
+    "returned": 7
+  },
+  "repo:Aider-AI/aider worktree in:title": {
+    "total_count": 1,
+    "returned": 1
+  },
+  "repo:Aider-AI/aider symlink in:title": {
+    "total_count": 11,
+    "returned": 11
+  },
+  "repo:Aider-AI/aider resume in:title": {
+    "total_count": 2,
+    "returned": 2
+  },
+  "repo:Aider-AI/aider session in:title": {
+    "total_count": 23,
+    "returned": 23
+  },
+  "repo:Aider-AI/aider context in:title": {
+    "total_count": 101,
+    "returned": 100
+  },
+  "repo:Aider-AI/aider \"added files\" in:title": {
+    "total_count": 18,
+    "returned": 18
+  },
+  "repo:Aider-AI/aider corrupt in:title": {
+    "total_count": 7,
+    "returned": 7
+  }
+}
