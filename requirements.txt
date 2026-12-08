@@ -1,0 +1,20 @@
+# Python dependencies for the repository's own scripts.
+#
+#   py -3 -m venv .venv
+#   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+#
+# Direct dependencies:
+#   PyMuPDF    - prep/phase1/scripts/fetch_papers.py (imported as fitz)
+#   jsonschema - prep/phase3/validate_schemas.py
+#
+# Everything else under prep/phase4 and prep/phase5 uses the standard library
+# only. The Aider regression-test copies in prep/phase5/h_test_*.py are
+# transplanted into an Aider checkout and run with that checkout's venv
+# (see REPLAY_GUIDE.md), so aider, GitPython, pytest, and pyperclip are not
+# repo dependencies. The Phase 2 pre/post-fix replay likewise uses the vendored
+# Aider requirements.
+#
+# Both packages support Python 3.9 or newer. Use 3.12 or 3.13 if the same
+# machine will also run the Aider replays.
+PyMuPDF==1.26.5
+jsonschema==4.25.1

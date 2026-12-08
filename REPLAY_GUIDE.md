@@ -40,6 +40,14 @@ foreach ($p in 62727,54163,56691,61551,62028,62504,66405,57581,55394,55403) {
 
 Then follow §3 (Aider) or §4 (OpenCode). Each case is a four-step loop: check out the pre-fix tree, transplant the fix branch's test, run it (expect FAIL), check out the fix branch, run it again (expect PASS).
 
+The replay environment above is separate from the repo's own analysis environment. The collection and validation scripts (paper fetch, schema validation, corpus builders) need only the root `requirements.txt`:
+
+```powershell
+cd "C:\Users\<you>\Desktop\thesis work\agent-harness-contracts"
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
 ---
 
 ## 1. What "strict Grade A" means
