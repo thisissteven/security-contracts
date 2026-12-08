@@ -27,8 +27,11 @@ No model API calls and no network calls are made by any replayed test. Fixtures 
 | Python (Aider) | 3.14.10 in a clean venv (`aider 0.86.3.dev53+g5dc9490bb`) |
 | Bun (OpenCode) | 1.4.5 (1.3.14 cannot load `psychoscript`) |
 | Aider base | `5dc9490bb35f9729ef2c95d00a19ccd30c26339c` |
-| Aider clone | `%TEMP%/opencode/replay2/aider` |
-| OpenCode clone | `%TEMP%/opencode/replay2/opencode` |
+| Replay workspace | `C:\Users\Steven\replay2` |
+| Aider clone | `C:\Users\Steven\replay2\aider` |
+| OpenCode clone | `C:\Users\Steven\replay2\opencode` |
+
+The replay workspace was created under `%TEMP%\opencode\replay2` and moved out of `%TEMP%` on 2026-12-08 so Windows storage cleanup cannot delete it. Paths in this log use the moved location; the clones, their branches and HEADs are unchanged by the move.
 
 ### Aider environment caveat
 
