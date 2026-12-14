@@ -1,0 +1,10 @@
+# command: cd packages/core && bun test --timeout 30000 test/session-runner.test.ts test/session-runner-message.test.ts
+# fix 49593c1ec4
+
+== packages/core :: bun test --timeout 30000 test/session-runner.test.ts test/session-runner-message.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 94 pass
+ 0 fail
+ 267 expect() calls
+Ran 94 tests across 2 files. [5.27s]

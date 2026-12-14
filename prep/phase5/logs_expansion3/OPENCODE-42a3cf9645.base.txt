@@ -1,0 +1,55 @@
+# command: cd packages/core && bun test --timeout 30000 test/session-prompt.test.ts
+# base 04c6bed240
+
+== packages/core :: bun test --timeout 30000 -t commits a staged revert before admitting a new prompt test/session-prompt.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:34:01.283] ERROR (#2): 240 |       })
+241 |       expect((yield* session.get(sessionID)).revert?.messageID).toBe(boundary.id)
+242 | 
+243 |       yield* session.prompt({ sessionID, prompt: Prompt.make({ text: "after revert" }), resume: false })
+244 | 
+245 |       expect((yield* session.get(sessionID)).revert).toBeUndefined()
+      ^
+error: expect(received).toBeUndefined()
+
+Received: {
+  messageID: "msg_259b93b1f0016GxskIKko2OSia",
+  files: [],
+}
+
+      at toBeUndefined (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-prompt.test.ts:245:54
+
+
+test\session-prompt.test.ts:
+240 |       })
+241 |       expect((yield* session.get(sessionID)).revert?.messageID).toBe(boundary.id)
+242 | 
+243 |       yield* session.prompt({ sessionID, prompt: Prompt.make({ text: "after revert" }), resume: false })
+244 | 
+245 |       expect((yield* session.get(sessionID)).revert).toBeUndefined()
+      ^
+error: expect(received).toBeUndefined()
+
+Received: {
+  messageID: "msg_259b93b1f0016GxskIKko2OSia",
+  files: [],
+}
+
+      at toBeUndefined (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-prompt.test.ts:245:54
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:723:15
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:1959:15
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:425:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:656:13
+      at runTasks (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\Scheduler.js:150:15)
+(fail) SessionV2.prompt > commits a staged revert before admitting a new prompt [458.16ms]
+
+ 0 pass
+ 25 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [7.19s]

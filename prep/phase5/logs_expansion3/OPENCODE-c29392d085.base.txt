@@ -1,0 +1,82 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/session/message-v2.test.ts test/session/processor-effect.test.ts
+# base 46f243fea7
+
+== packages/opencode :: bun test test/session/message-v2.test.ts test/session/processor-effect.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:09:07.110] ERROR (#1342): 602 |         }
+603 |         expect(yield* llm.calls).toBe(1)
+604 |         expect(call?.state.status).toBe("error")
+605 |         if (call?.state.status === "error") {
+606 |           expect(call.state.error).toBe("Tool execution aborted")
+607 |           expect(call.state.metadata?.interrupted).toBe(true)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\processor-effect.test.ts:607:52
+
+
+test\session\message-v2.test.ts:
+612 |           },
+613 |         ] as MessageV2.Part[],
+614 |       },
+615 |     ]
+616 | 
+617 |     expect(await MessageV2.toModelMessages(input, model)).toStrictEqual([
+                                                                ^
+error: expect(received).toStrictEqual(expected)
+
+@@ -28,12 +28,4 @@
+          "output": {
+-           "type": "text",
+-           "value": 
+- "31403
+- 12179
+- 4575
+- 
+- <bash_metadata>
+- User aborted the command
+- </bash_metadata>"
+- ,
++           "type": "error-text",
++           "value": "Tool execution aborted",
+          },
+
+- Expected  - 10
++ Received  + 2
+
+      at <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\session\message-v2.test.ts:617:59)
+(fail) session.message-v2.toModelMessage > forwards partial bash output for aborted tool calls [1.19ms]
+
+test\session\processor-effect.test.ts:
+602 |         }
+603 |         expect(yield* llm.calls).toBe(1)
+604 |         expect(call?.state.status).toBe("error")
+605 |         if (call?.state.status === "error") {
+606 |           expect(call.state.error).toBe("Tool execution aborted")
+607 |           expect(call.state.metadata?.interrupted).toBe(true)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\processor-effect.test.ts:607:52
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.43\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.43\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.43\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.43\node_modules\effect\dist\internal\effect.js:719:15
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.43\node_modules\effect\dist\internal\effect.js:425:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.43\node_modules\effect\dist\internal\effect.js:719:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.43\node_modules\effect\dist\Deferred.js:437:20)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\src\effect\cross-spawn-spawner.ts:280:18
+(fail) session.processor effect tests mark pending tools as aborted on cleanup [2080.39ms]
+
+ 32 pass
+ 2 fail
+ 78 expect() calls
+Ran 34 tests across 2 files. [55.90s]

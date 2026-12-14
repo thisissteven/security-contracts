@@ -1,0 +1,10 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/session/message-v2.test.ts test/session/processor-effect.test.ts
+# fix c29392d085
+
+== packages/opencode :: bun test test/session/message-v2.test.ts test/session/processor-effect.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 34 pass
+ 0 fail
+ 79 expect() calls
+Ran 34 tests across 2 files. [47.14s]

@@ -1,0 +1,75 @@
+# command: python -m pytest tests/basic/test_sanity_check_repo.py::test_sanity_check_repo_with_corrupt_index -q
+# base 083605e2
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_sanity_check_repo.py::test_sanity_check_repo_with_corrupt_index -q
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_sanity_check_repo_with_corrupt_index __________________
+
+create_repo = (WindowsPath('C:/Users/Steven/AppData/Local/Temp/pytest-of-Steven/pytest-6/test_sanity_check_repo_with_co0/test_repo')...:\\Users\\Steven\\AppData\\Local\\Temp\\pytest-of-Steven\\pytest-6\\test_sanity_check_repo_with_co0\\test_repo\\.git'>)
+mock_io = <Mock id='2554496785376'>
+
+    def test_sanity_check_repo_with_corrupt_index(create_repo, mock_io):
+        repo_path, repo = create_repo
+        # Corrupt the Git index file
+        corrupt_git_index(repo_path)
+    
+        # Create GitRepo instance
+        git_repo = GitRepo(InputOutput(), None, repo_path)
+    
+        # Call the function
+        result = sanity_check_repo(git_repo, mock_io)
+    
+        # Assert that the function returns False
+        assert result is False
+    
+        # Assert that the appropriate error messages were logged
+        mock_io.tool_error.assert_called_with("Unable to read git repository, it may be corrupt?")
+>       mock_io.tool_output.assert_called_with(
+            (
+                "Failed to read the Git repository. This issue is likely caused by a path encoded "
+                "in a format different from the expected encoding \"utf-8\".\n"
+                "Internal error: 'utf-8' codec can't decode byte 0xf5 in position 3: invalid start byte"
+            )
+        )
+
+tests\basic\test_sanity_check_repo.py:218: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Mock name='mock.tool_output' id='2554497908816'>
+args = ('Failed to read the Git repository. This issue is likely caused by a path encoded in a format different from the expected encoding "utf-8".\nInternal error: \'utf-8\' codec can\'t decode byte 0xf5 in position 3: invalid start byte',)
+kwargs = {}
+
+    def assert_called_with(self, /, *args, **kwargs):
+        """assert that the last call was made with the specified arguments.
+    
+        Raises an AssertionError if the args and keyword args passed in are
+        different to the last call to the mock."""
+        if self.call_args is None:
+            expected = self._format_mock_call_signature(args, kwargs)
+            actual = 'not called.'
+            error_message = ('expected call not found.\nExpected: %s\n  Actual: %s'
+                    % (expected, actual))
+            raise AssertionError(error_message)
+    
+        def _error_message():
+            msg = self._format_mock_failure_message(args, kwargs)
+            return msg
+        expected = self._call_matcher(_Call((args, kwargs), two=True))
+        actual = self._call_matcher(self.call_args)
+        if actual != expected:
+            cause = expected if isinstance(expected, Exception) else None
+>           raise AssertionError(_error_message()) from cause
+E           AssertionError: expected call not found.
+E           Expected: tool_output('Failed to read the Git repository. This issue is likely caused by a path encoded in a format different from the expected encoding "utf-8".\nInternal error: \'utf-8\' codec can\'t decode byte 0xf5 in position 3: invalid start byte')
+E             Actual: tool_output("'utf-8' codec can't decode byte 0xf5 in position 3: invalid start byte")
+
+..\..\AppData\Local\Programs\Python\Python314\Lib\unittest\mock.py:986: AssertionError
+---------------------------- Captured stdout call -----------------------------
+Can't initialize prompt toolkit: Found xterm-256color, while expecting a 
+Windows console. Maybe try to run this program using "winpty" or run it in 
+cmd.exe instead. Or otherwise, in case of Cygwin, use the Python executable 
+that is compiled for Cygwin.
+=========================== short test summary info ===========================
+FAILED tests/basic/test_sanity_check_repo.py::test_sanity_check_repo_with_corrupt_index
+1 failed in 2.45s

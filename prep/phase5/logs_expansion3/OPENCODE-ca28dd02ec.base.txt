@@ -1,0 +1,387 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/session/compaction.test.ts test/session/messages-pagination.test.ts
+# base 2017dc165c
+
+== packages/opencode :: bun test --timeout 30000 -t tail|pre-compaction|repeated test/session/compaction.test.ts test/session/messages-pagination.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:32:05.077] ERROR (#2): 945 |         auto: false,
+946 |       })
+947 | 
+948 |       const part = yield* readCompactionPart(session.id)
+949 |       expect(part?.type).toBe("compaction")
+950 |       expect(part?.tail_start_id).toBe(keep.id)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "msg_259b75af7001vX1ElwBrFpB5AL"
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:950:35
+
+[07:32:05.191] ERROR (#47): 971 |         auto: false,
+972 |       })
+973 | 
+974 |       const part = yield* readCompactionPart(session.id)
+975 |       expect(part?.type).toBe("compaction")
+976 |       expect(part?.tail_start_id).toBe(keep.id)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "msg_259b7758c001kUWq7LzMq1AbP3"
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:976:35
+
+[07:32:10.722] ERROR (#190): 1379 |           sessionID: session.id,
+1380 |           auto: false,
+1381 |         })
+1382 | 
+1383 |         expect(captured).toContain("older context")
+1384 |         expect(captured).not.toContain("keep this turn")
+       ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "keep this turn"
+Received: "[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"older context\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Create a new anchored summary from the conversation history above and the serialized recent conversation tail below.\\n\\nFold this serialized recent conversation tail into the summary; it is not provider message history.\\n<recent-conversation-tail>\\n[\\n  {\\n    \\\"role\\\": \\\"user\\\",\\n    \\\"content\\\": [\\n      {\\n        \\\"type\\\": \\\"text\\\",\\n        \\\"text\\\": \\\"keep this turn\\\"\\n      }\\n    ]\\n  },\\n  {\\n    \\\"role\\\": \\\"user\\\",\\n    \\\"content\\\": [\\n      {\\n        \\\"type\\\": \\\"text\\\",\\n        \\\"text\\\": \\\"and this one too\\\"\\n      }\\n    ]\\n  }\\n]\\n</recent-conversation-tail>\\n\\nOutput exactly the Markdown structure shown inside <template> and keep the section order unchanged. Do not include the <template> tags in your response.\\n<template>\\n## Goal\\n- [single-sentence task summary]\\n\\n## Constraints & Preferences\\n- [user constraints, preferences, specs, or \\\"(none)\\\"]\\n\\n## Progress\\n### Done\\n- [completed work or \\\"(none)\\\"]\\n\\n### In Progress\\n- [current work or \\\"(none)\\\"]\\n\\n### Blocked\\n- [blockers or \\\"(none)\\\"]\\n\\n## Key Decisions\\n- [decision and why, or \\\"(none)\\\"]\\n\\n## Next Steps\\n- [ordered next actions or \\\"(none)\\\"]\\n\\n## Critical Context\\n- [important technical facts, errors, open questions, or \\\"(none)\\\"]\\n\\n## Relevant Files\\n- [file or directory path: why it matters, or \\\"(none)\\\"]\\n</template>\\n\\nRules:\\n- Keep every section, even when empty.\\n- Use terse bullets, not prose paragraphs.\\n- Preserve exact file paths, commands, error strings, and identifiers when known.\\n- Do not mention the summary process or that context was compacted.\"}]}]"
+
+      at toContain (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:1384:30
+
+[07:32:22.349] ERROR (#453): 1460 |       const filtered = MessageV2.filterCompacted(MessageV2.stream(session.id))
+1461 |       const ids = filtered.map((msg) => msg.info.id)
+1462 | 
+1463 |       expect(ids).not.toContain(u1.id)
+1464 |       expect(ids).not.toContain(u2.id)
+1465 |       expect(ids).toContain(u3.id)
+       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "msg_259b7b871001Ouzq5bm3Mnsr1b"
+Received: [ "msg_259b7b8b7001LJxk6DTq62tMNB", "msg_259b7b8bb001uhdQV0Jr0VuzFm" ]
+
+      at toContain (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:1465:19
+
+[07:32:22.467] ERROR (#513): 1509 |       expect(parent).toBeTruthy()
+1510 |       yield* SessionCompaction.use.process({ parentID: parent!, messages: msgs, sessionID: session.id, auto: false })
+1511 | 
+1512 |       const part = yield* readCompactionPart(session.id)
+1513 |       expect(part?.type).toBe("compaction")
+1514 |       expect(part?.tail_start_id).toBe(keep.id)
+       ^
+error: expect(received).toBe(expected)
+
+Expected: "msg_259b7b8e2001icwdSfUGC6Ml4u"
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:1514:35
+
+[07:32:22.543] ERROR (#561): 694 |           text: "third reply",
+695 |         })
+696 | 
+697 |         const result = MessageV2.filterCompacted(MessageV2.stream(sessionID))
+698 | 
+699 |         expect(result.map((item) => item.info.id)).toEqual([c1, s1, u2, a2, u3, a3])
+      ^
+error: expect(received).toEqual(expected)
+
+@@ -3,4 +3,2 @@
+    "msg_259b7b97e002kxTpS02aPvBUU1",
+-   "msg_259b7b97a001Ag8bEhZxx7TPdt",
+-   "msg_259b7b97b001B2AlFomYIrfRR3",
+    "msg_259b7b980001OjdQbZ3lxshZbq",
+
+- Expected  - 2
++ Received  + 0
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\messages-pagination.test.ts:699:52
+
+[07:32:22.566] ERROR (#584): 746 |         type: "text",
+747 |         text: "third reply",
+748 |       })
+749 | 
+750 |       const parentFiltered = MessageV2.filterCompacted(MessageV2.stream(created.id))
+751 |       expect(parentFiltered.map((item) => item.info.id)).toEqual([c1, s1, u2, a2, u3, a3])
+      ^
+error: expect(received).toEqual(expected)
+
+@@ -3,4 +3,2 @@
+    "msg_259b7b9a0001tndw6vjW9Md2ZA",
+-   "msg_259b7b99c001gs1ZCdYH0EoJ6z",
+-   "msg_259b7b99d003Q6fViXW5EJbWkw",
+    "msg_259b7b9a1002MZ5oCvlsbyHmjc",
+
+- Expected  - 2
++ Received  + 0
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\messages-pagination.test.ts:751:58
+
+[07:32:22.595] ERROR (#606): 817 |           text: "third reply",
+818 |         })
+819 | 
+820 |         const result = MessageV2.filterCompacted(MessageV2.stream(sessionID))
+821 | 
+822 |         expect(result.map((item) => item.info.id)).toEqual([c1, s1, a3, u3, a4])
+      ^
+error: expect(received).toEqual(expected)
+
+@@ -3,3 +3,2 @@
+    "msg_259b7b9ba0030l5mVx0Z2miy35",
+-   "msg_259b7b9b8001MEBW4ZmpeDYSj0",
+    "msg_259b7b9bc001fHwLiB2k8ZXbjH",
+
+- Expected  - 1
++ Received  + 0
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\messages-pagination.test.ts:822:52
+
+[07:32:22.622] ERROR (#632): 889 |           text: "fourth reply",
+890 |         })
+891 | 
+892 |         const result = MessageV2.filterCompacted(MessageV2.stream(sessionID))
+893 | 
+894 |         expect(result.map((item) => item.info.id)).toEqual([c2, s2, u3, a3, u4, a4])
+      ^
+error: expect(received).toEqual(expected)
+
+@@ -3,4 +3,2 @@
+    "msg_259b7b9d5001gyf00rfZUautBT",
+-   "msg_259b7b9d2001Y4nSVSunnKgEGD",
+-   "msg_259b7b9d3001zBlglQM8G9Ximz",
+    "msg_259b7b9d6002agrv6Ny9Don0AR",
+
+- Expected  - 2
++ Received  + 0
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\messages-pagination.test.ts:894:52
+
+
+test\session\compaction.test.ts:
+945 |         auto: false,
+946 |       })
+947 | 
+948 |       const part = yield* readCompactionPart(session.id)
+949 |       expect(part?.type).toBe("compaction")
+950 |       expect(part?.tail_start_id).toBe(keep.id)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "msg_259b75af7001vX1ElwBrFpB5AL"
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:950:35
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+(fail) session.compaction.process > persists tail_start_id for retained recent turns [6981.69ms]
+971 |         auto: false,
+972 |       })
+973 | 
+974 |       const part = yield* readCompactionPart(session.id)
+975 |       expect(part?.type).toBe("compaction")
+976 |       expect(part?.tail_start_id).toBe(keep.id)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "msg_259b7758c001kUWq7LzMq1AbP3"
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:976:35
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+(fail) session.compaction.process > shrinks retained tail to fit preserve token budget [111.01ms]
+1379 |           sessionID: session.id,
+1380 |           auto: false,
+1381 |         })
+1382 | 
+1383 |         expect(captured).toContain("older context")
+1384 |         expect(captured).not.toContain("keep this turn")
+       ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "keep this turn"
+Received: "[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"older context\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Create a new anchored summary from the conversation history above and the serialized recent conversation tail below.\\n\\nFold this serialized recent conversation tail into the summary; it is not provider message history.\\n<recent-conversation-tail>\\n[\\n  {\\n    \\\"role\\\": \\\"user\\\",\\n    \\\"content\\\": [\\n      {\\n        \\\"type\\\": \\\"text\\\",\\n        \\\"text\\\": \\\"keep this turn\\\"\\n      }\\n    ]\\n  },\\n  {\\n    \\\"role\\\": \\\"user\\\",\\n    \\\"content\\\": [\\n      {\\n        \\\"type\\\": \\\"text\\\",\\n        \\\"text\\\": \\\"and this one too\\\"\\n      }\\n    ]\\n  }\\n]\\n</recent-conversation-tail>\\n\\nOutput exactly the Markdown structure shown inside <template> and keep the section order unchanged. Do not include the <template> tags in your response.\\n<template>\\n## Goal\\n- [single-sentence task summary]\\n\\n## Constraints & Preferences\\n- [user constraints, preferences, specs, or \\\"(none)\\\"]\\n\\n## Progress\\n### Done\\n- [completed work or \\\"(none)\\\"]\\n\\n### In Progress\\n- [current work or \\\"(none)\\\"]\\n\\n### Blocked\\n- [blockers or \\\"(none)\\\"]\\n\\n## Key Decisions\\n- [decision and why, or \\\"(none)\\\"]\\n\\n## Next Steps\\n- [ordered next actions or \\\"(none)\\\"]\\n\\n## Critical Context\\n- [important technical facts, errors, open questions, or \\\"(none)\\\"]\\n\\n## Relevant Files\\n- [file or directory path: why it matters, or \\\"(none)\\\"]\\n</template>\\n\\nRules:\\n- Keep every section, even when empty.\\n- Use terse bullets, not prose paragraphs.\\n- Preserve exact file paths, commands, error strings, and identifiers when known.\\n- Do not mention the summary process or that context was compacted.\"}]}]"
+
+      at toContain (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:1384:30
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\Deferred.js:443:20)
+      at C:\Users\Steven\replay2\opencode\packages\core\src\cross-spawn-spawner.ts:280:18
+      at emit (node:events:103:22)
+      at #maybeClose (node:child_process:850:16)
+(fail) session.compaction.process > summarizes only the head while keeping recent tail out of summary input [2663.27ms]
+1460 |       const filtered = MessageV2.filterCompacted(MessageV2.stream(session.id))
+1461 |       const ids = filtered.map((msg) => msg.info.id)
+1462 | 
+1463 |       expect(ids).not.toContain(u1.id)
+1464 |       expect(ids).not.toContain(u2.id)
+1465 |       expect(ids).toContain(u3.id)
+       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "msg_259b7b871001Ouzq5bm3Mnsr1b"
+Received: [ "msg_259b7b8b7001LJxk6DTq62tMNB", "msg_259b7b8bb001uhdQV0Jr0VuzFm" ]
+
+      at toContain (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:1465:19
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+(fail) session.compaction.process > keeps recent pre-compaction turns across repeated compactions [119.25ms]
+1509 |       expect(parent).toBeTruthy()
+1510 |       yield* SessionCompaction.use.process({ parentID: parent!, messages: msgs, sessionID: session.id, auto: false })
+1511 | 
+1512 |       const part = yield* readCompactionPart(session.id)
+1513 |       expect(part?.type).toBe("compaction")
+1514 |       expect(part?.tail_start_id).toBe(keep.id)
+       ^
+error: expect(received).toBe(expected)
+
+Expected: "msg_259b7b8e2001icwdSfUGC6Ml4u"
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\compaction.test.ts:1514:35
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+(fail) session.compaction.process > ignores previous summaries when sizing the retained tail [118.69ms]
+
+test\session\messages-pagination.test.ts:
+694 |           text: "third reply",
+695 |         })
+696 | 
+697 |         const result = MessageV2.filterCompacted(MessageV2.stream(sessionID))
+698 | 
+699 |         expect(result.map((item) => item.info.id)).toEqual([c1, s1, u2, a2, u3, a3])
+      ^
+error: expect(received).toEqual(expected)
+
+@@ -3,4 +3,2 @@
+    "msg_259b7b97e002kxTpS02aPvBUU1",
+-   "msg_259b7b97a001Ag8bEhZxx7TPdt",
+-   "msg_259b7b97b001B2AlFomYIrfRR3",
+    "msg_259b7b980001OjdQbZ3lxshZbq",
+
+- Expected  - 2
++ Received  + 0
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\messages-pagination.test.ts:699:52
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\Deferred.js:443:20)
+      at ~effect/Effect/evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:625:24)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+(fail) MessageV2.filterCompacted > retains original tail when compaction stores tail_start_id [35.49ms]
+746 |         type: "text",
+747 |         text: "third reply",
+748 |       })
+749 | 
+750 |       const parentFiltered = MessageV2.filterCompacted(MessageV2.stream(created.id))
+751 |       expect(parentFiltered.map((item) => item.info.id)).toEqual([c1, s1, u2, a2, u3, a3])
+      ^
+error: expect(received).toEqual(expected)
+
+@@ -3,4 +3,2 @@
+    "msg_259b7b9a0001tndw6vjW9Md2ZA",
+-   "msg_259b7b99c001gs1ZCdYH0EoJ6z",
+-   "msg_259b7b99d003Q6fViXW5EJbWkw",
+    "msg_259b7b9a1002MZ5oCvlsbyHmjc",
+
+- Expected  - 2
++ Received  + 0
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\messages-pagination.test.ts:751:58
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\Deferred.js:443:20)
+      at ~effect/Effect/evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:625:24)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+(fail) MessageV2.filterCompacted > fork remaps compaction tail_start_id for filterCompacted [22.49ms]
+817 |           text: "third reply",
+818 |         })
+819 | 
+820 |         const result = MessageV2.filterCompacted(MessageV2.stream(sessionID))
+821 | 
+822 |         expect(result.map((item) => item.info.id)).toEqual([c1, s1, a3, u3, a4])
+      ^
+error: expect(received).toEqual(expected)
+
+@@ -3,3 +3,2 @@
+    "msg_259b7b9ba0030l5mVx0Z2miy35",
+-   "msg_259b7b9b8001MEBW4ZmpeDYSj0",
+    "msg_259b7b9bc001fHwLiB2k8ZXbjH",
+
+- Expected  - 1
++ Received  + 0
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\messages-pagination.test.ts:822:52
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\Deferred.js:443:20)
+      at ~effect/Effect/evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:625:24)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+(fail) MessageV2.filterCompacted > retains an assistant tail when compaction starts inside a turn [28.85ms]
+889 |           text: "fourth reply",
+890 |         })
+891 | 
+892 |         const result = MessageV2.filterCompacted(MessageV2.stream(sessionID))
+893 | 
+894 |         expect(result.map((item) => item.info.id)).toEqual([c2, s2, u3, a3, u4, a4])
+      ^
+error: expect(received).toEqual(expected)
+
+@@ -3,4 +3,2 @@
+    "msg_259b7b9d5001gyf00rfZUautBT",
+-   "msg_259b7b9d2001Y4nSVSunnKgEGD",
+-   "msg_259b7b9d3001zBlglQM8G9Ximz",
+    "msg_259b7b9d6002agrv6Ny9Don0AR",
+
+- Expected  - 2
++ Received  + 0
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\messages-pagination.test.ts:894:52
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\Deferred.js:443:20)
+      at ~effect/Effect/evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:625:24)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+(fail) MessageV2.filterCompacted > prefers latest compaction boundary when repeated compactions exist [27.32ms]
+
+ 2 pass
+ 84 filtered out
+ 9 fail
+ 34 expect() calls
+Ran 11 tests across 2 files. [39.74s]

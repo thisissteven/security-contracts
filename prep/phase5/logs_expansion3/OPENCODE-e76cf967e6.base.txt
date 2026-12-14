@@ -1,0 +1,45 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/session/prompt.test.ts
+# base c2723b5ea0
+
+== packages/opencode :: bun test --timeout 30000 -t finalizes assistant when cancelled before processor creation completes test/session/prompt.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:25:22.304] ERROR (#2): 953 |       const firstInterrupted = messages.at(-1)
+954 |       expect(firstInterrupted?.info.role).toBe("assistant")
+955 |       expect(firstInterrupted?.parts).toHaveLength(0)
+956 |       if (firstInterrupted?.info.role === "assistant") {
+957 |         expect(firstInterrupted.info.finish).toBeUndefined()
+958 |         expect(firstInterrupted.info.time.completed).toBeNumber()
+      ^
+error: expect(received).toBeNumber()
+
+Received: undefined
+
+      at toBeNumber (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\prompt.test.ts:958:54
+
+
+test\session\prompt.test.ts:
+953 |       const firstInterrupted = messages.at(-1)
+954 |       expect(firstInterrupted?.info.role).toBe("assistant")
+955 |       expect(firstInterrupted?.parts).toHaveLength(0)
+956 |       if (firstInterrupted?.info.role === "assistant") {
+957 |         expect(firstInterrupted.info.finish).toBeUndefined()
+958 |         expect(firstInterrupted.info.time.completed).toBeNumber()
+      ^
+error: expect(received).toBeNumber()
+
+Received: undefined
+
+      at toBeNumber (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\prompt.test.ts:958:54
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:868:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.65\node_modules\effect\dist\internal\effect.js:719:15
+(fail) finalizes assistant when cancelled before processor creation completes [1920.32ms]
+
+ 0 pass
+ 52 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [3.83s]

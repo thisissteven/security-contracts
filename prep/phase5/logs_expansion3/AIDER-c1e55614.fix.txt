@@ -1,0 +1,6 @@
+# command: python -m pytest aider/tests/test_commands.py::TestCommands::test_cmd_undo_with_dirty_files_not_in_last_commit -q
+# fix c1e55614
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest aider/tests/test_commands.py::TestCommands::test_cmd_undo_with_dirty_files_not_in_last_commit -q
+
+.                                                                        [100%]
+1 passed in 5.69s

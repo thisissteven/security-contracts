@@ -1,0 +1,6 @@
+# command: python -m pytest tests/basic/test_main.py::TestMain::test_main_exit_with_git_command_not_found -q
+# fix 1a5a6186
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_main.py::TestMain::test_main_exit_with_git_command_not_found -q
+
+.                                                                        [100%]
+1 passed in 4.27s

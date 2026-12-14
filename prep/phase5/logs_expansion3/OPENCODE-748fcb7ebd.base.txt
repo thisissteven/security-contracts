@@ -1,0 +1,51 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/session/prompt.test.ts
+# base d5f397a2da
+
+== packages/opencode :: bun test --timeout 30000 -t loop exits without an LLM request for interrupted orphan tool calls test/session/prompt.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:26:30.341] ERROR (#2): 479 |         time: { start: 1, end: 2 },
+480 |       },
+481 |     })
+482 | 
+483 |     const result = yield* prompt.loop({ sessionID: chat.id })
+484 |     expect(result.info.id).toBe(seeded.assistant.id)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "msg_259b2509a001679SV9Pkb8nB5K"
+Received: "msg_259b258e2001dsN6OiBceUyiWa"
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\prompt.test.ts:484:28
+
+
+test\session\prompt.test.ts:
+479 |         time: { start: 1, end: 2 },
+480 |       },
+481 |     })
+482 | 
+483 |     const result = yield* prompt.loop({ sessionID: chat.id })
+484 |     expect(result.info.id).toBe(seeded.assistant.id)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "msg_259b2509a001679SV9Pkb8nB5K"
+Received: "msg_259b258e2001dsN6OiBceUyiWa"
+
+      at toBe (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\opencode\test\session\prompt.test.ts:484:28
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.66\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.66\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.66\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.66\node_modules\effect\dist\internal\effect.js:723:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.66\node_modules\effect\dist\Deferred.js:443:20)
+      at ~effect/Effect/evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.66\node_modules\effect\dist\internal\effect.js:625:24)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.66\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.66\node_modules\effect\dist\internal\effect.js:412:23)
+(fail) loop exits without an LLM request for interrupted orphan tool calls [2525.72ms]
+
+ 0 pass
+ 53 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [8.05s]

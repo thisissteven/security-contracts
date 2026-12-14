@@ -1,0 +1,11 @@
+# command: cd packages/core && bun test --timeout 30000 test/tool-read.test.ts
+# fix d484f070d1
+
+== packages/core :: bun test --timeout 30000 -t recovers a unique file whose non-breaking spaces differ|does not recover ambiguous files|does not recover a directory test/tool-read.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 3 pass
+ 23 filtered out
+ 0 fail
+ 10 expect() calls
+Ran 3 tests across 1 file. [1.60s]

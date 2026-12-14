@@ -1,0 +1,10 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/cli/run/stream.transport.test.ts test/cli/run/scrollback.surface.test.ts
+# fix 5970c12d90
+
+== packages/opencode :: bun test --timeout 30000 test/cli/run/stream.transport.test.ts test/cli/run/scrollback.surface.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 34 pass
+ 0 fail
+ 91 expect() calls
+Ran 34 tests across 2 files. [4.11s]

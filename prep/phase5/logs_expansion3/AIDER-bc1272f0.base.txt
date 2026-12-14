@@ -1,0 +1,38 @@
+# command: python -m pytest tests/basic/test_main.py::TestMain::test_argv_file_respects_git -q
+# base 0049e782
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_main.py::TestMain::test_argv_file_respects_git -q
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+____________________ TestMain.test_argv_file_respects_git _____________________
+
+self = <tests.basic.test_main.TestMain testMethod=test_argv_file_respects_git>
+
+    def test_argv_file_respects_git(self):
+        with GitTemporaryDirectory():
+            fname = Path("not_in_git.txt")
+            fname.touch()
+            with open(".gitignore", "w+") as f:
+                f.write("not_in_git.txt")
+            coder = main(
+                argv=["--file", "not_in_git.txt"],
+                input=DummyInput(),
+                output=DummyOutput(),
+                return_coder=True,
+            )
+>           self.assertNotIn("not_in_git.txt", str(coder.abs_fnames))
+E           AssertionError: 'not_in_git.txt' unexpectedly found in "{'C:\\\\Users\\\\Steven\\\\AppData\\\\Local\\\\Temp\\\\tmpaavks57g\\\\not_in_git.txt'}"
+
+tests\basic\test_main.py:1379: AssertionError
+---------------------------- Captured stdout call -----------------------------
+
+You can skip this check with --no-gitignore
+Added .aider* to .gitignore
+Using gpt-4o model with API key from environment.
+Skipping C:\Users\Steven\AppData\Local\Temp\tmpaavks57g\not_in_git.txt that 
+matches gitignore spec.
+-------------------------- Captured stderr teardown ---------------------------
+[92m14:42:39 - LiteLLM:WARNING[0m: get_model_cost_map.py:271 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+=========================== short test summary info ===========================
+FAILED tests/basic/test_main.py::TestMain::test_argv_file_respects_git - Asse...
+1 failed in 2.85s

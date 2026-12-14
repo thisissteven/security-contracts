@@ -1,0 +1,6 @@
+# command: python -m pytest tests/basic/test_sanity_check_repo.py::test_sanity_check_repo_with_corrupt_index -q
+# fix 5c92491b
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_sanity_check_repo.py::test_sanity_check_repo_with_corrupt_index -q
+
+.                                                                        [100%]
+1 passed in 1.84s

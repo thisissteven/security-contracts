@@ -164,7 +164,9 @@ bun test <test files>                        # fixed
 
 Special adaptation, recorded in §2:
 
-- `OPENCODE-56667`: the echoed token was changed to `accepted-after-undo` on both trees because Windows `echo` puts each word on its own line; the staged-revert assertion is untouched.
+- `OPENCODE-56667`: the echoed token was changed to `accepted-after-undo` on both trees because Windows `echo` puts each word on its own line; the staged-revert assertion is untouched. On macOS/Linux the original literal works unchanged, and `replay.sh` applies the rewrite only on Windows.
+
+These commands are the PowerShell originals from the recorded Windows run. macOS/Linux equivalents are in `REPLAY_GUIDE.md` §5.7, and `replay.sh` at the repo root automates the same sequence on POSIX hosts.
 
 Evidence-basis change, recorded in §2:
 

@@ -1,0 +1,11 @@
+# command: cd packages/core && bun test --timeout 30000 test/session-execution.test.ts
+# fix a2dcf2dff0
+
+== packages/core :: bun test --timeout 30000 -t wakes idle shell owners and delivers recovered notices exactly once|wakes the owner for a silent shell failure persisted before its completion notification|does not bypass a claimed owner's restart budget for a shell notice test/session-execution.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 3 pass
+ 31 filtered out
+ 0 fail
+ 21 expect() calls
+Ran 3 tests across 1 file. [1383.00ms]

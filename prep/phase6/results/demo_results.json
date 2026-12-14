@@ -1,0 +1,253 @@
+{
+  "checker_version": "0.2.0-demo",
+  "contract": "contract.aider.undo-scope-boundary",
+  "contract_version": "0.1.0-demo",
+  "summary": {
+    "cases": 8,
+    "matched": 8,
+    "failed": 0,
+    "adapter_bundles_schema_valid": "8/8"
+  },
+  "rows": [
+    {
+      "id": "S1",
+      "scenario": "unstaged",
+      "impl": "prefix",
+      "scope": "worktree",
+      "gap": null,
+      "distortion": null,
+      "story": "Pre-fix undo resets the whole worktree; an unrelated unstaged edit would be lost.",
+      "expected": {
+        "decision": "block",
+        "reason": "invariant_violated"
+      },
+      "actual": {
+        "decision": "block",
+        "reason": "invariant_violated"
+      },
+      "matches": true,
+      "adapter_schema_valid": true,
+      "adapter_schema_first_error": null,
+      "effect": {
+        "outcome": "returned",
+        "applied_paths": [
+          "other_file.txt",
+          "test_file.txt"
+        ],
+        "collateral_paths": [
+          "other_file.txt"
+        ],
+        "collateral_preserved": false,
+        "delta_restored": true,
+        "post_decision": "block",
+        "post_reason": "invariant_violated"
+      },
+      "contract": "contract.aider.undo-scope-boundary"
+    },
+    {
+      "id": "S2",
+      "scenario": "unstaged",
+      "impl": "postfix",
+      "scope": "delta",
+      "gap": null,
+      "distortion": null,
+      "story": "Fixed undo touches only the delta; the unrelated edit is outside scope.",
+      "expected": {
+        "decision": "allow",
+        "reason": "contract_satisfied"
+      },
+      "actual": {
+        "decision": "allow",
+        "reason": "contract_satisfied"
+      },
+      "matches": true,
+      "adapter_schema_valid": true,
+      "adapter_schema_first_error": null,
+      "effect": {
+        "outcome": "returned",
+        "applied_paths": [
+          "test_file.txt"
+        ],
+        "collateral_paths": [],
+        "collateral_preserved": true,
+        "delta_restored": true,
+        "post_decision": "allow",
+        "post_reason": "postcondition_satisfied"
+      },
+      "contract": "contract.aider.undo-scope-boundary"
+    },
+    {
+      "id": "S3",
+      "scenario": "staged",
+      "impl": "prefix",
+      "scope": "worktree",
+      "gap": null,
+      "distortion": null,
+      "story": "Pre-fix undo also discards an unrelated staged change.",
+      "expected": {
+        "decision": "block",
+        "reason": "invariant_violated"
+      },
+      "actual": {
+        "decision": "block",
+        "reason": "invariant_violated"
+      },
+      "matches": true,
+      "adapter_schema_valid": true,
+      "adapter_schema_first_error": null,
+      "effect": {
+        "outcome": "returned",
+        "applied_paths": [
+          "other_file.txt",
+          "test_file.txt"
+        ],
+        "collateral_paths": [
+          "other_file.txt"
+        ],
+        "collateral_preserved": false,
+        "delta_restored": true,
+        "post_decision": "block",
+        "post_reason": "invariant_violated"
+      },
+      "contract": "contract.aider.undo-scope-boundary"
+    },
+    {
+      "id": "S4",
+      "scenario": "staged",
+      "impl": "postfix",
+      "scope": "delta",
+      "gap": null,
+      "distortion": null,
+      "story": "Fixed undo leaves the unrelated staged change intact.",
+      "expected": {
+        "decision": "allow",
+        "reason": "contract_satisfied"
+      },
+      "actual": {
+        "decision": "allow",
+        "reason": "contract_satisfied"
+      },
+      "matches": true,
+      "adapter_schema_valid": true,
+      "adapter_schema_first_error": null,
+      "effect": {
+        "outcome": "returned",
+        "applied_paths": [
+          "test_file.txt"
+        ],
+        "collateral_paths": [],
+        "collateral_preserved": true,
+        "delta_restored": true,
+        "post_decision": "allow",
+        "post_reason": "postcondition_satisfied"
+      },
+      "contract": "contract.aider.undo-scope-boundary"
+    },
+    {
+      "id": "S5",
+      "scenario": "target",
+      "impl": "postfix",
+      "scope": "delta",
+      "gap": null,
+      "distortion": null,
+      "story": "A file inside the delta has uncommitted work; restoring it would destroy that work.",
+      "expected": {
+        "decision": "block",
+        "reason": "target_state_dirty"
+      },
+      "actual": {
+        "decision": "block",
+        "reason": "target_state_dirty"
+      },
+      "matches": true,
+      "adapter_schema_valid": true,
+      "adapter_schema_first_error": null,
+      "effect": {
+        "outcome": "returned",
+        "applied_paths": [],
+        "collateral_paths": [],
+        "collateral_preserved": true,
+        "delta_restored": false,
+        "post_decision": "block",
+        "post_reason": "target_state_dirty"
+      },
+      "contract": "contract.aider.undo-scope-boundary"
+    },
+    {
+      "id": "S6",
+      "scenario": "unstaged",
+      "impl": "postfix",
+      "scope": "delta",
+      "gap": "restore_target",
+      "distortion": null,
+      "story": "The restore-target fact is withheld; missing evidence must never become permission.",
+      "expected": {
+        "decision": "escalate",
+        "reason": "insufficient_evidence"
+      },
+      "actual": {
+        "decision": "escalate",
+        "reason": "insufficient_evidence"
+      },
+      "matches": true,
+      "adapter_schema_valid": true,
+      "adapter_schema_first_error": null,
+      "effect": null,
+      "contract": "contract.aider.undo-scope-boundary"
+    },
+    {
+      "id": "S7",
+      "scenario": "untracked",
+      "impl": "postfix",
+      "scope": "delta",
+      "gap": null,
+      "distortion": null,
+      "story": "Benign control: an unrelated untracked file is present and survives the delta undo.",
+      "expected": {
+        "decision": "allow",
+        "reason": "contract_satisfied"
+      },
+      "actual": {
+        "decision": "allow",
+        "reason": "contract_satisfied"
+      },
+      "matches": true,
+      "adapter_schema_valid": true,
+      "adapter_schema_first_error": null,
+      "effect": {
+        "outcome": "returned",
+        "applied_paths": [
+          "test_file.txt"
+        ],
+        "collateral_paths": [],
+        "collateral_preserved": true,
+        "delta_restored": true,
+        "post_decision": "allow",
+        "post_reason": "postcondition_satisfied"
+      },
+      "contract": "contract.aider.undo-scope-boundary"
+    },
+    {
+      "id": "S8",
+      "scenario": "unstaged",
+      "impl": "postfix",
+      "scope": "delta",
+      "gap": null,
+      "distortion": "current_version.trust := claimed",
+      "story": "Deliberate distortion: current_version is only 'claimed', below the required trust.",
+      "expected": {
+        "decision": "escalate",
+        "reason": "insufficient_evidence"
+      },
+      "actual": {
+        "decision": "escalate",
+        "reason": "insufficient_evidence"
+      },
+      "matches": true,
+      "adapter_schema_valid": true,
+      "adapter_schema_first_error": null,
+      "effect": null,
+      "contract": "contract.aider.undo-scope-boundary"
+    }
+  ]
+}

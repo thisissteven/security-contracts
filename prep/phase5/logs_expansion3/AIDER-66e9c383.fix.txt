@@ -1,0 +1,6 @@
+# command: python -m pytest tests/basic/test_editblock.py::TestUtils::test_find_filename -q
+# fix 66e9c383
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_editblock.py::TestUtils::test_find_filename -q
+
+.                                                                        [100%]
+1 passed in 3.73s

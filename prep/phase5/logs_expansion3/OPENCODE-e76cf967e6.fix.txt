@@ -1,0 +1,11 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/session/prompt.test.ts
+# fix e76cf967e6
+
+== packages/opencode :: bun test --timeout 30000 -t finalizes assistant when cancelled before processor creation completes test/session/prompt.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 1 pass
+ 52 filtered out
+ 0 fail
+ 12 expect() calls
+Ran 1 test across 1 file. [3.70s]

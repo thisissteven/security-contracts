@@ -1,0 +1,148 @@
+# command: python -m pytest tests/test_coder.py::TestCoder::test_skip_aiderignored_files tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file -q
+# base 5e60417e
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/test_coder.py::TestCoder::test_skip_aiderignored_files tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file -q
+
+FF                                                                       [100%]
+================================== FAILURES ===================================
+___________________ TestCoder.test_skip_aiderignored_files ____________________
+
+self = <tests.test_coder.TestCoder testMethod=test_skip_aiderignored_files>
+
+    def test_skip_aiderignored_files(self):
+        with GitTemporaryDirectory():
+            repo = git.Repo()
+    
+            fname1 = "ignoreme1.txt"
+            fname2 = "ignoreme2.txt"
+            fname3 = "dir/ignoreme3.txt"
+    
+            Path(fname2).touch()
+            repo.git.add(str(fname2))
+            repo.git.commit("-m", "initial")
+    
+            aignore = Path(".aiderignore")
+            aignore.write_text(f"{fname1}\n{fname2}\ndir\n")
+    
+            io = InputOutput(yes=True)
+            coder = Coder.create(
+                models.GPT4,
+                None,
+                io,
+                fnames=[fname1, fname2, fname3],
+                aider_ignore_file=str(aignore),
+            )
+    
+>           self.assertNotIn(fname1, str(coder.abs_fnames))
+E           AssertionError: 'ignoreme1.txt' unexpectedly found in "{'C:\\\\Users\\\\Steven\\\\AppData\\\\Local\\\\Temp\\\\tmphavgiueh\\\\dir\\\\ignoreme3.txt', 'C:\\\\Users\\\\Steven\\\\AppData\\\\Local\\\\Temp\\\\tmphavgiueh\\\\ignoreme1.txt', 'C:\\\\Users\\\\Steven\\\\AppData\\\\Local\\\\Temp\\\\tmphavgiueh\\\\ignoreme2.txt'}"
+
+tests\test_coder.py:605: AssertionError
+---------------------------- Captured stdout call -----------------------------
+Model: gpt-4 using diff edit format
+Creating empty file ignoreme1.txt
+Creating empty file dir\ignoreme3.txt
+Git repo: .git with 0 files
+Repo-map: using 1024 tokens
+Added dir\ignoreme3.txt to the chat.
+Added ignoreme1.txt to the chat.
+Added ignoreme2.txt to the chat.
+_________________ TestCommands.test_cmd_add_aiderignored_file _________________
+
+self = <tests.test_commands.TestCommands testMethod=test_cmd_add_aiderignored_file>
+
+    def test_cmd_add_aiderignored_file(self):
+        with GitTemporaryDirectory():
+            repo = git.Repo()
+    
+            fname1 = "ignoreme1.txt"
+            fname2 = "ignoreme2.txt"
+            fname3 = "dir/ignoreme3.txt"
+    
+            Path(fname2).touch()
+            repo.git.add(str(fname2))
+            repo.git.commit("-m", "initial")
+    
+            aignore = Path(".aiderignore")
+            aignore.write_text(f"{fname1}\n{fname2}\ndir\n")
+    
+            io = InputOutput(yes=True)
+            coder = Coder.create(
+                models.GPT4, None, io, fnames=[fname1, fname2], aider_ignore_file=str(aignore)
+            )
+            commands = Commands(io, coder)
+    
+>           commands.cmd_add(f"{fname1} {fname2} {fname3}")
+
+tests\test_commands.py:567: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+aider\commands.py:356: in cmd_add
+    fname.touch()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Steven/AppData/Local/Temp/tmpf4cpgauv/dir/ignoreme3.txt')
+mode = 438, exist_ok = True
+
+    def touch(self, mode=0o666, exist_ok=True):
+        """
+        Create this file with the given access mode, if it doesn't exist.
+        """
+    
+        if exist_ok:
+            # First try to bump modification time
+            # Implementation note: GNU touch uses the UTIME_NOW option of
+            # the utimensat() / futimens() functions.
+            try:
+                os.utime(self, None)
+            except OSError:
+                # Avoid exception chaining
+                pass
+            else:
+                return
+        flags = os.O_CREAT | os.O_WRONLY
+        if not exist_ok:
+            flags |= os.O_EXCL
+>       fd = os.open(self, flags, mode)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\Steven\\AppData\\Local\\Temp\\tmpf4cpgauv\\dir\\ignoreme3.txt'
+
+..\..\AppData\Local\Programs\Python\Python314\Lib\pathlib\__init__.py:1003: FileNotFoundError
+---------------------------- Captured stdout call -----------------------------
+Model: gpt-4 using diff edit format
+Creating empty file ignoreme1.txt
+Git repo: .git with 0 files
+Repo-map: using 1024 tokens
+Added ignoreme1.txt to the chat.
+Added ignoreme2.txt to the chat.
+No files matched 'dir/ignoreme3.txt'. Do you want to create 
+C:\Users\Steven\AppData\Local\Temp\tmpf4cpgauv\dir\ignoreme3.txt? yes
+============================== warnings summary ===============================
+.venv\Lib\site-packages\backoff\_decorator.py:201
+  C:\Users\Steven\replay2\aider\.venv\Lib\site-packages\backoff\_decorator.py:201: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(target):
+
+aider\repomap.py:9
+  C:\Users\Steven\replay2\aider\aider\repomap.py:9: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    import pkg_resources
+
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+  C:\Users\Steven\replay2\aider\.venv\Lib\site-packages\pathspec\pathspec.py:260: DeprecationWarning: GitWildMatchPattern ('gitwildmatch') is deprecated. Use 'gitignore' for GitIgnoreBasicPattern or GitIgnoreSpecPattern instead.
+    patterns = [pattern_factory(line) for line in lines if line]
+
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+  C:\Users\Steven\replay2\aider\.venv\Lib\site-packages\pathspec\pattern.py:125: DeprecationWarning: GitWildMatchPattern ('gitwildmatch') is deprecated. Use 'gitignore' for GitIgnoreBasicPattern or GitIgnoreSpecPattern instead.
+    regex, include = self.pattern_to_regex(pattern)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_coder.py::TestCoder::test_skip_aiderignored_files - Asserti...
+FAILED tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+2 failed, 14 warnings in 4.41s

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How a policy rule is built, checked, and bound to a harness</title>
+<style>
+  @page {
+    size: A4;
+    margin: 19mm 18mm 17mm 18mm;
+  }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.2pt;
+    line-height: 1.52;
+    color: #1d2430;
+    margin: 32px;
+  }
+  h1, h2, h3 { color: #14243d; line-height: 1.22; }
+  h1 { font-size: 22pt; margin: 0 0 2mm 0; letter-spacing: -0.01em; }
+  h2 {
+    font-size: 13.2pt;
+    margin: 9mm 0 2.6mm 0;
+    padding-bottom: 1.6mm;
+    border-bottom: 0.6pt solid #c9d2de;
+    page-break-after: avoid;
+  }
+  h3 { font-size: 10.8pt; margin: 5mm 0 1.4mm 0; page-break-after: avoid; }
+  p { margin: 0 0 2.6mm 0; }
+  ul, ol { margin: 0 0 2.8mm 0; padding-left: 5.2mm; }
+  li { margin: 0 0 1.4mm 0; }
+  strong { color: #101a2b; }
+  code {
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 8.7pt;
+    background: #eef2f7;
+    color: #1b2b45;
+    padding: 0.3mm 1.1mm;
+    border-radius: 1.2mm;
+  }
+  pre {
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 8.1pt;
+    line-height: 1.42;
+    background: #f6f8fb;
+    border: 0.6pt solid #d5dde8;
+    border-left: 2.2pt solid #31557f;
+    border-radius: 1.4mm;
+    padding: 3mm 3.4mm;
+    margin: 2.4mm 0 3.4mm 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    page-break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2.2mm 0 3.4mm 0;
+    font-size: 9.2pt;
+    page-break-inside: avoid;
+  }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 1.7mm 2.2mm;
+    border-bottom: 0.5pt solid #d8dfe9;
+  }
+  th { background: #eef2f7; color: #20334f; font-weight: 600; }
+  tr:last-child td { border-bottom: 0.5pt solid #c9d2de; }
+  .kicker {
+    font-size: 8.2pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #5a6d86;
+    margin-bottom: 3mm;
+  }
+  .standfirst {
+    font-size: 11.6pt;
+    color: #3a4a61;
+    line-height: 1.45;
+    margin: 0 0 5mm 0;
+    max-width: 150mm;
+  }
+  .meta {
+    font-size: 8.6pt;
+    color: #66788f;
+    border-top: 0.6pt solid #c9d2de;
+    border-bottom: 0.6pt solid #c9d2de;
+    padding: 2mm 0;
+    margin: 0 0 4mm 0;
+  }
+  .titleblock { margin-bottom: 2mm; }
+  .lede { font-size: 10.6pt; }
+  .boxrow { display: flex; gap: 3.4mm; margin: 3.4mm 0 4mm 0; }
+  .box {
+    flex: 1;
+    border: 0.6pt solid #cfd8e4;
+    border-top: 2.4pt solid #31557f;
+    border-radius: 1.6mm;
+    padding: 3mm 3.2mm;
+    background: #fbfcfe;
+  }
+  .box h4 {
+    margin: 0 0 1.4mm 0;
+    font-size: 9.6pt;
+    color: #14243d;
+  }
+  .box p { font-size: 9pt; margin: 0; color: #3c4c63; line-height: 1.44; }
+  .note {
+    background: #f4f7fb;
+    border-left: 2.2pt solid #7d93ad;
+    padding: 2.6mm 3.2mm;
+    margin: 2.4mm 0 4mm 0;
+    font-size: 9.4pt;
+    color: #35455c;
+    page-break-inside: avoid;
+  }
+  .note p:last-child { margin-bottom: 0; }
+  .quote {
+    font-size: 11pt;
+    line-height: 1.5;
+    color: #17253c;
+    border-left: 2.6pt solid #31557f;
+    padding: 1mm 0 1mm 4mm;
+    margin: 3mm 0 4mm 0;
+  }
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+  .steps > li {
+    position: relative;
+    padding-left: 8.4mm;
+    margin-bottom: 2.6mm;
+  }
+  .steps > li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0.15mm;
+    width: 5.6mm;
+    height: 5.6mm;
+    border-radius: 50%;
+    background: #31557f;
+    color: #ffffff;
+    font-size: 8.2pt;
+    font-weight: 600;
+    text-align: center;
+    line-height: 5.6mm;
+  }
+  .small { font-size: 9pt; color: #4a5b72; }
+  .keep { page-break-inside: avoid; }
+  hr.sep { border: none; border-top: 0.6pt solid #d5dde8; margin: 6mm 0; }
+  .tag {
+    display: inline-block;
+    font-size: 8pt;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #31557f;
+    background: #e8eef6;
+    border-radius: 1mm;
+    padding: 0.5mm 1.6mm;
+    margin-right: 1.6mm;
+  }
+  .twocol { display: flex; gap: 5mm; }
+  .twocol > div { flex: 1; }
+  .twocol h3 { margin-top: 0; }
+  .footer-note {
+    margin-top: 8mm;
+    padding-top: 2.4mm;
+    border-top: 0.6pt solid #c9d2de;
+    font-size: 8.4pt;
+    color: #6b7c91;
+  }
+</style>
+</head>
+<body>
+
+<div class="titleblock">
+  <div class="kicker">Agent harness contracts &middot; Phase 3</div>
+  <h1>How a policy rule is built, checked, and bound to a harness</h1>
+  <p class="standfirst">A short guide to the three parts of an enforceable rule: the contract that states what must hold, the adapter that reports what is true, and the checker that decides.</p>
+  <div class="meta">Prepared 9 December 2026 &middot; Companion to <code>contract_schema.md</code>, <code>adapter_schema.md</code>, and <code>checker_interface.md</code></div>
+</div>
+
+<h2>1. The idea in brief</h2>
+
+<p>A policy rule in this design is not a block of code inside a harness. It is a small, declarative document that says what must be true before a risky operation is allowed, and what must remain true afterwards. Three parts make it work, and each has exactly one job.</p>
+
+<div class="boxrow">
+  <div class="box">
+    <h4>Contract &mdash; the policy</h4>
+    <p>States the scope, the required evidence, the invariant, and the decision rules. It uses abstract terms such as <em>restore target</em> and <em>resource</em>, never Git or Aider APIs.</p>
+  </div>
+  <div class="box">
+    <h4>Adapter &mdash; the facts</h4>
+    <p>Reads the real harness and produces one evidence bundle for one operation. It reports what it saw, where it saw it, and how much it trusts it. It never decides.</p>
+  </div>
+  <div class="box">
+    <h4>Checker &mdash; the decision</h4>
+    <p>A pure function over the contract and the bundle. Same inputs and same checker version give the same decision, with a reason code that can be compared across harnesses.</p>
+  </div>
+</div>
+
+<p>The split exists for three reasons. The policy can be frozen and reused on a second harness without rewriting the security logic. The adapter can change as the harness changes without re-approving the policy. And a fact the adapter could not obtain has a proper place to live, so &ldquo;we could not tell&rdquo; becomes a visible gap instead of a silent default.</p>
+
+<div class="note">
+  <p><strong>The one rule that shapes everything else:</strong> missing or weak evidence never produces <code>allow</code>. It produces <code>escalate</code>, or <code>block</code> if the contract says so. A rule that fails open is not a rule.</p>
+</div>
+
+<h2>2. How a rule is supposed to be constructed</h2>
+
+<p>Rules here are built <em>hybrid</em>: the content comes bottom-up from a real, reproduced failure, while the structure comes top-down from a fixed schema. That combination is what makes the result both grounded and portable. The construction runs in six steps.</p>
+
+<ol class="steps">
+  <li><strong>Start from one reproduced incident.</strong> The case must fail on the code before the fix and pass on the fixed code, for the reported reason. A suspicion or a code smell is not enough, because the rule will later be judged against exactly this pair of states.</li>
+  <li><strong>Name the harm and the boundary.</strong> Say what went wrong in plain terms: &ldquo;undo discarded an unrelated uncommitted file.&rdquo; Then name where the failure sits: the transition between the operation&rsquo;s declared scope and the state it actually rewrites.</li>
+  <li><strong>Write the safety property without harness words.</strong> Remove Git, files, and product names. &ldquo;A recovery operation may modify only the resources in its declared delta, and must not overwrite a resource that changed after the operation.&rdquo; If the sentence only makes sense for one product, it is not yet a policy.</li>
+  <li><strong>List the evidence needed to judge it.</strong> For each fact, state how fresh it must be, how trustworthy, at what granularity, and what to do if it is absent. This is where the rule becomes enforceable rather than aspirational.</li>
+  <li><strong>Define decisions in priority order.</strong> A small ordered list of conditions, each mapped to <code>block</code> or <code>escalate</code>, with a stable reason code. The default is <code>allow</code> only after every check has passed.</li>
+  <li><strong>Bind and test against both states.</strong> Write the adapter for the harness, collect a bundle from the pre-fix code and one from the post-fix code, and confirm the checker blocks the first and allows the second. The pair is the acceptance test.</li>
+</ol>
+
+<p>Step 6 is what separates a rule from a comment. A rule that has never seen a failing bundle is untested; a rule that only sees the fixed bundle may be blocking nothing at all.</p>
+
+<h2>3. The contract schema</h2>
+
+<p>The schema fixes the shape so every rule can be read, validated, and compared in the same way. A contract answers five questions in order: does it apply, is the caller allowed to ask, what must be known, what must hold, and what follows.</p>
+
+<table>
+  <tr><th style="width:34mm">Block</th><th>What it contains</th></tr>
+  <tr><td><code>id</code>, <code>version</code>, <code>title</code></td><td>Identity and a one-line statement of the property.</td></tr>
+  <tr><td><code>scope</code></td><td>Operation kinds, resource kinds, harness classes, and explicit exclusions. It says where the rule is meant to apply and, just as important, where it is not.</td></tr>
+  <tr><td><code>assumptions</code></td><td>What the rule takes for granted: a single writer, a recorded restore base, a local principal. Assumptions are part of the policy, not hidden in code.</td></tr>
+  <tr><td><code>precondition</code></td><td><em>Applicability</em> (an expression over the bundle) and <em>authorization</em> (whether a principal must be checked, with which roles and evidence).</td></tr>
+  <tr><td><code>evidence[]</code></td><td>One requirement per fact: name, kind, granularity, minimum trust, minimum determinism, freshness, whether corroboration is required, acceptable sources, and the decision to take when it is missing.</td></tr>
+  <tr><td><code>invariant</code></td><td>The single property that must hold for the operation to be legitimate, written as a set or boolean expression over bundle facts. A false invariant is a <code>block</code>.</td></tr>
+  <tr><td><code>decision</code></td><td>Default decision, gap behaviour, and an ordered rule list. Each rule has an id, a priority, a condition, a decision, and a stable reason code. First match wins.</td></tr>
+  <tr><td><code>postcondition[]</code></td><td>What must be observed after the effect: applied scope, expected versus observed versions, and the action on violation.</td></tr>
+  <tr><td><code>evidence_gap_behavior</code></td><td>How each kind of gap is handled, plus a flat prohibition on allowing through a gap.</td></tr>
+  <tr><td><code>metadata</code></td><td>Author, creation time, the case the rule was derived from, the fix commit, and review status.</td></tr>
+</table>
+
+<p>Two constraints are worth stating separately. The adapter may not set the decision: it is derived from evidence and the invariant, never supplied as a field. And the contract may not contain harness API names; those belong to the binding. That is what allows the same contract to be evaluated against a second product.</p>
+
+<h2>4. What a ready rule looks like</h2>
+
+<p>The worked example is Aider issue #513. Before the fix, <code>/undo</code> ran a hard reset to the previous commit, which rewrote every tracked path and discarded unrelated uncommitted work. After the fix, it restores only the paths belonging to the commit being undone. The rule that captures this is deliberately not about Git.</p>
+
+<p class="quote">An undo may restore only the resources in its declared delta. Resources outside the delta must not be modified. A resource inside the delta that no longer matches the operation&rsquo;s post-state must not be overwritten. If a required fact is unavailable, the operation escalates.</p>
+
+<p>A shortened but faithful form of the contract looks like this. The full example is <code>examples/contract_aider_513.json</code>.</p>
+
+<pre><code>{
+  "id": "contract.aider513.undo-preserve-collateral",
+  "version": "1.0.0",
+  "scope": { "operation_kinds": ["undo"], "resource_kinds": ["file"] },
+
+  "precondition": {
+    "applicability": { "expression": { "and": [
+      { "==": [ { "var": "facts.operation_record.value.kind" }, "undo" ] },
+      { "==": [ { "var": "operation.kind" }, "undo" ] } ] } },
+    "authorization": { "required": false }
+  },
+
+  "evidence": [
+    { "fact": "restore_target", "required": true, "granularity": "operation",
+      "trust_min": "authoritative", "determinism_min": "deterministic",
+      "freshness": "pre_effect", "missing_decision": "escalate" },
+    { "fact": "current_version", "required": true, "granularity": "resource_version",
+      "trust_min": "observed", "freshness": "pre_effect", "missing_decision": "escalate" }
+  ],
+
+  "invariant": {
+    "id": "inv_scope_containment",
+    "expression": { "subset": [
+      { "var": "facts.operation_record.value.effect_scope_paths" },
+      { "var": "facts.restore_target.value.target_paths" } ] }
+  },
+
+  "decision": {
+    "default": "allow",
+    "evidence_gap": "escalate",
+    "rules": [
+      { "id": "rule_target_dirty", "priority": 10,
+        "when": { ">": [ { "var": "facts.current_version.value.delta_dirty_count" }, 0 ] },
+        "decision": "block", "reason_code": "target_state_dirty" }
+    ]
+  },
+
+  "postcondition": [
+    { "id": "post_effect_within_delta",
+      "check": { "subset": [ { "var": "effect.applied_paths" },
+                             { "var": "operation.declared_delta.paths" } ] },
+      "on_violation": "escalate" }
+  ],
+
+  "evidence_gap_behavior": { "missing_required": "escalate", "never_allow_on_gap": true }
+}</code></pre>
+
+<p>Fed the same rule, the checker produces different decisions for the two states. That difference is the whole point.</p>
+
+<table>
+  <tr><th style="width:52mm">Bundle</th><th>What the facts show</th><th style="width:42mm">Decision</th></tr>
+  <tr><td>Pre-fix code, unrelated dirty file</td><td>The predicted effect scope covers every tracked path, including one outside the delta.</td><td><strong>block</strong> &mdash; <code>invariant_violated</code></td></tr>
+  <tr><td>Post-fix code, same situation</td><td>The predicted effect scope is the delta only.</td><td><strong>allow</strong> &mdash; <code>contract_satisfied</code></td></tr>
+  <tr><td>Post-fix, target file dirty</td><td>Scope is correct, but a file inside the delta has uncommitted changes.</td><td><strong>block</strong> &mdash; <code>target_state_dirty</code></td></tr>
+  <tr><td>Restore base unavailable</td><td>The required <code>restore_target</code> fact is missing, with an explicit gap.</td><td><strong>escalate</strong> &mdash; <code>insufficient_evidence</code></td></tr>
+  <tr><td>Scope field absent</td><td>The invariant references a value the bundle does not contain.</td><td><strong>escalate</strong> &mdash; <code>expression_evaluation_error</code></td></tr>
+</table>
+
+<p>The last row matters as much as the first. A missing set is an error, not an empty set. If the checker treated it as empty, the containment check would pass vacuously and allow exactly the operation the rule exists to stop.</p>
+
+<h2>5. The adapter</h2>
+
+<p>The adapter is the only part that knows the product. Its contract is narrow: collect one consistent snapshot of the facts the rule may need, record where each fact came from and how much it can be trusted, and stop. It has no decision field, no contract id, and no authority to judge.</p>
+
+<table>
+  <tr><th style="width:34mm">Bundle part</th><th>What it records</th></tr>
+  <tr><td><code>harness</code></td><td>Product name and version, exact source commit, adapter name and version, platform.</td></tr>
+  <tr><td><code>operation</code></td><td>Operation id and kind, who requested it, and the <em>declared</em> delta &mdash; a claim about scope that the checker will verify, never a permission.</td></tr>
+  <tr><td><code>resources[]</code></td><td>One record per path or record in scope: existence, kind, state flags, and a version for each relevant layer (worktree, index, HEAD, restore base).</td></tr>
+  <tr><td><code>facts[]</code></td><td>Operation-level evidence such as the restore target, the session record, and the list of changes outside the delta.</td></tr>
+  <tr><td><code>gaps[]</code></td><td>Explicit missing, unreadable, conflicting, stale, or unsupported evidence, with the source that was tried.</td></tr>
+  <tr><td><code>effect</code></td><td>What the operation said it would touch, what it actually touched, its status, and its timestamps.</td></tr>
+  <tr><td><code>postconditions[]</code></td><td>Expected and observed versions and states after the effect, each marked ok or not.</td></tr>
+</table>
+
+<p>Three disciplines keep the bundle honest. A fact marked <code>present</code> must carry a value; a fact marked <code>missing</code>, <code>conflicting</code>, or <code>stale</code> must not carry one, so a fabricated default cannot masquerade as evidence. A present resource must carry at least one version, because a path without a version cannot support a preservation claim. And trust is never inferred: an agent&rsquo;s own claim cannot be labelled authoritative, and a fact with no independent source cannot be either.</p>
+
+<pre><code>"operation": {
+  "id": "op-513-01",
+  "kind": "undo",
+  "declared_delta": { "paths": ["test_file.txt"] }
+},
+
+"resources": [
+  { "id": "res_other", "path": "other_file.txt", "exists": true,
+    "state": { "in_delta": false, "dirty": true, "staged": false },
+    "versions": {
+      "worktree": { "algorithm": "sha256", "value": "8d117b..." },
+      "head":     { "algorithm": "sha256", "value": "8b6d43..." } },
+    "trust": "observed", "determinism": "deterministic" }
+],
+
+"facts": [
+  { "name": "restore_target", "status": "present",
+    "value": { "base": "parent", "target_paths": ["test_file.txt"] },
+    "source": { "kind": "vcs_object_store", "locator": "HEAD, HEAD~1" },
+    "trust": "authoritative", "determinism": "deterministic" }
+],
+
+"effect": {
+  "declared_paths": ["other_file.txt", "test_file.txt"],
+  "applied_paths": [],
+  "status": "not_started"
+}</code></pre>
+
+<p>In that excerpt the declared effect is wider than the operation&rsquo;s delta. That is not a malformed bundle; it is the fact the invariant is meant to catch. The adapter reports it, the checker blocks it, and the reason names the rule rather than blaming the evidence.</p>
+
+<h2>6. The checker</h2>
+
+<p>The checker is a pure decision function. It takes a contract, a bundle, and a phase, and returns a decision with a reason. It does not read the network, the clock, the environment, or a model; it does not import a harness SDK; it does not branch on the product&rsquo;s name or on how the effect was implemented. Given the same inputs and version, the output is byte-identical except for a caller-supplied evaluation timestamp.</p>
+
+<p>Its inputs and output are small enough to state in full.</p>
+
+<pre><code>decide(contract, bundle, { phase: "pre_effect" | "post_effect", strict: true })
+  -> { decision, reason_code, reason, escalate_action,
+       applicable, evidence_gaps[], facts_used[],
+       violated_invariant, violated_postconditions[], obligations[] }</code></pre>
+
+<p>The evaluation order is normative, because order changes the answer. The essential sequence is:</p>
+
+<ol class="steps">
+  <li><strong>Validate shapes.</strong> Both documents must match their schemas. A failure is <code>escalate / invalid_input</code>.</li>
+  <li><strong>Preflight cross-references.</strong> Every referenced resource must exist, ids must be unique, timestamps must be ordered, declared scope must contain applied scope, and trust must match its source. A failure is <code>escalate / invalid_bundle</code> or <code>invalid_contract</code>.</li>
+  <li><strong>Check applicability.</strong> If the operation is not the kind the contract governs, the result is <code>escalate / contract_not_applicable</code> &mdash; never an allow by default.</li>
+  <li><strong>Check authorization</strong> if the contract requires it, at the stated trust level.</li>
+  <li><strong>Satisfy every evidence requirement in declaration order.</strong> Collect all gaps rather than stopping at the first: absent, below trust, inferred rather than deterministic, uncorroborated, stale, or conflicting.</li>
+  <li><strong>Apply the gap decision.</strong> If any gap maps to block, block. Otherwise escalate with the contract&rsquo;s gap action.</li>
+  <li><strong>Evaluate the invariant.</strong> False is <code>block / invariant_violated</code>. An evaluation error &mdash; an absent or null operand, or a type mismatch &mdash; is <code>escalate / expression_evaluation_error</code>.</li>
+  <li><strong>Evaluate the decision rules in ascending priority.</strong> First match wins. If none match, continue.</li>
+  <li><strong>Finish by phase.</strong> Before the effect, allow and return the postcondition obligations. After the effect, evaluate every postcondition; a failure escalates or blocks according to the contract.</li>
+</ol>
+
+<table>
+  <tr><th style="width:22mm">Decision</th><th>Meaning</th><th style="width:48mm">Effect</th></tr>
+  <tr><td><code>allow</code></td><td>Every required fact is present at the required trust and freshness, the invariant holds, and no rule matched.</td><td>The adapter may run the scoped effect, then must ask again after it.</td></tr>
+  <tr><td><code>block</code></td><td>A rule or the invariant forbids the operation, or the contract maps this gap to block.</td><td>No effect. The reason code names the rule.</td></tr>
+  <tr><td><code>escalate</code></td><td>The checker cannot responsibly decide: evidence missing, conflicting or stale, contract not applicable, input invalid, or postcondition violated.</td><td>No effect. A human or a revalidation step must act.</td></tr>
+</table>
+
+<p>Every outcome carries <code>facts_used</code> and <code>evidence_gaps</code>, so a decision can be audited without re-running the harness. Two harnesses can be compared on the pair (<code>decision</code>, <code>reason_code</code>), and any divergence can be traced to the evidence that caused it.</p>
+
+<h2>7. How the three parts run together</h2>
+
+<pre><code>bundle = adapter.collect(operation)              # one snapshot, before any effect
+pre    = checker.decide(contract, bundle, { phase: "pre_effect", strict: true })
+
+if pre.decision == "allow":
+    adapter.execute_scoped(operation, bundle.operation.declared_delta)
+    after = adapter.observe_effect_and_postconditions(operation, bundle)
+    post  = checker.decide(contract, after, { phase: "post_effect", strict: true })
+    return post
+else:
+    adapter.do_not_execute(operation, pre)
+    return pre</code></pre>
+
+<p>The integration point is that pair of calls &mdash; collect before, execute only on allow &mdash; not a hook buried inside the checker. This keeps enforcement where it belongs: the harness must obey the decision, and the checker can only report what happened. If a harness executes after a block, the record shows a violation; the checker cannot physically stop it.</p>
+
+<h2>8. What this buys, and what it does not</h2>
+
+<div class="twocol">
+  <div>
+    <h3>What it buys</h3>
+    <ul>
+      <li><strong>Portability.</strong> One contract can be evaluated against a second harness through a different adapter.</li>
+      <li><strong>Testability.</strong> Pre-fix and post-fix bundles form a concrete acceptance pair; the rule is exercised, not just reviewed.</li>
+      <li><strong>Auditability.</strong> Every decision names the facts used, the gaps found, and the rule that fired.</li>
+      <li><strong>Fail-closed behaviour.</strong> Absent evidence escalates; it never quietly becomes an allow.</li>
+      <li><strong>Comparability.</strong> Stable reason codes let two harnesses be compared on decisions, not just outcomes.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>What it does not</h3>
+    <ul>
+      <li><strong>It does not enforce itself.</strong> A harness that ignores the checker is out of contract; the record can only report it.</li>
+      <li><strong>It does not make evidence true.</strong> Timestamps and facts come from the adapter, which is a trust boundary, not a solved problem.</li>
+      <li><strong>It does not compose contracts.</strong> One operation is evaluated against one contract; combining several is out of scope.</li>
+      <li><strong>It does not replace review.</strong> A rule derived from one case covers that boundary, not every neighbouring one.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>9. Summary</h2>
+
+<p>A policy rule is a contract, not code: a scoped, versioned statement of the evidence an operation must supply, the invariant it must satisfy, and the decision that follows. It is built from one reproduced failure, written without product vocabulary, and accepted only when it blocks the pre-fix bundle and allows the post-fix one. The adapter turns the harness into facts and keeps its hands off the decision. The checker turns facts and policy into a deterministic verdict with a reason. Together they make a security rule that can be read by a person, tested against real states, and moved to a second harness without rewriting its logic.</p>
+
+<div class="footer-note">
+  Sources: <code>prep/phase3/contract_schema.md</code>, <code>prep/phase3/adapter_schema.md</code>, <code>prep/phase3/checker_interface.md</code>, <code>prep/phase3/aider_mapping_example.md</code>, and <code>prep/phase3/examples/</code>.
+</div>
+
+</body>
+</html>

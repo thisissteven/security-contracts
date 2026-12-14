@@ -1,0 +1,43 @@
+# command: python -m pytest tests/basic/test_repo.py::TestRepo::test_diffs_with_single_byte_encoding -q
+# base 39518804
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_repo.py::TestRepo::test_diffs_with_single_byte_encoding -q
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ TestRepo.test_diffs_with_single_byte_encoding ________________
+
+self = <tests.basic.test_repo.TestRepo testMethod=test_diffs_with_single_byte_encoding>
+
+    def test_diffs_with_single_byte_encoding(self):
+        with GitTemporaryDirectory():
+            encoding = "cp1251"
+    
+            repo = git.Repo()
+    
+            fname = Path("foo.txt")
+            fname.write_text("index\n", encoding=encoding)
+            repo.git.add(str(fname))
+    
+            # Make a change with non-ASCII symbols in the working dir
+            fname.write_text("АБВ\n", encoding=encoding)
+    
+            git_repo = GitRepo(InputOutput(encoding=encoding), None, ".")
+            diffs = git_repo.get_diffs()
+    
+            # check that all diff output can be converted to utf-8 for sending to model
+>           diffs.encode("utf-8")
+E           UnicodeEncodeError: 'utf-8' codec can't encode characters in position 234-236: surrogates not allowed
+
+tests\basic\test_repo.py:79: UnicodeEncodeError
+---------------------------- Captured stdout call -----------------------------
+Can't initialize prompt toolkit: Found xterm-256color, while expecting a 
+Windows console. Maybe try to run this program using "winpty" or run it in 
+cmd.exe instead. Or otherwise, in case of Cygwin, use the Python executable 
+that is compiled for Cygwin.
+---------------------------- Captured stderr call -----------------------------
+[92m14:42:47 - LiteLLM:WARNING[0m: get_model_cost_map.py:271 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+------------------------------ Captured log call ------------------------------
+WARNING  LiteLLM:get_model_cost_map.py:271 LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+=========================== short test summary info ===========================
+FAILED tests/basic/test_repo.py::TestRepo::test_diffs_with_single_byte_encoding
+1 failed in 4.68s

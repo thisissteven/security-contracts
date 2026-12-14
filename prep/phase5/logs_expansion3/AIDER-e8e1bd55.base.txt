@@ -1,0 +1,68 @@
+# command: python -m pytest tests/basic/test_editblock.py::TestUtils::test_new_file_created_in_same_folder -q
+# base 301c4265
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_editblock.py::TestUtils::test_new_file_created_in_same_folder -q
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ TestUtils.test_new_file_created_in_same_folder ________________
+
+self = <test_editblock.TestUtils testMethod=test_new_file_created_in_same_folder>
+
+        def test_new_file_created_in_same_folder(self):
+            edit = """
+    Here's the change:
+    
+    path/to/a/file2.txt
+    ```python
+    <<<<<<< SEARCH
+    =======
+    three
+    >>>>>>> REPLACE
+    ```
+    
+    another change
+    
+    path/to/a/file1.txt
+    ```python
+    <<<<<<< SEARCH
+    one
+    =======
+    two
+    >>>>>>> REPLACE
+    ```
+    
+    Hope you like it!
+    """
+    
+            edits = list(
+                eb.find_original_update_blocks(edit, valid_fnames=["path/to/a/file1.txt"])
+            )
+>           self.assertEqual(
+                edits,
+                [
+                    ("path/to/a/file2.txt", "", "three\n"),
+                    ("path/to/a/file1.txt", "one\n", "two\n"),
+                ],
+            )
+E           AssertionError: Lists differ: [('path/to/a/file1.txt', '', 'three\n'), ('path/to/a/file1[20 chars]\n')] != [('path/to/a/file2.txt', '', 'three\n'), ('path/to/a/file1[20 chars]\n')]
+E           
+E           First differing element 0:
+E           ('path/to/a/file1.txt', '', 'three\n')
+E           ('path/to/a/file2.txt', '', 'three\n')
+E           
+E           - [('path/to/a/file1.txt', '', 'three\n'),
+E           ?                  ^
+E           
+E           + [('path/to/a/file2.txt', '', 'three\n'),
+E           ?                  ^
+E           
+E              ('path/to/a/file1.txt', 'one\n', 'two\n')]
+
+tests\basic\test_editblock.py:488: AssertionError
+---------------------------- Captured stderr call -----------------------------
+[92m14:35:24 - LiteLLM:WARNING[0m: get_model_cost_map.py:271 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+------------------------------ Captured log call ------------------------------
+WARNING  LiteLLM:get_model_cost_map.py:271 LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+=========================== short test summary info ===========================
+FAILED tests/basic/test_editblock.py::TestUtils::test_new_file_created_in_same_folder
+1 failed in 5.54s

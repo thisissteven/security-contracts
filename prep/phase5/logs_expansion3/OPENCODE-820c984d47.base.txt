@@ -1,0 +1,260 @@
+# command: cd packages/core && bun test --timeout 30000 test/session-runner.test.ts
+# base c814f84c87
+
+== packages/core :: bun test --timeout 30000 test/session-runner.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:28:49.292] ERROR (#9118): 1494 |         fragmentFixture("text", "text-final", ["Recovered"]).completeEvents,
+1495 |       ]
+1496 |       yield* session.prompt({ sessionID, prompt: new Prompt({ text: "Continue" }), resume: false })
+1497 |       yield* session.resume(sessionID)
+1498 | 
+1499 |       expect(requests).toHaveLength(3)
+       ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 3
+Received length: 1
+
+      at toHaveLength (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1499:24
+
+[07:28:49.354] ERROR (#9456): 1524 |         overflow(),
+1525 |       ]
+1526 |       yield* session.prompt({ sessionID, prompt: new Prompt({ text: "Continue" }), resume: false })
+1527 |       yield* session.resume(sessionID)
+1528 | 
+1529 |       expect(requests).toHaveLength(3)
+       ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 3
+Received length: 1
+
+      at toHaveLength (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1529:24
+
+[07:28:49.415] ERROR (#9794): 1536 | 
+1537 |   it.effect("recovers once from a raw context overflow failure", () =>
+1538 |     Effect.gen(function* () {
+1539 |       const session = yield* setupOverflowRecovery
+1540 |       responseStream = Stream.fail(
+1541 |         new LLMError({
+                   ^
+LLM.Error: test.stream: prompt too long
+ module: "test",
+ method: "stream",
+ reason: InvalidRequestReason {
+  message: "prompt too long",
+  classification: "context-overflow",
+  _tag: "InvalidRequest",
+  retryable: [Getter],
+  "~effect/Schema/Class/LLM.Error.InvalidRequest": [Getter],
+  toString: [Function: toString],
+  pipe: [Function: pipe],
+},
+   _tag: "LLM.Error",
+
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1541:13
+      at SessionRunner.runTurn (C:\Users\Steven\replay2\opencode\packages\core\src\session\runner\llm.ts:297:7)
+      at SessionRunner.runTurn (definition) (C:\Users\Steven\replay2\opencode\packages\core\src\session\runner\llm.ts:149:35)
+      at SessionRunner.run (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:444:98)
+      at SessionRunner.run (definition) (C:\Users\Steven\replay2\opencode\packages\core\src\session\runner\llm.ts:305:24)
+
+204 | /** @internal */
+205 | export const causePrettyError = (original, annotations) => {
+206 |   const kind = typeof original;
+207 |   let error;
+208 |   if (original && kind === "object") {
+209 |     error = new globalThis.Error(causePrettyMessage(original), {
+                                 ^
+error: prompt too long
+ classification: "context-overflow",
+       _tag: "InvalidRequest",
+
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:209:28
+
+[07:28:49.488] ERROR (#10132): 1570 |         [LLMEvent.providerError({ message: "summary unavailable" })],
+1571 |       ]
+1572 |       yield* session.prompt({ sessionID, prompt: new Prompt({ text: "Continue" }), resume: false })
+1573 |       yield* session.resume(sessionID)
+1574 | 
+1575 |       expect(requests).toHaveLength(2)
+       ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 2
+Received length: 1
+
+      at toHaveLength (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1575:24
+
+[07:29:19.580] ERROR (#10470): 1598 |       streamGate = summaryGate
+1599 |       yield* Deferred.succeed(firstGate, undefined)
+1600 |       while (requests.length < 2) yield* Effect.yieldNow
+1601 | 
+1602 |       yield* session.interrupt(sessionID)
+1603 |       expect(yield* Fiber.await(run)).toMatchObject({ _tag: "Failure" })
+       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "_tag": "Failure",
++   "~effect/Effect/args": undefined,
+  }
+
+- Expected  - 1
++ Received  + 1
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1603:39
+
+
+test\session-runner.test.ts:
+1494 |         fragmentFixture("text", "text-final", ["Recovered"]).completeEvents,
+1495 |       ]
+1496 |       yield* session.prompt({ sessionID, prompt: new Prompt({ text: "Continue" }), resume: false })
+1497 |       yield* session.resume(sessionID)
+1498 | 
+1499 |       expect(requests).toHaveLength(3)
+       ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 3
+Received length: 1
+
+      at toHaveLength (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1499:24
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:723:15
+      at onExit (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:953:5)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:964:7
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:425:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:723:15
+(fail) SessionRunnerLLM > forces one compaction and retries after provider context overflow [76.88ms]
+1524 |         overflow(),
+1525 |       ]
+1526 |       yield* session.prompt({ sessionID, prompt: new Prompt({ text: "Continue" }), resume: false })
+1527 |       yield* session.resume(sessionID)
+1528 | 
+1529 |       expect(requests).toHaveLength(3)
+       ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 3
+Received length: 1
+
+      at toHaveLength (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1529:24
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:723:15
+      at onExit (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:953:5)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:964:7
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:425:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:723:15
+(fail) SessionRunnerLLM > persists a second context overflow after one recovery [53.29ms]
+1536 | 
+1537 |   it.effect("recovers once from a raw context overflow failure", () =>
+1538 |     Effect.gen(function* () {
+1539 |       const session = yield* setupOverflowRecovery
+1540 |       responseStream = Stream.fail(
+1541 |         new LLMError({
+                   ^
+error: test.stream: prompt too long
+ module: "test",
+ method: "stream",
+ reason: InvalidRequestReason {
+  message: "prompt too long",
+  classification: "context-overflow",
+  _tag: "InvalidRequest",
+  retryable: [Getter],
+  "~effect/Schema/Class/LLM.Error.InvalidRequest": [Getter],
+  toString: [Function: toString],
+  pipe: [Function: pipe],
+},
+   _tag: "LLM.Error",
+  cause: InvalidRequestReason {
+  message: "prompt too long",
+  classification: "context-overflow",
+  _tag: "InvalidRequest",
+  retryable: [Getter],
+  "~effect/Schema/Class/LLM.Error.InvalidRequest": [Getter],
+  toString: [Function: toString],
+  pipe: [Function: pipe],
+},
+
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1541:13
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:723:15
+      at onExit (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:953:5)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:964:7
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:425:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:723:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\Deferred.js:654:20)
+(fail) SessionRunnerLLM > recovers once from a raw context overflow failure [61.39ms]
+1570 |         [LLMEvent.providerError({ message: "summary unavailable" })],
+1571 |       ]
+1572 |       yield* session.prompt({ sessionID, prompt: new Prompt({ text: "Continue" }), resume: false })
+1573 |       yield* session.resume(sessionID)
+1574 | 
+1575 |       expect(requests).toHaveLength(2)
+       ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 2
+Received length: 1
+
+      at toHaveLength (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1575:24
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:723:15
+      at onExit (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:953:5)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:964:7
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:425:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:723:15
+(fail) SessionRunnerLLM > publishes the original overflow when recovery summarization fails [73.10ms]
+(fail) SessionRunnerLLM > interrupts overflow recovery while the summary provider is running [30000.28ms]
+  ^ this test timed out after 30000ms.
+
+# Unhandled error between tests
+-------------------------------
+1598 |       streamGate = summaryGate
+1599 |       yield* Deferred.succeed(firstGate, undefined)
+1600 |       while (requests.length < 2) yield* Effect.yieldNow
+1601 | 
+1602 |       yield* session.interrupt(sessionID)
+1603 |       expect(yield* Fiber.await(run)).toMatchObject({ _tag: "Failure" })
+       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "_tag": "Failure",
++   "~effect/Effect/args": undefined,
+  }
+
+- Expected  - 1
++ Received  + 1
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:1603:39
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\internal\effect.js:656:13
+      at runTasks (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\Scheduler.js:159:15)
+      at afterScheduled (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.74\node_modules\effect\dist\Scheduler.js:149:10)
+-------------------------------
+
+
+ 85 pass
+ 5 fail
+ 1 error
+ 238 expect() calls
+Ran 90 tests across 1 file. [41.54s]

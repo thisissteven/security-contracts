@@ -1,0 +1,137 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/cli/run/stream.transport.test.ts test/cli/run/scrollback.surface.test.ts
+# base 116a4e33ba
+
+== packages/opencode :: bun test --timeout 30000 test/cli/run/stream.transport.test.ts test/cli/run/scrollback.surface.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+
+test\cli\run\stream.transport.test.ts:
+36 |     }
+37 | 
+38 |     await Bun.sleep(10)
+39 |   }
+40 | 
+41 |   throw new Error("timed out waiting for value")
+                 ^
+error: timed out waiting for value
+      at waitFor (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:41:13)
+      at async <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:492:13)
+(fail) run stream transport > replays persisted main-session history during bootstrap when enabled [1005.96ms]
+36 |     }
+37 | 
+38 |     await Bun.sleep(10)
+39 |   }
+40 | 
+41 |   throw new Error("timed out waiting for value")
+                 ^
+error: timed out waiting for value
+      at waitFor (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:41:13)
+      at async <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:549:13)
+(fail) run stream transport > caps replayed bootstrap history to the configured number of messages [1003.18ms]
+36 |     }
+37 | 
+38 |     await Bun.sleep(10)
+39 |   }
+40 | 
+41 |   throw new Error("timed out waiting for value")
+                 ^
+error: timed out waiting for value
+      at waitFor (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:41:13)
+      at async <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:597:13)
+(fail) run stream transport > skips buffered pre-bootstrap deltas already covered by replay history [1010.56ms]
+36 |     }
+37 | 
+38 |     await Bun.sleep(10)
+39 |   }
+40 | 
+41 |   throw new Error("timed out waiting for value")
+                 ^
+error: timed out waiting for value
+      at waitFor (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:41:13)
+      at async <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:646:13)
+(fail) run stream transport > applies buffered pre-bootstrap deltas not yet persisted [1010.59ms]
+36 |     }
+37 | 
+38 |     await Bun.sleep(10)
+39 |   }
+40 | 
+41 |   throw new Error("timed out waiting for value")
+                 ^
+error: timed out waiting for value
+      at waitFor (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:41:13)
+      at async <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:695:27)
+(fail) run stream transport > preserves running footer state for resumed active sessions [1003.57ms]
+755 |       const state = await waitFor(() => {
+756 |         const item = ui.events.findLast((event) => event.type === "stream.subagent")
+757 |         return item?.type === "stream.subagent" ? item.state : undefined
+758 |       })
+759 | 
+760 |       expect(state.tabs).toEqual([])
+                               ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "callID": "call-1",
++     "description": "Explore run folder",
++     "label": "Explore",
++     "lastUpdatedAt": 2,
++     "partID": "task-1",
++     "sessionID": "child-1",
++     "status": "completed",
++     "title": "task",
++     "toolCalls": undefined,
++   },
++ ]
+
+- Expected  - 1
++ Received  + 13
+
+      at <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:760:26)
+(fail) run stream transport > drops completed historical subagent tabs during bootstrap [7.56ms]
+848 |           state.permissions.some((req) => req.id === "perm-1")
+849 |           ? state
+850 |           : undefined
+851 |       })
+852 | 
+853 |       expect(boot.tabs).toEqual([
+                              ^
+error: expect(received).toEqual(expected)
+
+@@ -1,7 +1,12 @@
+  [
+-   ObjectContaining {
+-     "description": "Pending permission",
++   {
++     "callID": "call-1",
++     "description": "Explore run folder",
+      "label": "Explore",
++     "lastUpdatedAt": 1,
++     "partID": "task-1",
+      "sessionID": "child-1",
+      "status": "running",
++     "title": undefined,
++     "toolCalls": undefined,
+    },
+
+- Expected  - 2
++ Received  + 7
+
+      at <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:853:25)
+(fail) run stream transport > bootstraps child tabs and resumed blocker input [3.91ms]
+36 |     }
+37 | 
+38 |     await Bun.sleep(10)
+39 |   }
+40 | 
+41 |   throw new Error("timed out waiting for value")
+                 ^
+error: timed out waiting for value
+      at waitFor (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:41:13)
+      at async <anonymous> (C:\Users\Steven\replay2\opencode\packages\opencode\test\cli\run\stream.transport.test.ts:1156:28)
+(fail) run stream transport > replays child events buffered during bootstrap once the tab is known [1016.85ms]
+
+ 26 pass
+ 8 fail
+ 81 expect() calls
+Ran 34 tests across 2 files. [12.85s]

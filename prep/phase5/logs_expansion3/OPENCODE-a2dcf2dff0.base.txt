@@ -1,0 +1,105 @@
+# command: cd packages/core && bun test --timeout 30000 test/session-execution.test.ts
+# base 7477e21b02
+
+== packages/core :: bun test --timeout 30000 -t wakes idle shell owners and delivers recovered notices exactly once|wakes the owner for a silent shell failure persisted before its completion notification|does not bypass a claimed owner's restart budget for a shell notice test/session-execution.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:35:49.158] ERROR (#2): 403 |       const restart = Context.get(context, SessionRestart.Service)
+404 |       const execution = Context.get(context, SessionExecution.Service)
+405 |       yield* restart.resumeSuspendedSessions
+406 |       yield* Effect.forEach([parent, child], execution.awaitIdle, { discard: true })
+407 | 
+408 |       expect(drained.toSorted()).toEqual([parent, child].toSorted())
+      ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "ses_background_recovery_child",
+-   "ses_background_recovery_parent",
+- ]
++ []
+
+- Expected  - 4
++ Received  + 1
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-execution.test.ts:408:34
+
+[07:35:49.191] ERROR (#289): 496 |         restarted,
+497 |       )
+498 |       yield* Context.get(context, SessionRestart.Service).resumeSuspendedSessions
+499 |       yield* Context.get(context, SessionExecution.Service).awaitIdle(sessionID)
+500 | 
+501 |       expect(drained).toEqual([sessionID])
+      ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "ses_background_completed_shell",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-execution.test.ts:501:23
+
+
+test\session-execution.test.ts:
+403 |       const restart = Context.get(context, SessionRestart.Service)
+404 |       const execution = Context.get(context, SessionExecution.Service)
+405 |       yield* restart.resumeSuspendedSessions
+406 |       yield* Effect.forEach([parent, child], execution.awaitIdle, { discard: true })
+407 | 
+408 |       expect(drained.toSorted()).toEqual([parent, child].toSorted())
+      ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "ses_background_recovery_child",
+-   "ses_background_recovery_parent",
+- ]
++ []
+
+- Expected  - 4
++ Received  + 1
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-execution.test.ts:408:34
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\internal\effect.js:928:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\internal\effect.js:462:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\internal\effect.js:422:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\internal\effect.js:701:13
+      at runTasks (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\Scheduler.js:160:15)
+      at afterScheduled (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\Scheduler.js:150:10)
+(fail) SessionRestart background recovery > wakes idle shell owners and delivers recovered notices exactly once [151.37ms]
+496 |         restarted,
+497 |       )
+498 |       yield* Context.get(context, SessionRestart.Service).resumeSuspendedSessions
+499 |       yield* Context.get(context, SessionExecution.Service).awaitIdle(sessionID)
+500 | 
+501 |       expect(drained).toEqual([sessionID])
+      ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "ses_background_completed_shell",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at toEqual (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-execution.test.ts:501:23
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\internal\effect.js:928:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\internal\effect.js:462:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\internal\effect.js:422:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.111\node_modules\effect\dist\internal\effect.js:781:15
+(fail) SessionRestart background recovery > wakes the owner for a silent shell failure persisted before its completion notification [31.45ms]
+
+ 1 pass
+ 31 filtered out
+ 2 fail
+ 10 expect() calls
+Ran 3 tests across 1 file. [6.26s]

@@ -3,9 +3,9 @@
   "generated": "2026-12-04",
   "scope": "20 additional A-eligible state-recovery failures selected from the existing 734-record corpus, excluding the 14 cases already in corpus v1.",
   "method": {
-    "corpus": "prep/phase5/remaining_index.jsonl (734 unique issue/PR records from 23 saved search files)",
+    "corpus": "prep/phase5/archive/remaining_index.jsonl (734 unique issue/PR records from 23 saved search files)",
     "scoring": "Keyword/mechanism score over title+body; 63 records scored >=12, 181 >=8, 377 >=5.",
-    "full_text": "69 highest-scoring records read in full in prep/phase5/dossier.md; 174 recovery-titled PRs mined separately.",
+    "full_text": "69 highest-scoring records read in full in prep/phase5/archive/dossier.md; 174 recovery-titled PRs mined separately.",
     "verification": "Timelines for 24 records; PR details for 20 fix PRs; metadata/file lists for 32 fix PRs; merge/base/head SHAs re-fetched 2026-12-04.",
     "selection": "Mechanism-first: boundary/ownership/atomicity/staleness/scope, then evidence quality (deterministic repro, fix commit, regression test), then harness and mechanism diversity. No grade was lowered to fill the quota."
   },

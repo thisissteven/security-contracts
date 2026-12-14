@@ -1,0 +1,6 @@
+# command: python -m pytest tests/basic/test_main.py::TestMain::test_argv_file_respects_git -q
+# fix bc1272f0
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_main.py::TestMain::test_argv_file_respects_git -q
+
+.                                                                        [100%]
+1 passed in 1.84s

@@ -1,0 +1,11 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/session/prompt.test.ts
+# fix 748fcb7ebd
+
+== packages/opencode :: bun test --timeout 30000 -t loop exits without an LLM request for interrupted orphan tool calls test/session/prompt.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 1 pass
+ 53 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [2.17s]

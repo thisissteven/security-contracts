@@ -1,0 +1,146 @@
+# command: python -m pytest tests/basic/test_editblock.py::TestUtils::test_create_new_file_with_other_file_in_chat -q
+# base 85f23b34
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_editblock.py::TestUtils::test_create_new_file_with_other_file_in_chat -q
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________ TestUtils.test_create_new_file_with_other_file_in_chat ____________
+
+self = <test_editblock.TestUtils testMethod=test_create_new_file_with_other_file_in_chat>
+
+        def test_create_new_file_with_other_file_in_chat(self):
+            # https://github.com/Aider-AI/aider/issues/2258
+            with GitTemporaryDirectory():
+                # Create a few temporary files
+                file1 = "file.txt"
+    
+                with open(file1, "w", encoding="utf-8") as f:
+                    f.write("one\ntwo\nthree\n")
+    
+                files = [file1]
+    
+                # Initialize the Coder object with the mocked IO and mocked repo
+                coder = Coder.create(self.GPT35, "diff", io=InputOutput(yes=True), fnames=files)
+    
+                def mock_send(*args, **kwargs):
+                    coder.partial_response_content = f"""
+    Do this:
+    
+    newfile.txt
+    <<<<<<< SEARCH
+    =======
+    creating a new file
+    >>>>>>> REPLACE
+    
+    """
+                    coder.partial_response_function_call = dict()
+                    return []
+    
+                coder.send = mock_send
+    
+                # Call the run method with a message
+                coder.run(with_message="hi")
+    
+                content = Path(file1).read_text(encoding="utf-8")
+>               self.assertEqual(content, "one\ntwo\nthree\n")
+E               AssertionError: 'one\ntwo\nthree\ncreating a new file\n' != 'one\ntwo\nthree\n'
+E                 one
+E                 two
+E                 three
+E               - creating a new file
+
+tests\basic\test_editblock.py:379: AssertionError
+---------------------------- Captured stdout call -----------------------------
+Can't initialize prompt toolkit: Found xterm-256color, while expecting a 
+Windows console. Maybe try to run this program using "winpty" or run it in 
+cmd.exe instead. Or otherwise, in case of Cygwin, use the Python executable 
+that is compiled for Cygwin.
+Do this:                                                                       
+
+                          newfile.txt <<<<<<< SEARCH                           
+
+creating a new file                                                            
+
+▌ ▌ ▌ ▌ ▌ ▌ ▌ REPLACE                                                        
+
+Committing file.txt before applying edits.
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 0.2 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 0.5 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 1.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 2.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 4.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 8.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 16.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 32.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 0.2 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 0.5 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 1.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 2.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 4.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 8.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 16.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 32.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Failed to generate commit message!
+Commit 73a12c4 (no commit message provided)
+Applied edit to file.txt
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 0.2 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 0.5 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 1.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 2.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 4.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 8.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 16.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 32.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 0.2 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 0.5 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 1.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 2.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 4.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 8.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 16.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Retrying in 32.0 seconds...
+litellm.InternalServerError: InternalServerError: OpenAIException - Invalid port: ':1]'
+Failed to generate commit message!
+Commit 82dfe47 (no commit message provided)
+---------------------------- Captured stderr call -----------------------------
+[92m14:35:54 - LiteLLM:WARNING[0m: get_model_cost_map.py:271 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+------------------------------ Captured log call ------------------------------
+WARNING  LiteLLM:get_model_cost_map.py:271 LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+=========================== short test summary info ===========================
+FAILED tests/basic/test_editblock.py::TestUtils::test_create_new_file_with_other_file_in_chat
+1 failed in 261.76s (0:04:21)

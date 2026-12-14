@@ -1,0 +1,34 @@
+# command: python -m pytest tests/basic/test_editblock.py::TestUtils::test_find_filename -q
+# base a716fda8
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_editblock.py::TestUtils::test_find_filename -q
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________________ TestUtils.test_find_filename _________________________
+
+self = <test_editblock.TestUtils testMethod=test_find_filename>
+
+    def test_find_filename(self):
+        fence = ("```", "```")
+        valid_fnames = ["file1.py", "file2.py", "dir/file3.py", "\windows\__init__.py"]
+    
+        # Test with filename on a single line
+        lines = ["file1.py", "```"]
+        self.assertEqual(eb.find_filename(lines, fence, valid_fnames), "file1.py")
+    
+        # Test with filename in fence
+        lines = ["```python", "file3.py", "```"]
+>       self.assertEqual(eb.find_filename(lines, fence, valid_fnames), "dir/file3.py")
+E       AssertionError: 'file3.py' != 'dir/file3.py'
+E       - file3.py
+E       + dir/file3.py
+E       ? ++++
+
+tests\basic\test_editblock.py:29: AssertionError
+---------------------------- Captured stderr call -----------------------------
+[92m14:44:44 - LiteLLM:WARNING[0m: get_model_cost_map.py:271 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+------------------------------ Captured log call ------------------------------
+WARNING  LiteLLM:get_model_cost_map.py:271 LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: Invalid port: ':1]'. Falling back to local backup.
+=========================== short test summary info ===========================
+FAILED tests/basic/test_editblock.py::TestUtils::test_find_filename - Asserti...
+1 failed in 4.35s

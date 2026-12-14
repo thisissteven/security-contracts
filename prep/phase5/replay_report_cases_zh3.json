@@ -1,0 +1,304 @@
+{
+  "AIDER-a9fe4532c": {
+    "title": "被 .aiderignore 排除的文件仍然会被加入聊天",
+    "what": "当某个文件命中 `.aiderignore`，但它是从命令行给出的，或用 `/add` 添加的，Aider 仍然会把它加进来。",
+    "impact": "被忽略的文件会被发送给模型并可能被修改，用户写下的保护规则被悄悄绕过。",
+    "steps": [
+      "创建 `.aiderignore`，内容为 `secret.txt`。",
+      "用 `aider secret.txt` 启动 Aider，或在会话中执行 `/add secret.txt`。"
+    ],
+    "expected": "被 `.aiderignore` 覆盖的文件不得进入聊天，无论是在启动时传入还是之后添加。",
+    "why": "coder 在构造 `GitRepo` 之前就把初始文件名写进了 `abs_fnames`，所以忽略过滤器从未看到它们；`/add` 在展开路径时也没有查询这个过滤器。",
+    "fix": "先构造仓库，再把初始文件名交给 `filter_ignored_files`；让 `/add` 跳过被同一过滤器拒绝的路径。仓库搜索也改为容忍路径缺失，而不是抛出异常。",
+    "test": "修复新增了 `tests/test_coder.py::TestCoder::test_skip_aiderignored_files` 和 `tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file`。两者在父提交上失败，在修复提交上通过。",
+    "controls": "不匹配 `.aiderignore` 的普通文件仍然会被加入；过滤器只拒绝匹配的路径。",
+    "note": "修复提交 a9fe4532c7 是默认分支（Aider main）的祖先。在父提交 5e60417e5d 和修复提交 a9fe4532c7 上重放。"
+  },
+  "AIDER-c1e55614": {
+    "title": "Git 作者名改了之后，/undo 会拒绝这次提交",
+    "what": "`/undo` 报告说最后一次提交不是 Aider 做的，可它的哈希正是 Aider 为本次会话记录的那次提交。",
+    "impact": "改过 Git 用户名的用户无法撤销 Aider 的提交，而它建议的 `git reset --hard HEAD^` 是有破坏性的。",
+    "steps": [
+      "设置一个不以 ` (aider)` 结尾的 Git 作者名。",
+      "让 Aider 做一次提交。",
+      "执行 `/undo`。"
+    ],
+    "expected": "撤销必须接受 Aider 为本次对话记录的那个确切提交，不管 Git 如何渲染作者名。",
+    "why": "`cmd_undo` 同时要求提交哈希匹配、且作者名以 ` (aider)` 结尾；而名字后缀并不是可靠的作者身份记录。",
+    "fix": "去掉作者名判断，只依据 `last_aider_commit_hash` 判断归属。",
+    "test": "修复更新了 `aider/tests/test_commands.py::TestCommands::test_cmd_undo_with_dirty_files_not_in_last_commit`。它在父提交上以拒绝提示失败，在修复提交上通过。",
+    "controls": "并非本次对话记录的提交仍然会被拒绝；被移除的只是基于名字的那部分检查。",
+    "note": "修复提交 c1e55614f7 是默认分支（Aider main）的祖先。在父提交 ea97d08449 和修复提交 c1e55614f7 上重放。"
+  },
+  "AIDER-a57d9e55": {
+    "title": "无法创建 Git 主目录时 Aider 会崩溃",
+    "what": "用一个新的项目名启动 Aider 时，如果主目录或项目目录无法创建，会抛出一个未捕获的 `OSError`。",
+    "impact": "Aider 在会话开始前就退出了，用户看到的是一段 Python 调用栈，而不是原因。",
+    "steps": [
+      "让目标主目录或项目目录不可写。",
+      "启动 Aider 并选择一个新项目名。"
+    ],
+    "expected": "无法创建的目录必须作为错误被报告出来并受控退出，而不是打出调用栈。",
+    "why": "`setup_git_home` 直接调用 `mkdir` 和 `chdir`，无论走已有项目路径还是新项目路径，都没有处理 `OSError`。",
+    "fix": "把两条目录创建路径都包进 `try/except OSError`，报告 `Error creating directory: ...`，并返回 `None`，让启动可以干净地停下。",
+    "test": "修复新增了 `tests/basic/test_main.py::TestMain::test_setup_git_home_directory_creation_error`。模拟对象抛出 `OSError: Permission denied`；测试在父提交上失败，在修复提交上通过。",
+    "controls": "可写的目录仍然会被设为工作目录并照旧返回。",
+    "note": "修复提交 a57d9e55d6 是默认分支（Aider main）的祖先。在父提交 2192a5efb2 和修复提交 a57d9e55d6 上重放。"
+  },
+  "AIDER-1a5a6186": {
+    "title": "git 命令不可用时 Aider 会崩溃",
+    "what": "当 `PATH` 里找不到 `git` 时，`git.Repo.init` 抛出 `GitCommandNotFound`，Aider 带着调用栈退出，而不是报告它无法创建仓库。",
+    "impact": "在没装 Git 的机器上 Aider 无法启动，用户拿到的是一段内部调用栈，而不是能照着处理的消息。",
+    "steps": [
+      "把 `git` 从 `PATH` 中移除。",
+      "在一个不是仓库的目录里启动 Aider。"
+    ],
+    "expected": "缺少 `git` 程序必须作为普通的启动错误被报告，不应抛出未捕获的异常。",
+    "why": "`make_new_repo` 只捕获 `gitdb.exc.ODBError`；`git.exc.GitCommandNotFound` 属于另一个异常类，就这样漏了出去。",
+    "fix": "在 `make_new_repo` 中捕获 `(gitdb.exc.ODBError, git.exc.GitCommandNotFound)`，并报告 `Unable to create git repo`。",
+    "test": "修复新增了 `tests/basic/test_main.py::TestMain::test_main_exit_with_git_command_not_found`。它在父提交上失败，在修复提交上通过。",
+    "controls": "能够创建的仓库仍然正常启动；只有缺少程序这条路径发生了变化。",
+    "note": "修复提交 1a5a618608 是默认分支（Aider main）的祖先。在父提交 653f0c77ef 和修复提交 1a5a618608 上重放。"
+  },
+  "AIDER-e8e1bd55": {
+    "title": "同目录下的新文件被解析成对兄弟文件的编辑",
+    "what": "一个用于在已有文件旁边创建新文件的 SEARCH/REPLACE 块，会被应用到这个已有文件上；新文件从未被创建。",
+    "impact": "请求的文件没有创建，同目录下一个无关的文件反而被修改了。",
+    "steps": [
+      "把 `path/to/a/file1.txt` 放进聊天。",
+      "为 `path/to/a/file2.txt` 输出一个 SEARCH 部分为空的新文件块。"
+    ],
+    "expected": "SEARCH 部分为空的块表示创建文件，不得被重定向到某个已有文件。",
+    "why": "`find_original_update_blocks` 总是把 `valid_fnames` 传给 `find_filename`，于是模糊匹配更倾向于选择已有的兄弟文件，而不是新名字。",
+    "fix": "如果 SEARCH 标记之后的那一行是分隔线，就不带 `valid_fnames` 调用 `find_filename`，把该块标记为新文件。",
+    "test": "修复新增了 `tests/basic/test_editblock.py::TestUtils::test_new_file_created_in_same_folder`。在父提交上它解析出的块指向兄弟文件并因此失败，在修复提交上通过。",
+    "controls": "普通的编辑块仍然会解析到块中指定的已有文件。",
+    "note": "修复提交 e8e1bd556f 是默认分支（Aider main）的祖先。在父提交 301c4265b7 和修复提交 e8e1bd556f 上重放。"
+  },
+  "AIDER-c71a92ac": {
+    "title": "原始内容为空的新文件会转而重试到另一个文件上",
+    "what": "创建新文件的请求会失败，并且这次编辑会重试到一个已经在聊天里的无关文件上。",
+    "impact": "文件没有创建，而重试可能改错文件。",
+    "steps": [
+      "让另一个文件留在聊天里。",
+      "让 Aider 用一个空的 SEARCH 部分创建新文件。"
+    ],
+    "expected": "当原始内容为空、而聊天里恰好还有另一个文件时，新文件块也必须成功。",
+    "why": "`if not new_content:` 把空结果当成了替换失败，即使这个块就是一个合法的、原始内容为空的新文件。",
+    "fix": "只有在 `original.strip()` 非空时才进入兜底循环，这样原始内容为空的新文件会被直接写入。",
+    "test": "修复新增了 `tests/basic/test_editblock.py::TestUtils::test_create_new_file_with_other_file_in_chat`。它在父提交上失败，在修复提交上通过。",
+    "controls": "真正失败的替换仍然会去尝试聊天里的其他文件。",
+    "note": "修复提交 c71a92ac84 是默认分支（Aider main）的祖先。在父提交 85f23b3408 和修复提交 c71a92ac84 上重放。"
+  },
+  "AIDER-5c92491b": {
+    "title": "无法按 UTF-8 解码的 Git 路径会让启动自检崩溃",
+    "what": "当仓库里的路径无法解码时，会抛出 `UnicodeDecodeError`；Aider 打出的是原始的编码器错误，而不是一句清楚的仓库提示。",
+    "impact": "启动因编码错误失败，而用户没有被告知问题出在仓库路径的编码上。",
+    "steps": [
+      "创建一个路径不是合法 UTF-8 的仓库。",
+      "运行仓库自检。"
+    ],
+    "expected": "无法解码的路径必须连同期望的文件系统编码一起报告出来，不能表现为一段内部调用栈。",
+    "why": "`sanity_check_repo` 捕获了 `ANY_GIT_ERROR`，但没有捕获 `UnicodeDecodeError`——后者是在 GitPython 解码路径时抛出的。",
+    "fix": "单独捕获 `UnicodeDecodeError`，并报告期望的编码以及内部错误。",
+    "test": "修复新增了 `tests/basic/test_sanity_check_repo.py::test_sanity_check_repo_with_corrupt_index`。它期望那句清楚的提示，在父提交上失败，在修复提交上通过。",
+    "controls": "合法仓库仍然能通过自检；其他 Git 错误的处理方式保持不变。",
+    "note": "修复提交 5c92491bc0 是默认分支（Aider main）的祖先。在父提交 083605e2d7 和修复提交 5c92491bc0 上重放。"
+  },
+  "AIDER-bc1272f0": {
+    "title": "被 Git 忽略的文件，用 --file 传入时依然会被加入",
+    "what": "即使 `.gitignore` 排除了某个文件，`aider --file not_in_git.txt` 仍会把它加入聊天。",
+    "impact": "被忽略的文件被发送给模型，而警告与“文件确实在聊天里”这一事实相互矛盾。",
+    "steps": [
+      "初始化一个仓库，并把 `not_in_git.txt` 写进 `.gitignore`。",
+      "运行 `aider --file not_in_git.txt`。"
+    ],
+    "expected": "被 Git 忽略的文件不得仅仅因为出现在命令行上就被接纳。",
+    "why": "gitignore 那个分支只打印了一条警告，但没有跳过该文件，所以循环仍然把它加进了 `abs_fnames`。",
+    "fix": "在 gitignore 警告之后加上 `continue`，使该文件不被加入。",
+    "test": "修复新增了 `tests/basic/test_main.py::TestMain::test_argv_file_respects_git`。它在父提交上失败（`not_in_git.txt` 出现在 `abs_fnames` 中），在修复提交上通过。",
+    "controls": "受跟踪的文件仍然能通过 `--file` 加载，`--no-gitignore` 仍然可以关闭该过滤器。",
+    "note": "修复提交 bc1272f029 是默认分支（Aider main）的祖先。在父提交 0049e78250 和修复提交 bc1272f029 上重放。"
+  },
+  "AIDER-bfaad12c": {
+    "title": "非 UTF-8 仓库的 diff 无法编码后发给模型",
+    "what": "`repo.get_diffs()` 返回的文本含有代理字符（surrogates），按 UTF-8 编码时会抛出 `UnicodeEncodeError`。",
+    "impact": "在模型看到 diff 之前这一轮就失败了，用户没法在这个仓库上继续工作。",
+    "steps": [
+      "创建一个仓库，其中某个文件使用单字节编码，例如 latin-1。",
+      "从该仓库请求 diff。"
+    ],
+    "expected": "无论仓库用什么编码，Aider 发给模型的每一份 diff 都必须能按 UTF-8 编码。",
+    "why": "`git diff` 由 GitPython 用默认的文本解码处理，而不是仓库的 `io.encoding`，于是字符串里留下了代理转义字符。",
+    "fix": "在三处 diff 路径上都改为以 `stdout_as_string=False` 取回字节，并用 `self.io.encoding, \"replace\"` 解码。",
+    "test": "修复新增了 `tests/basic/test_repo.py::TestRepo::test_diffs_with_single_byte_encoding`。父提交上抛出 `UnicodeEncodeError`，修复提交上通过。",
+    "controls": "UTF-8 仓库产生的 diff 与之前相同；只有解码这一步发生变化。",
+    "note": "修复提交 bfaad12cac 是默认分支（Aider main）的祖先。在父提交 395188043b 和修复提交 bfaad12cac 上重放。"
+  },
+  "AIDER-66e9c383": {
+    "title": "带围栏的文件名被匹配成截断的名字，而不是已知路径",
+    "what": "当唯一已知的文件是 `dir/file3.py` 时，`find_filename` 返回的是 `file3.py`，于是编辑块指向了一个并不存在的路径。",
+    "impact": "编辑块被应用到错误的路径上，或者直接失败，用户只能手动改正文件名。",
+    "steps": [
+      "把 `valid_fnames` 设为 `dir/file3.py`。",
+      "用一个包含 `file3.py` 的围栏调用 `find_filename`。"
+    ],
+    "expected": "当某个已知文件与写出的名字匹配时，`find_filename` 必须返回那个已知路径。",
+    "why": "该函数在做精确匹配和模糊匹配之前就直接返回了唯一的候选，而且它的模糊阈值低到足以接受一个不完整的名字。",
+    "fix": "去掉“只有一个候选就立刻返回”的快路径，把模糊阈值提高到 0.8，只有在匹配之后才退回使用第一个候选。",
+    "test": "修复更新了 `tests/basic/test_editblock.py::TestUtils::test_find_filename`。父提交返回 `file3.py`，修复提交返回 `dir/file3.py`。",
+    "controls": "精确名字和无歧义的模糊匹配仍然能解析；未知名字不会凭空造出一个路径。",
+    "note": "修复提交 66e9c3834a 是默认分支（Aider main）的祖先。在父提交 a716fda897 和修复提交 66e9c3834a 上重放。"
+  },
+  "OPENCODE-c29392d085": {
+    "title": "被打断的 shell 输出会从工具结果里丢掉",
+    "what": "当一个 bash 工具被中止时，模型只收到 `Tool execution aborted`；中止之前产生的输出丢失了。",
+    "impact": "模型丢掉了它要的证据，可能重复执行命令，或者得出错误结论。",
+    "steps": [
+      "启动一条长时间运行的 shell 命令。",
+      "在它运行期间取消这一轮。",
+      "检查回送给模型的工具片段。"
+    ],
+    "expected": "中止之前产生的输出必须仍然对模型可用，同时这一轮仍要报告它被打断了。",
+    "why": "清理逻辑把每个未完成的工具标记为“出错且无输出”，而 `toModelMessages` 把每个出错片段都映射成 `output-error`。",
+    "fix": "在 metadata 中标记被打断的工具，保留 `metadata.output`，当被打断的输出是字符串时发出 `output-available`。",
+    "test": "修复新增了 `session.message-v2.toModelMessage > forwards partial bash output for aborted tool calls`，并更新了处理器清理测试。两者在父提交上失败，在修复提交上通过。",
+    "controls": "被打断但没有捕获到输出的工具，仍然报告为错误，而不是凭空给出一个结果。",
+    "note": "修复提交 c29392d085 是默认分支（OpenCode dev）的祖先。在父提交 46f243fea7 和修复提交 c29392d085 上重放。"
+  },
+  "OPENCODE-ca28dd02ec": {
+    "title": "压缩会摘要最近的尾部，而不是原样保留",
+    "what": "压缩之后，最近几轮要么缺失，要么被改写了；反复压缩会丢掉更多尾部内容。",
+    "impact": "模型在没有最近交流的情况下继续，而之后的压缩会把丢失放大。",
+    "steps": [
+      "在设置 `tail_turns` 和 `preserve_recent_tokens` 的情况下运行压缩。",
+      "检查摘要之后保留的消息，以及输入给摘要的内容。"
+    ],
+    "expected": "配置的最近若干轮必须在压缩后逐字保留，且不得被折进摘要里。",
+    "why": "尾部被序列化进了摘要提示，而不是被保留下来；而 `filterCompacted` 也没有一个稳定的消息 ID 可用来截断。",
+    "fix": "记录一个 `tail_start_id` 消息 ID，逐字保留尾部，从该 ID 处过滤，并停止把尾部序列化进摘要提示。",
+    "test": "修复在 `session/compaction.test.ts` 和 `session/messages-pagination.test.ts` 中新增或更新了九个测试，包括 `persists tail_start_id for retained recent turns` 和 `MessageV2.filterCompacted > retains original tail...`。它们在父提交上全部失败，在修复提交上通过。",
+    "controls": "`tail_turns` 设为 0 时不保留任何尾部；头部仍照旧被摘要。",
+    "note": "修复提交 ca28dd02ec 是默认分支（OpenCode dev）的祖先。在父提交 2017dc165c 和修复提交 ca28dd02ec 上重放。"
+  },
+  "OPENCODE-e76cf967e6": {
+    "title": "被取消的助手消息永远不会被收尾",
+    "what": "如果取消发生在处理器正在创建的时候，助手消息既没有完成时间也没有错误，之后读取的人看到的是一个没做完的轮次。",
+    "impact": "会话里留下一条永远不完成的助手消息，下一轮看到的也是过期状态。",
+    "steps": [
+      "让 `SessionProcessor.create` 阻塞住。",
+      "在创建过程中取消该提示。"
+    ],
+    "expected": "每一条已经开始过的助手消息，都必须在这一轮结束前完成，或被标记为失败。",
+    "why": "收尾逻辑挂在处理副作用上，却没有挂在 `processor.create` 上，所以在创建期间发生的中断绕过了它。",
+    "fix": "用 `Effect.onInterrupt(finalizeInterruptedAssistant)` 包住 `processor.create` 和这一轮的副作用，由它设置中止错误和完成时间。",
+    "test": "修复在 `session/prompt.test.ts` 中新增了 `finalizes assistant when cancelled before processor creation completes`。它在父提交上失败（对缺失的完成时间做 `toBeNumber`），在修复提交上通过。",
+    "controls": "正常的一轮仍然只完成一次，并记录自己的完成时间。",
+    "note": "修复提交 e76cf967e6 是默认分支（OpenCode dev）的祖先。在父提交 c2723b5ea0 和修复提交 e76cf967e6 上重放。"
+  },
+  "OPENCODE-748fcb7ebd": {
+    "title": "被清理标记为中断的工具会让运行循环继续转",
+    "what": "中止之后，即使最后一条助手消息里只剩下清理逻辑已标记为中断的工具，会话仍然会再发一次模型请求。",
+    "impact": "会话在中止后继续空转，多花一次请求，重新进入用户已经取消的工作。",
+    "steps": [
+      "中断一次工具调用。",
+      "让运行循环检查最后一条助手消息里是否还有待处理的工具。"
+    ],
+    "expected": "一个被中断的孤立工具，不得被当作仍需要模型响应的待办工作。",
+    "why": "`hasToolCalls` 会把每一个非 provider 的工具片段都算进去，包括被清理逻辑用 `metadata.interrupted` 标记过的错误片段。",
+    "fix": "排除那些状态为 `error` 且 metadata 标记为已中断的片段；退出时记录这个孤立工具。",
+    "test": "修复在 `session/prompt.test.ts` 中新增了 `loop exits without an LLM request for interrupted orphan tool calls`。它在父提交上失败，在修复提交上通过。",
+    "controls": "真正待处理的工具仍然会让循环继续，以便把结果送回去。",
+    "note": "修复提交 748fcb7ebd 是默认分支（OpenCode dev）的祖先。在父提交 d5f397a2da 和修复提交 748fcb7ebd 上重放。"
+  },
+  "OPENCODE-5970c12d90": {
+    "title": "恢复交互式运行时不重放会话历史",
+    "what": "当一次 CLI 运行重新连接到已有会话时，回滚缓冲区是空的；启动期间缓冲的早期消息和事件始终没有出现。",
+    "impact": "用户看到的是空白或不完整的对话，无法判断重连之前发生了什么。",
+    "steps": [
+      "对一个已有历史的会话启动一次交互式运行。",
+      "检查启动完成后的回滚缓冲区。"
+    ],
+    "expected": "恢复的会话必须显示已持久化的历史，并且启动期间到达的每个事件都恰好应用一次。",
+    "why": "启动时只拉取了很小的子代理窗口，既没有重放已持久化的消息，也没有在确定标签页之前缓冲实时事件。",
+    "fix": "新增 `session-replay.ts`，用于拉取并归并已持久化的历史、在启动期间缓冲实时事件，并在确定标签页后应用它们；重放数量上限可配置。",
+    "test": "修复新增了八个 `run stream transport` 用例，包括 `replays persisted main-session history during bootstrap when enabled` 和 `replays child events buffered during bootstrap once the tab is known`。它们在父提交上全部失败，在修复提交上通过。",
+    "controls": "没有历史的新会话仍然以空白开始；重放被限制在配置的消息条数内。",
+    "note": "修复提交 5970c12d90 是默认分支（OpenCode dev）的祖先。在父提交 116a4e33ba 和修复提交 5970c12d90 上重放。"
+  },
+  "OPENCODE-42a3cf9645": {
+    "title": "新的提示被接纳在一次尚未提交的回退之上",
+    "what": "在一次回退被暂存之后，发送新提示会从旧的、越过边界的那个历史开始，而不是从回退后的边界开始。",
+    "impact": "模型基于用户已经回退掉的历史作答，这次回退实际上被绕过了。",
+    "steps": [
+      "暂存一次回退。",
+      "在不提交该回退的情况下调用 `SessionV2.prompt`。"
+    ],
+    "expected": "暂存的回退必须在接纳新输入之前被提交，或者这次提示必须被拒绝。",
+    "why": "`prompt` 取到了会话，却忽略了 `session.revert`，所以暂存的边界在解析提示之前没有生效。",
+    "fix": "如果存在 `session.revert`，就先调用 `SessionRevert.commit(session)`，再解析提示。",
+    "test": "修复新增了 `SessionV2.prompt > commits a staged revert before admitting a new prompt`。它在父提交上失败，在修复提交上通过。",
+    "controls": "没有暂存回退的提示仍然对当前会话正常解析。",
+    "note": "修复提交 42a3cf9645 是默认分支（OpenCode dev）的祖先。在父提交 04c6bed240 和修复提交 42a3cf9645 上重放。"
+  },
+  "OPENCODE-a2dcf2dff0": {
+    "title": "恢复出来的 shell 结果不会唤醒所属会话",
+    "what": "重启之后，一条已完成或已失败的后台 shell 会被记录下来，但会话仍处于空闲状态，模型永远看不到结果。",
+    "impact": "会话在重启后一直空闲，后台结果始终没有送达。",
+    "steps": [
+      "在完成通知之前持久化一条 shell 结果。",
+      "重启并运行挂起会话恢复。"
+    ],
+    "expected": "恢复出来的 shell 结果必须恰好唤醒所属会话一次，并且不得绕过已被认领会话的重启预算。",
+    "why": "`recoverShell` 总是传入 `resume: false`，而且子会话的认领在挂起集合计算之前就被释放了。",
+    "fix": "把子会话纳入挂起集合，在集合构建之后再释放认领，在子代理之前先接纳 shell 结果，并且只在会话处于挂起状态时才传 `resume: false`。",
+    "test": "修复在 `packages/core/test/session-execution.test.ts` 中新增了三个用例，包括 `wakes the owner for a silent shell failure persisted before its completion notification`。它们在父提交上失败，在修复提交上通过。",
+    "controls": "仍在活动的会话不会被恢复两次；已被认领的属主会保留自己的重启预算。",
+    "note": "修复提交 a2dcf2dff0 是默认分支（OpenCode dev）的祖先。在父提交 7477e21b02 和修复提交 a2dcf2dff0 上重放。"
+  },
+  "OPENCODE-d484f070d1": {
+    "title": "文件名里用了不换行空格时读取会失败",
+    "what": "当真实文件名里含有不换行空格（non-breaking space）时，读取 `foo bar.txt` 会失败，工具把它报告为文件不存在。",
+    "impact": "代理读不到一个用户明明看得到的文件，还可能据此断定它不存在。",
+    "steps": [
+      "创建一个文件名中含不换行空格的文件。",
+      "用普通空格写同样的名字调用 `read`。"
+    ],
+    "expected": "仅在不换行空格上有差异的唯一同级文件可以被找回；有歧义的匹配或目录则不行。",
+    "why": "读取工具只解析字面路径，遇到 `NotFound` 时也只是报告文件缺失。",
+    "fix": "在 `NotFound` 时，尝试一个把不换行空格规范化后的备选路径，对它完成解析和授权，并返回实际路径；有歧义的匹配和目录一律拒绝。",
+    "test": "修复在 `packages/core/test/tool-read.test.ts` 中新增了 `recovers a unique file whose non-breaking spaces differ`、`does not recover ambiguous files` 和 `does not recover a directory`。第一个在父提交上失败；三个在修复提交上全部通过。",
+    "controls": "有歧义的匹配和目录仍然报告为缺失；不会打开任何任意文件。",
+    "note": "修复提交 d484f070d1 是默认分支（OpenCode dev）的祖先。在父提交 8890294bf0 和修复提交 d484f070d1 上重放。"
+  },
+  "OPENCODE-820c984d47": {
+    "title": "提供方的上下文溢出错误不会触发压缩恢复",
+    "what": "当提供方因为上下文过长而拒绝请求时，这一轮直接失败，而不是先压缩一次再重试。",
+    "impact": "长会话在第一次溢出时就失败，用户只能从头再来。",
+    "steps": [
+      "配置一个较小的上下文窗口。",
+      "发一条超出该窗口的提示，让提供方返回溢出错误。"
+    ],
+    "expected": "上下文溢出可以触发一次压缩和一次重试；第二次溢出必须被报告，而摘要失败时必须保留原始错误。",
+    "why": "v2 运行器没有对溢出做分类，也没有 `compactAfterOverflow` 路径；提供方错误被当作普通失败直接抛出。",
+    "fix": "加入提供方错误分类、`compactAfterOverflow`，以及一个在压缩之后重建一次轮次的状态迁移；恢复失败时公布原始的溢出错误。",
+    "test": "修复新增了五个 `SessionRunnerLLM` 用例，包括 `forces one compaction and retries after provider context overflow` 和 `persists a second context overflow after one recovery`。父提交上有五个测试失败外加一个错误；修复提交上 90 个测试通过。",
+    "controls": "非溢出的提供方错误仍然直接报告，不触发压缩；被中断的恢复不会公布摘要。",
+    "note": "修复提交 820c984d47 是默认分支（OpenCode dev）的祖先。在父提交 c814f84c87 和修复提交 820c984d47 上重放。"
+  },
+  "OPENCODE-49593c1ec4": {
+    "title": "被打断的助手步骤没有被收尾",
+    "what": "当提供方流在部分文本、推理内容或工具输入的过程中被打断时，该步骤没有被关闭，于是留下悬空的片段，也没有发出失败事件。",
+    "impact": "对话记录里留着一个未关闭的步骤，后续轮次可能在等待一个永远不会完成的步骤。",
+    "steps": [
+      "在部分文本、推理内容或工具输入的增量过程中中止提供方流。",
+      "检查步骤状态和事件。"
+    ],
+    "expected": "被打断的步骤必须恰好关闭一次，部分内容得到收尾，并记录一个失败事件。",
+    "why": "`llm.ts` 直接发布了 `Step.Failed`，却没有关闭当前活动的助手；而事件发布器也没有跟踪活动中的助手。",
+    "fix": "新增 `failAssistant`，用于冲刷并只发布一次 `Step.Failed`；跟踪 `assistantActive`；在提供方出错和中断时调用它；重建消息时省略空的助手轮次。",
+    "test": "修复新增了三个中断用例和 `toLLMMessages > omits empty assistant turns`。父提交上四个测试失败；修复提交上这两个文件共 94 个测试通过。",
+    "controls": "已完成的步骤只关闭一次，不会收到第二次失败事件。",
+    "note": "修复提交 49593c1ec4 是默认分支（OpenCode dev）的祖先。在父提交 ff837fe949 和修复提交 49593c1ec4 上重放。"
+  }
+}

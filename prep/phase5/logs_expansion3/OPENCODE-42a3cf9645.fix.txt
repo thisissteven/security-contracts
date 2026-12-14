@@ -1,0 +1,11 @@
+# command: cd packages/core && bun test --timeout 30000 test/session-prompt.test.ts
+# fix 42a3cf9645
+
+== packages/core :: bun test --timeout 30000 -t commits a staged revert before admitting a new prompt test/session-prompt.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 1 pass
+ 25 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [988.00ms]

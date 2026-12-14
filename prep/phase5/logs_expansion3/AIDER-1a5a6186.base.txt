@@ -1,0 +1,115 @@
+# command: python -m pytest tests/basic/test_main.py::TestMain::test_main_exit_with_git_command_not_found -q
+# base 653f0c77
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_main.py::TestMain::test_main_exit_with_git_command_not_found -q
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________ TestMain.test_main_exit_with_git_command_not_found ______________
+
+self = <test_main.TestMain testMethod=test_main_exit_with_git_command_not_found>
+mock_git_init = <MagicMock name='init' id='1763800075632'>
+
+    @patch("git.Repo.init")
+    def test_main_exit_with_git_command_not_found(self, mock_git_init):
+        mock_git_init.side_effect = git.exc.GitCommandNotFound("git", "Command 'git' not found")
+    
+        try:
+>           result = main(["--exit", "--yes"], input=DummyInput(), output=DummyOutput())
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\basic\test_main.py:628: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+aider\main.py:458: in main
+    check_version(io, verbose=args.verbose)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+io = <aider.io.InputOutput object at 0x0000019AAAAD5400>, just_check = False
+verbose = False
+
+    def check_version(io, just_check=False, verbose=False):
+        if not just_check and VERSION_CHECK_FNAME.exists():
+            day = 60 * 60 * 24
+            since = time.time() - os.path.getmtime(VERSION_CHECK_FNAME)
+            if 0 < since < day:
+                if verbose:
+                    hours = since / 60 / 60
+                    io.tool_output(f"Too soon to check version: {hours:.1f} hours")
+                return
+    
+        # To keep startup fast, avoid importing this unless needed
+        import requests
+    
+        try:
+            response = requests.get("https://pypi.org/pypi/aider-chat/json")
+            data = response.json()
+            latest_version = data["info"]["version"]
+            current_version = aider.__version__
+    
+            if just_check or verbose:
+                io.tool_output(f"Current version: {current_version}")
+                io.tool_output(f"Latest version: {latest_version}")
+    
+            is_update_available = packaging.version.parse(latest_version) > packaging.version.parse(
+                current_version
+            )
+        except Exception as err:
+            io.tool_error(f"Error checking pypi for new version: {err}")
+            return False
+        finally:
+            VERSION_CHECK_FNAME.parent.mkdir(parents=True, exist_ok=True)
+            VERSION_CHECK_FNAME.touch()
+    
+        if just_check or verbose:
+            if is_update_available:
+                io.tool_output("Update available")
+            else:
+                io.tool_output("No update available")
+    
+        if just_check:
+            return is_update_available
+    
+        if not is_update_available:
+            return False
+    
+        docker_image = os.environ.get("AIDER_DOCKER_IMAGE")
+        if docker_image:
+            text = f"""
+    Newer aider version v{latest_version} is available. To upgrade, run:
+    
+        docker pull {docker_image}
+    """
+            io.tool_error(text)
+            return True
+    
+        cmd = utils.get_pip_install(["--upgrade", "aider-chat"])
+    
+        text = f"Newer aider version v{latest_version} is available. To upgrade, run:"
+    
+        io.tool_error(text)
+        if io.confirm_ask("Run pip install?", subject=" ".join(cmd)):
+            success, output = utils.run_install(cmd)
+            if success:
+                io.tool_output("Re-run aider to use new version.")
+>               sys.exit()
+E               SystemExit
+
+aider\versioncheck.py:103: SystemExit
+---------------------------- Captured stdout call -----------------------------
+Newer aider version v0.86.2 is available. To upgrade, run:
+
+C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pip install --upgrade
+aider-chat
+
+Installing:  C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pip install --upgrade aider-chat
+
+Installing... ⠋
+Installing... 
+Installing... ⠙
+Installing... 
+                
+Installation complete.
+
+Re-run aider to use new version.
+=========================== short test summary info ===========================
+FAILED tests/basic/test_main.py::TestMain::test_main_exit_with_git_command_not_found
+1 failed in 7.46s

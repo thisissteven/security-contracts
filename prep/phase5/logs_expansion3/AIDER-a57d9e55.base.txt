@@ -1,0 +1,58 @@
+# command: python -m pytest tests/basic/test_main.py::TestMain::test_setup_git_home_directory_creation_error -q
+# base 2192a5ef
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_main.py::TestMain::test_setup_git_home_directory_creation_error -q
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+____________ TestMain.test_setup_git_home_directory_creation_error ____________
+
+self = <test_main.TestMain testMethod=test_setup_git_home_directory_creation_error>
+mock_mkdir = <MagicMock name='mkdir' id='1369266188848'>
+mock_io = <MagicMock name='InputOutput' id='1369266189856'>
+mock_chdir = <MagicMock name='chdir' id='1369266190528'>
+mock_glob = <MagicMock name='glob' id='1369266190864'>
+mock_home = <MagicMock name='home' id='1369266191200'>
+
+    @patch("aider.main.Path.home")
+    @patch("aider.main.Path.glob")
+    @patch("aider.main.os.chdir")
+    @patch("aider.main.InputOutput")
+    @patch("pathlib.Path.mkdir")
+    def test_setup_git_home_directory_creation_error(self, mock_mkdir, mock_io, mock_chdir, mock_glob, mock_home):
+        mock_home.return_value = Path("/home/user")
+        mock_glob.return_value = []
+        mock_io.return_value.user_input.return_value = "new_project"
+        mock_mkdir.side_effect = OSError("Permission denied")
+    
+>       result = setup_git_home(mock_io.return_value)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\basic\test_main.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+aider\main.py:67: in setup_git_home
+    new_dir.mkdir(parents=True, exist_ok=True)
+..\..\AppData\Local\Programs\Python\Python314\Lib\unittest\mock.py:1176: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python314\Lib\unittest\mock.py:1180: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <MagicMock name='mkdir' id='1369266188848'>, args = ()
+kwargs = {'parents': True, 'exist_ok': True}
+
+    def _execute_mock_call(self, /, *args, **kwargs):
+        # separate from _increment_mock_call so that awaited functions are
+        # executed separately from their call, also AsyncMock overrides this method
+    
+        effect = self.side_effect
+        if effect is not None:
+            if _is_exception(effect):
+>               raise effect
+E               OSError: Permission denied
+
+..\..\AppData\Local\Programs\Python\Python314\Lib\unittest\mock.py:1241: OSError
+=========================== short test summary info ===========================
+FAILED tests/basic/test_main.py::TestMain::test_setup_git_home_directory_creation_error
+1 failed in 1.58s

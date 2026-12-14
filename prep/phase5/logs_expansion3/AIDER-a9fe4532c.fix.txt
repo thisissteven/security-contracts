@@ -1,0 +1,34 @@
+# command: python -m pytest tests/test_coder.py::TestCoder::test_skip_aiderignored_files tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file -q
+# fix a9fe4532
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/test_coder.py::TestCoder::test_skip_aiderignored_files tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file -q
+
+..                                                                       [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\backoff\_decorator.py:201
+  C:\Users\Steven\replay2\aider\.venv\Lib\site-packages\backoff\_decorator.py:201: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(target):
+
+aider\repomap.py:9
+  C:\Users\Steven\replay2\aider\aider\repomap.py:9: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    import pkg_resources
+
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+  C:\Users\Steven\replay2\aider\.venv\Lib\site-packages\pathspec\pathspec.py:260: DeprecationWarning: GitWildMatchPattern ('gitwildmatch') is deprecated. Use 'gitignore' for GitIgnoreBasicPattern or GitIgnoreSpecPattern instead.
+    patterns = [pattern_factory(line) for line in lines if line]
+
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_coder.py::TestCoder::test_skip_aiderignored_files
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file
+  C:\Users\Steven\replay2\aider\.venv\Lib\site-packages\pathspec\pattern.py:125: DeprecationWarning: GitWildMatchPattern ('gitwildmatch') is deprecated. Use 'gitignore' for GitIgnoreBasicPattern or GitIgnoreSpecPattern instead.
+    regex, include = self.pattern_to_regex(pattern)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 14 warnings in 3.29s

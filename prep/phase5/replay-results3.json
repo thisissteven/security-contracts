@@ -1,0 +1,202 @@
+[
+  {
+    "Case": "AIDER-a9fe4532c",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "5e60417e5d",
+    "FixRev": "a9fe4532c7",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-c1e55614",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "ea97d08449",
+    "FixRev": "c1e55614f7",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-a57d9e55",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "2192a5efb2",
+    "FixRev": "a57d9e55d6",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-1a5a6186",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "653f0c77ef",
+    "FixRev": "1a5a618608",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-e8e1bd55",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "301c4265b7",
+    "FixRev": "e8e1bd556f",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-c71a92ac",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "85f23b3408",
+    "FixRev": "c71a92ac84",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-5c92491b",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "083605e2d7",
+    "FixRev": "5c92491bc0",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-bc1272f0",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "0049e78250",
+    "FixRev": "bc1272f029",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-bfaad12c",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "395188043b",
+    "FixRev": "bfaad12cac",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "AIDER-66e9c383",
+    "Harness": "Aider",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "a716fda897",
+    "FixRev": "66e9c3834a",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-c29392d085",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "46f243fea7",
+    "FixRev": "c29392d085",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-ca28dd02ec",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "2017dc165c",
+    "FixRev": "ca28dd02ec",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-e76cf967e6",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "c2723b5ea0",
+    "FixRev": "e76cf967e6",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-748fcb7ebd",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "d5f397a2da",
+    "FixRev": "748fcb7ebd",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-5970c12d90",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "116a4e33ba",
+    "FixRev": "5970c12d90",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-42a3cf9645",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "04c6bed240",
+    "FixRev": "42a3cf9645",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-a2dcf2dff0",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "7477e21b02",
+    "FixRev": "a2dcf2dff0",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-d484f070d1",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "8890294bf0",
+    "FixRev": "d484f070d1",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-820c984d47",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "c814f84c87",
+    "FixRev": "820c984d47",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  },
+  {
+    "Case": "OPENCODE-49593c1ec4",
+    "Harness": "OpenCode",
+    "Base": 1,
+    "Fix": 0,
+    "BaseRev": "ff837fe949",
+    "FixRev": "49593c1ec4",
+    "Verdict": "REPRODUCED",
+    "Note": "base exit 1, fix exit 0; fix is an ancestor of the default branch"
+  }
+]

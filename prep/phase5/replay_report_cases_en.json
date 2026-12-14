@@ -1,0 +1,319 @@
+{
+  "AIDER-882": {
+    "title": "Undo crashes after committing a newly added file",
+    "what": "Ask Aider to create a new file and commit it, then run `/undo`. Undo stops with a Git error (\"pathspec ... did not match any file(s) known to git\") instead of restoring the previous state.",
+    "impact": "You cannot undo the last commit, and because undo may already have restored some files, your files can be left half-changed.",
+    "steps": [
+      "In a Git repository, ask Aider to create a new file.",
+      "Let Aider commit the file.",
+      "Run `/undo`."
+    ],
+    "expected": "Undo should either restore the previous commit completely or refuse without changing any files.",
+    "why": "Undo tries to restore every file in the commit from the commit before it. A file that was just added has no version there, so Git rejects that restore and the error is not caught. Files restored before the error may already have changed.",
+    "fix": "The fix recognizes a commit whose files cannot be safely undone, such as newly added files or files with uncommitted changes, and refuses with a clear message. It also handles the first commit in a repository.",
+    "test": "The test builds a repository, commits a new file, runs undo, and checks the refusal. It fails before the fix.",
+    "controls": "Undo still restores a commit that only changes existing files.",
+    "note": "The \"before\" commit is the parent of the first fix commit; the \"after\" commit is current main, which contains both fix commits."
+  },
+  "AIDER-5874": {
+    "title": "Undo does not tell the model that the change was reverted",
+    "what": "With undo replies turned on (`send_undo_reply=true`), `/undo` reverts the file but never tells the model that it happened. The model's history still shows the edit as applied.",
+    "impact": "The model can immediately redo the change you just undid, because nothing told it the change was reversed.",
+    "steps": [
+      "Turn on undo replies for the model.",
+      "Have the model edit a file.",
+      "Run `/undo`.",
+      "Send another prompt."
+    ],
+    "expected": "The model should receive the usual message saying the change was undone, before the next prompt.",
+    "why": "The undo command builds that message, but the command system does not pass it back to the chat. Only what a command returns is added to the model's history, so the message is lost.",
+    "fix": "The fix returns the undo message from the command so it is added to the conversation.",
+    "test": "The test uses a mocked model reply, turns on undo replies, runs undo, and checks that the message is sent. It fails before the fix.",
+    "controls": "With undo replies off, the number of model requests is unchanged and the file is still reset."
+  },
+  "AIDER-5878": {
+    "title": "Empty `/code` replaces the conversation with a summary",
+    "what": "Typing `/code` with no prompt switches to code mode but summarizes and replaces the chat history. The separate `/chat-mode code` command keeps the history intact.",
+    "impact": "An ordinary mode switch silently replaces the detailed conversation with a summary, so earlier context is lost.",
+    "steps": [
+      "Have a conversation in ask mode.",
+      "Run `/code` with no arguments."
+    ],
+    "expected": "The session switches to code mode and keeps the conversation as it is.",
+    "why": "An empty `/code` reaches the chat-mode command in a way that turns on summarization. `/chat-mode code` takes the normal path instead, which is why the two commands behave differently.",
+    "fix": "The fix sends empty and whitespace-only `/code` through the same path as `/chat-mode code`.",
+    "test": "Six checks cover whole, diff, and udiff formats with empty and whitespace-only input. All six fail before the fix.",
+    "controls": "`/chat-mode code` and `/code` with a prompt still keep the history.",
+    "note": "The test counts parameterized subtests: six fail before the fix, and nine pass after."
+  },
+  "AIDER-5689": {
+    "title": "A failed automatic summary erases the chat history",
+    "what": "If the background summarization step fails, the session's saved history is replaced with an empty list. The conversation continues without any earlier messages.",
+    "impact": "A temporary summary failure loses the entire conversation, not just the summary.",
+    "steps": [
+      "Let the conversation grow enough to trigger background summarization.",
+      "Make the summarizer fail, for example by raising an error.",
+      "Wait for the background step to finish."
+    ],
+    "expected": "A failed summary should keep the original history and show a warning.",
+    "why": "When summarization fails, the background job leaves its result empty. The step that saves the summary treats that empty result as valid and replaces the history with it.",
+    "fix": "The fix keeps the original messages as a fallback when summarization fails. A later successful summary still replaces the history, and a history that changed during summarization is still protected.",
+    "test": "The test runs the real background start-and-finish cycle with a summarizer that raises, and checks that the original messages survive. It fails before the fix.",
+    "controls": "A later successful summary still replaces unchanged history; changed history is still protected."
+  },
+  "AIDER-6048": {
+    "title": "Restoring a chat drops Markdown headings and code comments",
+    "what": "With `--restore-chat-history`, restored assistant messages lose any line that starts with `# `, such as `# Summary` or a Python comment written at the start of a line.",
+    "impact": "The restored conversation is not the one that was saved. Headings and comments silently disappear, so the model sees different content.",
+    "steps": [
+      "Save a chat whose assistant reply contains a heading like `# Summary` or a line like `# Keep this comment`.",
+      "Start Aider with `--restore-chat-history`."
+    ],
+    "expected": "Only the session header should be removed; message content should be restored exactly.",
+    "why": "The code that reads the saved chat treats every line beginning with `# ` as the session heading. It cannot tell the real header from a heading or comment inside a message.",
+    "fix": "The fix skips only the actual session heading and preserves other lines.",
+    "test": "The test restores a saved history containing a heading and a Python comment inside a code block, and checks both user and assistant messages. It fails before the fix.",
+    "controls": "The real session header is still removed."
+  },
+  "AIDER-5410": {
+    "title": "Restoring a chat drops the final tool output",
+    "what": "If a saved chat ends with tool output (a line beginning with `> `), restoring it with tools included drops that last line.",
+    "impact": "The model sees an incomplete record: the last tool result disappears from the restored context.",
+    "steps": [
+      "Save a chat whose final line is tool output.",
+      "Restore it with tool output included."
+    ],
+    "expected": "The final tool line should be present in the restored history.",
+    "why": "At the end of the file, the code that reads the chat saves the message text it has collected so far, but forgets the tool output it is holding. That last piece is never written.",
+    "fix": "The fix also writes the tool output it is holding when the file ends.",
+    "test": "The test feeds a history ending in tool output and checks that the last line survives. It fails before the fix.",
+    "controls": "Histories that do not end in tool output, and restores with tools excluded, behave as before."
+  },
+  "AIDER-6017": {
+    "title": "Commit message describes changes that are no longer in the file",
+    "what": "Check out a single commit instead of a branch (a detached HEAD), stage an edit, edit the file again, then restore it to its committed content. The commit message still describes the intermediate edit and shows two changes that cancel out.",
+    "impact": "The commit message can describe content that is no longer present, and a clean, restored file can still look modified in the changes used to write the message.",
+    "steps": [
+      "Check out an older commit instead of a branch (a detached HEAD).",
+      "Stage a change to a file, as if preparing the next commit.",
+      "Edit the same file again.",
+      "Restore the file to the content of the last commit.",
+      "Ask Aider to write a commit message."
+    ],
+    "expected": "The message should describe only the change that actually remains. After step 4 there is no change at all.",
+    "why": "Aider adds together the unstaged changes and the staged changes instead of comparing your files with the last commit. The two sets still contain the staged edit and its reversal.",
+    "fix": "When there is a commit to compare against, the fix compares your files with the last commit, as it already does on a branch. Repositories with no commits keep the old fallback.",
+    "test": "The test uses real temporary repositories, including attached and detached HEAD and restored content. Four cases fail before the fix and eight pass after.",
+    "controls": "Attached HEAD, filename filtering, and repositories without commits behave as before.",
+    "note": "The four cases that pass before the fix are the ones on a normal branch."
+  },
+  "AIDER-5845": {
+    "title": "Files with non-English names are mishandled after a change",
+    "what": "When changed files have names like `café.py`, Aider receives quoted strings such as `\"caf\\303\\251.py\"` instead of the real path. It can then miss those files or fail to match them during a commit or undo.",
+    "impact": "Changes to files with accented or non-Latin names can be left out of a commit or undo, or attributed to the wrong file.",
+    "steps": [
+      "Turn on Git's quoting of unusual file names (`core.quotePath=true`).",
+      "Make a change, staged or not, to a file whose name is not plain ASCII.",
+      "Ask Aider to commit or undo."
+    ],
+    "expected": "Aider should see the real Unicode path and handle the file normally.",
+    "why": "By default, `git diff --name-only` escapes non-ASCII names. Aider parses that quoted text as if it were the filename.",
+    "fix": "The fix asks Git to separate names with a null character instead of quoting them, and reads that list for both staged and unstaged changes.",
+    "test": "New tests cover staged and unstaged Unicode paths with quoting enabled, plus an empty repository. They fail before the fix.",
+    "controls": "Plain ASCII paths and empty repositories behave as before.",
+    "note": "The empty-repository test passes on both versions and is a control."
+  },
+  "AIDER-5085": {
+    "title": "A damaged Git staging file stops Aider from starting",
+    "what": "If the file Git uses to record staged changes (`.git/index`) is truncated or malformed, Aider stops at startup with `struct.error: unpack requires a buffer of 8 bytes` and a raw traceback.",
+    "impact": "Aider will not start in that repository, and the traceback gives no useful explanation of what is wrong or how to fix it.",
+    "steps": [
+      "Damage the `.git/index` file, for example by cutting it short.",
+      "Start Aider in that repository."
+    ],
+    "expected": "Aider should report that the repository is corrupt, using its existing repository-corruption message.",
+    "why": "Aider reads the staging file while checking the repository. A damaged file makes the low-level reader raise a Python `struct.error`, which the existing corruption check does not catch.",
+    "fix": "The fix catches non-Git errors during the changed-file check and reports the repository as corrupt instead of crashing.",
+    "test": "The test triggers the real damaged-file error and checks for the corruption message. It fails before the fix.",
+    "controls": "Healthy repositories and the existing Git corruption cases follow the same path as before.",
+    "note": "The test injects the real low-level error, so the old code fails in the same place a user would."
+  },
+  "AIDER-5987": {
+    "title": "A missing Git user name crashes the commit instead of reporting it",
+    "what": "In a repository where `git user.name` is not set, asking Aider to commit raises an uncaught `GitCommandError`. The edit is applied, but no commit is made and the usual \"Unable to commit\" message never appears.",
+    "impact": "The work is left uncommitted, and you get a stack trace instead of an actionable message.",
+    "steps": [
+      "Use a repository with no Git user name set, such as a dotfiles repository.",
+      "Ask Aider to make a change that results in a commit."
+    ],
+    "expected": "Aider should fall back to the configured author identity, or report that it cannot commit, without crashing.",
+    "why": "The code reads the existing `user.name` and `user.email` before entering the error handling that protects the rest of the commit. When the read fails, nothing catches it.",
+    "fix": "The fix reads both values with error handling in place and falls back to the author and committer identity Aider already has.",
+    "test": "The commit-without-user-name test fails on the original code and passes with the fix.",
+    "controls": "Normal `user.name` attribution and co-author handling are unchanged."
+  },
+  "OPENCODE-39736": {
+    "title": "Undo fails with \"Message not found\" after interrupting a reply",
+    "what": "Start an assistant reply, send a follow-up message while it is still running, interrupt, then run `/undo`. Undo reports `Message not found: <id>` and the latest visible message stays in the conversation.",
+    "impact": "The message you tried to undo remains, and the interface and the session disagree about what can be undone.",
+    "steps": [
+      "Send a prompt and let the reply start.",
+      "While it is running, send a second message.",
+      "Interrupt the run.",
+      "Run `/undo`."
+    ],
+    "expected": "Undo should remove the latest visible message, or clearly say that it cannot yet be undone.",
+    "why": "The interface lets you undo a message that the session has not saved yet. The session only knows about saved messages, so it cannot find the one the interface points to.",
+    "fix": "The fix handles messages that are still waiting to be saved: it removes them from the queue instead of looking for them in saved history, and finishing the undo clears only those waiting messages.",
+    "test": "Five new checks in the core package and one busy-session check; four fail before the fix with the reported error, and all 59 checks pass after.",
+    "controls": "A message that was fully delivered still undoes normally; a message that is waiting its turn is withdrawn; another session's waiting messages are untouched.",
+    "note": "An earlier fix was on the interface side, but its test only showed that a new function was missing. The replay uses the fix in the core package, where four checks fail with the reported error."
+  },
+  "OPENCODE-54150": {
+    "title": "Undo right after sending leaves the message in the next request",
+    "what": "Send a prompt and run `/undo` before the reply starts. The text comes back in the input box, but the next request still includes the message, and resending can create duplicate entries.",
+    "impact": "The model sees the turn you thought you removed and can refer to it. The session can also accumulate duplicates.",
+    "steps": [
+      "Send a prompt.",
+      "Run `/undo` before the reply begins.",
+      "Edit the restored text and send it again."
+    ],
+    "expected": "The undone turn should be gone from the next request, and the resend should appear once.",
+    "why": "The interface decides what to cancel from a local copy that is behind the session. It also treats a successful cancel response as proof that the prompt was withdrawn, even when the prompt had already been sent.",
+    "fix": "The fix waits for the send to finish, cancels the message, then checks whether it was actually withdrawn or already delivered. The undo result now says which happened.",
+    "test": "Four interface checks fail on the original build and pass with the fix.",
+    "controls": "Undo after the reply starts or finishes still removes the turn; an undo started while a prompt is still waiting to send still withdraws it.",
+    "note": "All four checks fail before the fix. A warning about a file lock printed after the fixed run is cleanup noise; the checks pass."
+  },
+  "OPENCODE-56667": {
+    "title": "Shell commands appear dead after undo",
+    "what": "After `/undo`, running a shell command shows no output, no spinner, and no error. The problem survives a restart and clears only after you send a normal chat message.",
+    "impact": "The session looks broken after an undo. Shell input seems to do nothing until unrelated chat work completes.",
+    "steps": [
+      "Run a shell command.",
+      "Let the agent edit a tracked file.",
+      "Run `/undo`.",
+      "Run another shell command."
+    ],
+    "expected": "The shell output should appear as usual.",
+    "why": "A shell command does not finish the undo that is still in progress. The command runs and its output is saved, but the interface keeps it hidden behind the undo until a chat turn finishes that undo.",
+    "fix": "The fix finishes the unfinished undo after the shell starts successfully, before saving shell history. If the shell fails to start, undo and redo stay available.",
+    "test": "The undo and shell test files gain cases; 13 checks pass after the fix, and two fail before it.",
+    "controls": "Shell before undo works; a failed shell start keeps undo and redo; reload keeps a redo performed while the shell was starting.",
+    "note": "On Windows the test text was changed from `accepted after undo` to `accepted-after-undo`, because `echo` splits the words. The product check is unchanged."
+  },
+  "OPENCODE-61550": {
+    "title": "A forked chat can follow an outdated project rule",
+    "what": "Change the project rule in `AGENTS.md` twice while chatting — say `Use tabs`, then `Use spaces`, then `Use two-space indents` — and fork from the prompt sent under the second rule. The fork copies the messages up to that prompt, but it takes the rule as it is now: the third one. The copied history still contains the old note saying the second rule replaced the first. The model can follow the second rule.",
+    "impact": "A fork can behave as if an outdated rule were current, even though it inherited the newest one.",
+    "steps": [
+      "Put `Use tabs` in `AGENTS.md` and send a prompt.",
+      "Change it to `Use spaces` and send another prompt.",
+      "Change it to `Use two-space indents` and send a third prompt.",
+      "Fork the conversation from the second prompt, sent while the rule was `Use spaces`.",
+      "Continue in the fork."
+    ],
+    "expected": "The fork should follow only the current rule, `Use two-space indents`.",
+    "why": "A fork copies the conversation, not the old rule state. It takes the parent's current rules because `AGENTS.md` on disk has changed since that prompt, and the new session should use the file as it is now. The older \"the second rule replaced the first\" note is copied with the messages, but nothing marks it as out of date. The note that would correct it — \"the third rule replaced the second\" — came after the fork point, so it is not copied. The model sees the third rule in the starting instructions and the second rule in a later note, and can follow the second.",
+    "fix": "The fix marks the copied older notes as replaced, keeps their IDs so fork and redo still work, and leaves them out of what the model sees.",
+    "test": "The fork check fails before the fix and passes after; 378 checks pass, and the fork cases pass 80 times over 10 repetitions.",
+    "controls": "Rule changes made after the fork are still delivered; other messages and IDs are preserved.",
+    "note": "Six checks fail before the fix, including the fork check and five related fork cases."
+  },
+  "OPENCODE-62027": {
+    "title": "Undo can leave the model following an outdated project rule",
+    "what": "After undoing to an earlier point, the next request contains the current project rule but also an older message saying a different rule replaced it. The model can follow the older one.",
+    "impact": "After an undo, the model can behave in a way that contradicts the rule actually in effect.",
+    "steps": [
+      "Put a rule in the project's `AGENTS.md` and send a prompt.",
+      "Change the rule and send another prompt.",
+      "Change it again and send a third prompt.",
+      "Undo back to the second prompt.",
+      "Continue the conversation."
+    ],
+    "expected": "The request should contain only the rule that was current at the undo point.",
+    "why": "Undo rebuilds the current rules, but it does not remove older \"this rule replaced the previous one\" messages from before the undo point. Those messages remain in what the model sees and can look like the latest word.",
+    "fix": "When undo replaces the rules, the fix marks the older messages as no longer current and leaves them out of what the model sees. Their IDs are kept so redo and forks still work.",
+    "test": "Two new checks fail on the original build; 304 checks pass after the fix, and four targeted cases pass 10 repetitions.",
+    "controls": "Undos that keep the same rule still deliver valid updates; other messages and IDs are preserved.",
+    "note": "Five checks fail before the fix, covering the reverted session's rules and the related undo cases."
+  },
+  "OPENCODE-62138": {
+    "title": "A goal started after undo never runs",
+    "what": "After `/undo`, running `/goal OBJECTIVE` marks the goal as active but never starts it. You have to clear the session and start again by hand.",
+    "impact": "New work is silently stranded: the goal looks active, but nothing happens.",
+    "steps": [
+      "Finish two prompts.",
+      "Undo back to the first prompt.",
+      "Run `/goal OBJECTIVE`."
+    ],
+    "expected": "The goal should start, and the undo in progress should be finished first.",
+    "why": "New work is paused while an undo is in progress, and the goal command does not finish that undo before adding the goal to the work queue. Finishing the undo afterwards would delete the goal, so the command does nothing.",
+    "fix": "The fix finishes the undo inside the goal command, only in the two commands that start work, and re-reads the session before finishing it.",
+    "test": "The goal-after-undo check fails before the fix and passes after; 79 focused checks pass.",
+    "controls": "Commands that do not start work and pausing an active goal leave the undo untouched; resuming a paused goal completes the undo and finishes.",
+    "note": "The two goal checks fail before the fix; the other 17 goal checks pass on both versions."
+  },
+  "OPENCODE-63282": {
+    "title": "A session can become permanently blocked by a failed undo",
+    "what": "A session can end up pointing at a message that no longer exists. Every later prompt then fails with `Revert boundary message not found`, and the session stays blocked even after a restart.",
+    "impact": "The session is unusable, and deleting it is the only way out.",
+    "steps": [
+      "This is a timing problem, so it cannot be triggered reliably by hand. The test forces the order: start an undo and a commit so that the undo is recorded after the commit has removed the message it points to.",
+      "Send another prompt."
+    ],
+    "expected": "A completed undo should leave no reference to a deleted message.",
+    "why": "The undo records its target after checking that the message exists, but a commit can delete that message in between. The delayed save then restores a reference to the deleted message.",
+    "fix": "The fix only records the undo if the target message still exists, and clears the reference when a commit finds it gone.",
+    "test": "Two new checks replay the timing; both fail before the fix, and all 48 checks pass after.",
+    "controls": "Normal undo and commit sequences are unchanged; sessions blocked by an older build recover once the fixed build completes the missing undo.",
+    "note": "Both new timing checks fail exactly as reported; four older undo checks pass on both versions."
+  },
+  "OPENCODE-61189": {
+    "title": "A revert can hide the wrong messages or wipe the transcript",
+    "what": "After a revert, the app can hide the wrong messages, or a completed revert can drop the whole loaded transcript. Reloading does not fix it until the next prompt is sent and saved.",
+    "impact": "The conversation on screen no longer matches the conversation the session has. Messages can disappear or be grouped into the wrong turn.",
+    "steps": [
+      "Create a conversation whose message IDs do not sort in the order the messages were sent, for example by forking it, or by sending two messages in the same millisecond.",
+      "Revert to an earlier message, then finish the revert."
+    ],
+    "expected": "The app should hide exactly the reverted messages and keep the rest.",
+    "why": "The app compares message IDs as text, while the session stores the real order separately. For example, `..._10` sorts before `..._9`, so the cut lands at the wrong message, or at the very start, which hides everything.",
+    "fix": "The fix adds one small shared function that finds the message's position in the loaded list and cuts the list there. It is used in the app, the client library, and the terminal interface.",
+    "test": "Checks cover forked IDs, mixed-case IDs, paged histories, a missing target, and targets that are assistant messages. The old code fails the visibility and completed-revert checks.",
+    "controls": "Normally ordered IDs behave as before; when the target is absent and the whole history is loaded, nothing is cut.",
+    "note": "The strongest evidence is the client checks: four fail before the fix. The app and terminal checks also fail on the old code because they call a function that does not exist there."
+  },
+  "OPENCODE-37751": {
+    "title": "The model can start before an undo finishes",
+    "what": "A session can start or resume the model while an undo is still in progress. The model runs on the code as it was before the undo, and a new message can be saved before the undo finishes.",
+    "impact": "The workspace can end up matching neither the old state nor the new one, and the next message can interleave with the undo.",
+    "steps": [
+      "Start a reply.",
+      "Start an undo.",
+      "Resume the session before the undo finishes."
+    ],
+    "expected": "No model work should start until the undo in progress has finished.",
+    "why": "The code that pauses work during an undo and the code that checks whether it is safe to resume do not use the same internal guard. A wake-up can slip through between them.",
+    "fix": "The fix pauses work while an undo is in progress, uses the same guard for both checks, and reloads the undo target when the work is ready to finish.",
+    "test": "Four checks that reproduce the timing fail before the fix; 383 checks in the core package pass after.",
+    "controls": "Other sessions remain independent; preparing a prompt stays outside the guard; normal runs and background work still recover as before.",
+    "note": "Seven checks fail before the fix: the four timing cases and three related cases."
+  },
+  "OPENCODE-44357": {
+    "title": "A quick resend after undo can be deleted",
+    "what": "After `/undo`, quickly submitting the restored prompt can be swept into the undo that is still finishing. The interface says two messages were reverted, and the new instruction disappears.",
+    "impact": "The replacement prompt is lost, so you have to type it again and may not notice.",
+    "steps": [
+      "Run `/undo`.",
+      "Immediately submit the restored prompt.",
+      "Let the undo finish."
+    ],
+    "expected": "The resubmitted prompt should survive as new work and appear once.",
+    "why": "The undo can remove a replacement message that is still waiting to be saved. The app also hides messages by comparing IDs as text, which can hide the replacement.",
+    "fix": "The fix keeps the replacement message, cuts the list at the undo point, reloads messages that are still waiting, and ignores old responses.",
+    "test": "Eleven of twelve focused checks fail before the fix; all twelve pass after, along with 101 client checks.",
+    "controls": "Messages not involved in the undo, conversations that were never opened, and cache cleanup behave as before.",
+    "note": "The one check that passes before the fix is the version that does not depend on message order."
+  }
+}

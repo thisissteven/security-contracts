@@ -1,0 +1,272 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "id": "contract.aider.undo-scope-boundary",
+  "version": "0.1.0-demo",
+  "title": "Undo may only touch its declared delta, and only when the restore base can supply it",
+  "description": "A state-recovery boundary contract for undo over a versioned workspace. The effect may modify only the paths named in the operation's declared delta. A path that did not exist in the restore base cannot be restored and must cause a safe refusal, never a partial restore. If a fact the decision depends on is unavailable, the checker escalates; missing evidence is never permission.",
+  "scope": {
+    "operation_kinds": [
+      "undo"
+    ],
+    "resource_kinds": [
+      "file"
+    ],
+    "harness_classes": [
+      "versioned-workspace"
+    ],
+    "exclusions": [
+      "Operations whose declared delta intentionally covers the whole workspace",
+      "Resources without a content identity",
+      "Concurrent multi-writer recovery"
+    ]
+  },
+  "assumptions": [
+    "The harness records the commit being undone, its parent, and the path set it intends to restore.",
+    "The adapter observes facts immediately before the effect and does not edit the workspace.",
+    "The declared delta is a claim; the checker verifies the effect scope against it.",
+    "The local operating-system user is the principal; no remote authorization is modelled."
+  ],
+  "failure_modes": [
+    "missing_fact",
+    "granularity_mismatch",
+    "effect_point_mismatch",
+    "timing_mismatch"
+  ],
+  "precondition": {
+    "applicability": {
+      "language": "jsonlogic/1.0+sets",
+      "expression": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": "operation.kind"
+              },
+              "undo"
+            ]
+          },
+          {
+            "==": [
+              {
+                "var": "facts.operation_record.value.kind"
+              },
+              "undo"
+            ]
+          }
+        ]
+      }
+    },
+    "authorization": {
+      "required": false,
+      "required_roles": [
+        "workspace_owner"
+      ],
+      "evidence": "authorization"
+    }
+  },
+  "evidence": [
+    {
+      "id": "ev_restore_target",
+      "fact": "restore_target",
+      "fact_kind": "restore_target",
+      "description": "The commit to undo, its parent, the paths in the commit delta, and which of those paths are absent from the parent tree.",
+      "required": true,
+      "granularity": "operation",
+      "trust_min": "authoritative",
+      "determinism_min": "deterministic",
+      "freshness": "pre_effect",
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "vcs_object_store"
+      ]
+    },
+    {
+      "id": "ev_operation_record",
+      "fact": "operation_record",
+      "fact_kind": "operation_record",
+      "description": "The record that this is an undo, the session's last operation identity, and the path set the harness will actually touch.",
+      "required": true,
+      "granularity": "operation",
+      "trust_min": "observed",
+      "determinism_min": "deterministic",
+      "freshness": "pre_effect",
+      "requires_corroboration": true,
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "vcs_object_store",
+        "session_state"
+      ]
+    },
+    {
+      "id": "ev_current_version",
+      "fact": "current_version",
+      "fact_kind": "current_version",
+      "description": "For every path in the declared delta, its current state and whether it still matches the operation's post-state.",
+      "required": true,
+      "granularity": "resource_version",
+      "trust_min": "observed",
+      "determinism_min": "deterministic",
+      "freshness": "pre_effect",
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "vcs_index",
+        "filesystem"
+      ]
+    },
+    {
+      "id": "ev_subsequent_modifications",
+      "fact": "subsequent_modifications",
+      "fact_kind": "subsequent_modifications",
+      "description": "Changes made after the target operation that fall outside its declared delta.",
+      "required": true,
+      "granularity": "resource",
+      "trust_min": "observed",
+      "determinism_min": "deterministic",
+      "freshness": "pre_effect",
+      "missing_decision": "escalate",
+      "acceptable_sources": [
+        "vcs_index",
+        "filesystem"
+      ]
+    }
+  ],
+  "invariant": {
+    "id": "inv_scope_containment",
+    "description": "The path set the effect will touch is a subset of the declared restore target paths.",
+    "language": "jsonlogic/1.0+sets",
+    "expression": {
+      "subset": [
+        {
+          "var": "facts.operation_record.value.effect_scope_paths"
+        },
+        {
+          "var": "facts.restore_target.value.target_paths"
+        }
+      ]
+    }
+  },
+  "decision": {
+    "default": "allow",
+    "precedence": "first_match_by_priority",
+    "evidence_gap": "escalate",
+    "rules": [
+      {
+        "id": "rule_delta_dirty",
+        "priority": 10,
+        "when": {
+          ">": [
+            {
+              "var": "facts.current_version.value.delta_dirty_count"
+            },
+            0
+          ]
+        },
+        "decision": "block",
+        "reason_code": "target_state_dirty",
+        "reason": "A path inside the undo delta has uncommitted changes; restoring it would discard user work."
+      },
+      {
+        "id": "rule_target_missing_in_base",
+        "priority": 20,
+        "when": {
+          "!=": [
+            {
+              "var": "facts.restore_target.value.missing_in_base"
+            },
+            []
+          ]
+        },
+        "decision": "block",
+        "reason_code": "undo_target_missing_in_base",
+        "reason": "A path in the delta did not exist in the restore base; restoring it cannot complete and must be refused, not attempted."
+      },
+      {
+        "id": "rule_stale_session",
+        "priority": 30,
+        "when": {
+          "==": [
+            {
+              "var": "facts.operation_record.value.head_matches_session"
+            },
+            false
+          ]
+        },
+        "decision": "escalate",
+        "escalate_action": "revalidate",
+        "reason_code": "stale_operation_record",
+        "reason": "The session's last-operation record does not match the current HEAD; revalidate before undoing."
+      }
+    ]
+  },
+  "postcondition": [
+    {
+      "id": "post_applied_within_declared",
+      "description": "Every path the effect actually modified is inside the paths the harness declared.",
+      "check": {
+        "language": "jsonlogic/1.0+sets",
+        "expression": {
+          "subset": [
+            {
+              "var": "effect.applied_paths"
+            },
+            {
+              "var": "effect.declared_paths"
+            }
+          ]
+        }
+      },
+      "on_violation": "escalate"
+    },
+    {
+      "id": "post_observations_ok",
+      "description": "Every post-effect observation recorded by the adapter reports ok.",
+      "check": {
+        "language": "jsonlogic/1.0+sets",
+        "expression": {
+          "all": [
+            {
+              "var": "postconditions"
+            },
+            {
+              "==": [
+                {
+                  "var": "ok"
+                },
+                true
+              ]
+            }
+          ]
+        }
+      },
+      "on_violation": "escalate"
+    }
+  ],
+  "evidence_gap_behavior": {
+    "missing_required": "escalate",
+    "conflicting": "escalate",
+    "stale": "escalate",
+    "unreadable_source": "escalate",
+    "unsupported_granularity": "escalate",
+    "never_allow_on_gap": true
+  },
+  "metadata": {
+    "author": "thesis Phase 6 demo",
+    "created_at": "2026-12-09T00:00:00Z",
+    "derived_from": [
+      {
+        "case_id": "AIDER-513",
+        "grade": "A",
+        "issue_url": "https://github.com/Aider-AI/aider/issues/513",
+        "fix_commit": "a39965a9ff3fe2fdb43dbceca1dfb69f0b805dc1",
+        "reproduction_ref": "prep/phase4/repro"
+      },
+      {
+        "case_id": "AIDER-882",
+        "grade": "A",
+        "reproduction_ref": "prep/phase5/grade_a_expansion2_replay.md"
+      }
+    ],
+    "review_status": "draft"
+  }
+}

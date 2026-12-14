@@ -1,7 +1,7 @@
 # Grade-A expansion: 20 additional state-recovery cases
 
 **Date:** 2026-12-04
-**Input corpus:** `prep/phase5/remaining_index.jsonl` (734 unique issue/PR records across 14 repositories)
+**Input corpus:** `prep/phase5/archive/remaining_index.jsonl` (734 unique issue/PR records across 14 repositories)
 **Existing corpus excluded:** the 14 cases in `prep/phase4/screening_decisions.md`
 **Machine-readable companion:** `prep/phase5/grade_a_expansion.json`
 

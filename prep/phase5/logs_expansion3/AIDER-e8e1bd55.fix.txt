@@ -1,0 +1,6 @@
+# command: python -m pytest tests/basic/test_editblock.py::TestUtils::test_new_file_created_in_same_folder -q
+# fix e8e1bd55
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_editblock.py::TestUtils::test_new_file_created_in_same_folder -q
+
+.                                                                        [100%]
+1 passed in 4.33s

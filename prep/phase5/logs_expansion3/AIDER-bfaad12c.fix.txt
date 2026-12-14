@@ -1,0 +1,6 @@
+# command: python -m pytest tests/basic/test_repo.py::TestRepo::test_diffs_with_single_byte_encoding -q
+# fix bfaad12c
+# cmd C:\Users\Steven\replay2\aider\.venv\Scripts\python.exe -m pytest tests/basic/test_repo.py::TestRepo::test_diffs_with_single_byte_encoding -q
+
+.                                                                        [100%]
+1 passed in 4.61s

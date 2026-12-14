@@ -1,0 +1,87 @@
+# command: cd packages/core && bun test --timeout 30000 test/tool-read.test.ts
+# base 8890294bf0
+
+== packages/core :: bun test --timeout 30000 -t recovers a unique file whose non-breaking spaces differ|does not recover ambiguous files|does not recover a directory test/tool-read.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:37:06.349] ERROR (#2): 703 |         sessionID,
+704 |         ...toolIdentity,
+705 |         call: { type: "tool-call", id: "call-recovered-path", name: "read", input: { path: requested } },
+706 |       })
+707 | 
+708 |       expect(result).toMatchObject({
+      ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "content": [
+-     {
+-       "text": 
+- "Read file Screenshot 2026-08-27 3.15 PM.png, lines 1-1
+- 1: hello"
+- ,
+-       "type": "text",
+-     },
+-   ],
+-   "status": "completed",
++   "error": {
++     "message": "File not found: Screenshot 2026-08-27 3.15 PM.png",
++     "type": "tool.execution",
++   },
++   "status": "error",
+  }
+
+- Expected  - 10
++ Received  + 5
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\tool-read.test.ts:708:22
+
+
+test\tool-read.test.ts:
+703 |         sessionID,
+704 |         ...toolIdentity,
+705 |         call: { type: "tool-call", id: "call-recovered-path", name: "read", input: { path: requested } },
+706 |       })
+707 | 
+708 |       expect(result).toMatchObject({
+      ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "content": [
+-     {
+-       "text": 
+- "Read file Screenshot 2026-08-27 3.15 PM.png, lines 1-1
+- 1: hello"
+- ,
+-       "type": "text",
+-     },
+-   ],
+-   "status": "completed",
++   "error": {
++     "message": "File not found: Screenshot 2026-08-27 3.15 PM.png",
++     "type": "tool.execution",
++   },
++   "status": "error",
+  }
+
+- Expected  - 10
++ Received  + 5
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\tool-read.test.ts:708:22
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.112\node_modules\effect\dist\internal\effect.js:928:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.112\node_modules\effect\dist\internal\effect.js:462:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.112\node_modules\effect\dist\internal\effect.js:422:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.112\node_modules\effect\dist\internal\effect.js:781:15
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.112\node_modules\effect\dist\internal\effect.js:2114:17
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.112\node_modules\effect\dist\internal\effect.js:435:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.112\node_modules\effect\dist\internal\effect.js:781:15
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-rc.112\node_modules\effect\dist\internal\effect.js:2114:17
+(fail) ReadTool > recovers a unique file whose non-breaking spaces differ [106.17ms]
+
+ 2 pass
+ 23 filtered out
+ 1 fail
+ 7 expect() calls
+Ran 3 tests across 1 file. [4.05s]

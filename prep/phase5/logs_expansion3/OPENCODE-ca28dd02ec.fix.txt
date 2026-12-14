@@ -1,0 +1,11 @@
+# command: cd packages/opencode && bun test --timeout 30000 test/session/compaction.test.ts test/session/messages-pagination.test.ts
+# fix ca28dd02ec
+
+== packages/opencode :: bun test --timeout 30000 -t tail|pre-compaction|repeated test/session/compaction.test.ts test/session/messages-pagination.test.ts (exit 0) ==
+bun test v1.4.5 (a7733435c)
+
+ 11 pass
+ 84 filtered out
+ 0 fail
+ 43 expect() calls
+Ran 11 tests across 2 files. [24.04s]

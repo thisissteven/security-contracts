@@ -1,0 +1,304 @@
+{
+  "AIDER-a9fe4532c": {
+    "title": "Files listed in .aiderignore are still added to the chat",
+    "what": "Aider adds a file that matches `.aiderignore` when the file is named on the command line or added with `/add`.",
+    "impact": "Ignored files are sent to the model and can be edited, so a rule the user wrote to protect a file is silently bypassed.",
+    "steps": [
+      "Create `.aiderignore` containing `secret.txt`.",
+      "Start Aider with `aider secret.txt`, or run `/add secret.txt` in a session."
+    ],
+    "expected": "A file covered by `.aiderignore` must not enter the chat, whether it is passed at startup or added later.",
+    "why": "The coder adds initial filenames to `abs_fnames` before it constructs `GitRepo`, so the ignore filter never sees them; `/add` also expands paths without consulting the filter.",
+    "fix": "Construct the repository first and pass the initial filenames through `filter_ignored_files`; make `/add` skip any path that the same filter rejects. The repository search also tolerates a missing path instead of raising.",
+    "test": "The fix adds `tests/test_coder.py::TestCoder::test_skip_aiderignored_files` and `tests/test_commands.py::TestCommands::test_cmd_add_aiderignored_file`. Both fail on the parent tree and pass on the fix tree.",
+    "controls": "Ordinary files that do not match `.aiderignore` are still added; the filter only rejects matching paths.",
+    "note": "Fix commit a9fe4532c7 is an ancestor of the default branch (Aider main). Replayed on the parent 5e60417e5d and the fix tree a9fe4532c7."
+  },
+  "AIDER-c1e55614": {
+    "title": "/undo refuses a commit because the Git author name changed",
+    "what": "`/undo` reports that the last commit was not made by Aider even though its hash is the commit Aider recorded for the session.",
+    "impact": "A user who changed their Git name cannot undo an Aider commit, and the suggested `git reset --hard HEAD^` is destructive.",
+    "steps": [
+      "Set a Git author name that does not end in ` (aider)`.",
+      "Let Aider make a commit.",
+      "Run `/undo`."
+    ],
+    "expected": "Undo must accept the exact commit Aider recorded for this chat, regardless of how Git renders the author name.",
+    "why": "`cmd_undo` requires both the recorded commit hash and an author name ending in ` (aider)`; the name suffix is not a durable record of authorship.",
+    "fix": "Drop the author-name test and decide ownership from `last_aider_commit_hash` alone.",
+    "test": "The fix updates `aider/tests/test_commands.py::TestCommands::test_cmd_undo_with_dirty_files_not_in_last_commit`. It fails on the parent tree with the refusal message and passes on the fix tree.",
+    "controls": "A commit that this chat did not record is still refused; only the name-based part of the check is removed.",
+    "note": "Fix commit c1e55614f7 is an ancestor of the default branch (Aider main). Replayed on the parent ea97d08449 and the fix tree c1e55614f7."
+  },
+  "AIDER-a57d9e55": {
+    "title": "Aider crashes when it cannot create the Git home directory",
+    "what": "Starting Aider with a new project name raises an uncaught `OSError` when the home or project directory cannot be created.",
+    "impact": "Aider terminates before the session starts, and the user sees a Python traceback instead of the reason.",
+    "steps": [
+      "Make the target home or project directory unwritable.",
+      "Start Aider and choose a new project name."
+    ],
+    "expected": "A directory that cannot be created must produce a reported error and a controlled exit, not a traceback.",
+    "why": "`setup_git_home` calls `mkdir` and `chdir` without handling `OSError` on either the existing-project path or the new-project path.",
+    "fix": "Wrap both directory-creation paths in `try/except OSError`, report `Error creating directory: ...`, and return `None` so startup can stop cleanly.",
+    "test": "The fix adds `tests/basic/test_main.py::TestMain::test_setup_git_home_directory_creation_error`. The mock raises `OSError: Permission denied`; the test fails on the parent tree and passes on the fix tree.",
+    "controls": "A writable directory still becomes the working directory and is returned as before.",
+    "note": "Fix commit a57d9e55d6 is an ancestor of the default branch (Aider main). Replayed on the parent 2192a5efb2 and the fix tree a57d9e55d6."
+  },
+  "AIDER-1a5a6186": {
+    "title": "Aider crashes when the git command is unavailable",
+    "what": "When `git` is missing from `PATH`, `git.Repo.init` raises `GitCommandNotFound` and Aider exits with a traceback instead of reporting that it cannot create a repository.",
+    "impact": "Aider cannot start on a machine without Git, and the user gets an internal traceback rather than an actionable message.",
+    "steps": [
+      "Remove `git` from `PATH`.",
+      "Start Aider in a directory that is not a repository."
+    ],
+    "expected": "A missing `git` binary must be reported as a normal startup error, without an uncaught exception.",
+    "why": "`make_new_repo` catches only `gitdb.exc.ODBError`; `git.exc.GitCommandNotFound` is a different exception class and escapes.",
+    "fix": "Catch `(gitdb.exc.ODBError, git.exc.GitCommandNotFound)` in `make_new_repo` and report `Unable to create git repo`.",
+    "test": "The fix adds `tests/basic/test_main.py::TestMain::test_main_exit_with_git_command_not_found`. It fails on the parent tree and passes on the fix tree.",
+    "controls": "A repository that can be created still starts normally; only the missing-binary path changes.",
+    "note": "Fix commit 1a5a618608 is an ancestor of the default branch (Aider main). Replayed on the parent 653f0c77ef and the fix tree 1a5a618608."
+  },
+  "AIDER-e8e1bd55": {
+    "title": "A new file in the same folder is parsed as an edit to its sibling",
+    "what": "A SEARCH/REPLACE block that creates a new file next to an existing file is applied to the existing file instead; the new file is never created.",
+    "impact": "The requested file is not created, and an unrelated file in the same directory is modified instead.",
+    "steps": [
+      "Put `path/to/a/file1.txt` in the chat.",
+      "Emit a new-file block for `path/to/a/file2.txt` with an empty SEARCH section."
+    ],
+    "expected": "A block with an empty SEARCH section is a file creation and must not be redirected to an existing file.",
+    "why": "`find_original_update_blocks` always passes `valid_fnames` to `find_filename`, so the fuzzy matcher prefers the existing sibling over the new name.",
+    "fix": "If the line after the SEARCH marker is the divider, call `find_filename` without `valid_fnames`, marking the block as a new file.",
+    "test": "The fix adds `tests/basic/test_editblock.py::TestUtils::test_new_file_created_in_same_folder`. It fails on the parent tree with the sibling file in the parsed block and passes on the fix tree.",
+    "controls": "Ordinary edit blocks still resolve to the existing file named in the block.",
+    "note": "Fix commit e8e1bd556f is an ancestor of the default branch (Aider main). Replayed on the parent 301c4265b7 and the fix tree e8e1bd556f."
+  },
+  "AIDER-c71a92ac": {
+    "title": "A new file with empty original content is retried against another file",
+    "what": "A request to create a new file fails and the edit is retried against an unrelated file already in the chat.",
+    "impact": "The file is not created, and the retry can modify the wrong file.",
+    "steps": [
+      "Keep another file in the chat.",
+      "Ask Aider to create a new file with an empty SEARCH section."
+    ],
+    "expected": "A new-file block must succeed when its original content is empty and another file happens to be in the chat.",
+    "why": "`if not new_content:` treats an empty result as a failed replacement even when the block is a legitimate new file whose original content is empty.",
+    "fix": "Only enter the fallback loop when `original.strip()` is non-empty, so a new file with empty original content is written directly.",
+    "test": "The fix adds `tests/basic/test_editblock.py::TestUtils::test_create_new_file_with_other_file_in_chat`. It fails on the parent tree and passes on the fix tree.",
+    "controls": "A genuine failed replacement still tries the other files in the chat.",
+    "note": "Fix commit c71a92ac84 is an ancestor of the default branch (Aider main). Replayed on the parent 85f23b3408 and the fix tree c71a92ac84."
+  },
+  "AIDER-5c92491b": {
+    "title": "A Git path that is not valid UTF-8 crashes the startup sanity check",
+    "what": "A repository whose paths cannot be decoded raises `UnicodeDecodeError`; Aider prints the raw codec error instead of a clear repository message.",
+    "impact": "Startup fails with a codec error, and the user is not told that the repository path encoding is the cause.",
+    "steps": [
+      "Create a repository path that is not valid UTF-8.",
+      "Run the repository sanity check."
+    ],
+    "expected": "An undecodable path must be reported with the expected filesystem encoding and must not surface as an internal traceback.",
+    "why": "`sanity_check_repo` catches `ANY_GIT_ERROR` but not `UnicodeDecodeError`, which is raised while GitPython decodes paths.",
+    "fix": "Catch `UnicodeDecodeError` separately and report the expected encoding plus the internal error.",
+    "test": "The fix adds `tests/basic/test_sanity_check_repo.py::test_sanity_check_repo_with_corrupt_index`. It expects the clear message, fails on the parent tree, and passes on the fix tree.",
+    "controls": "A valid repository still passes the sanity check; other Git errors keep their existing handling.",
+    "note": "Fix commit 5c92491bc0 is an ancestor of the default branch (Aider main). Replayed on the parent 083605e2d7 and the fix tree 5c92491bc0."
+  },
+  "AIDER-bc1272f0": {
+    "title": "A file passed with --file is added even when Git ignores it",
+    "what": "`aider --file not_in_git.txt` adds the file to the chat although `.gitignore` excludes it.",
+    "impact": "An ignored file is sent to the model, and the warning is contradicted by the file being present.",
+    "steps": [
+      "Initialise a repository and add `not_in_git.txt` to `.gitignore`.",
+      "Run `aider --file not_in_git.txt`."
+    ],
+    "expected": "A file that Git ignores must not be admitted merely because it was named on the command line.",
+    "why": "The gitignore branch prints a warning but does not skip the file, so the loop still adds it to `abs_fnames`.",
+    "fix": "Add `continue` after the gitignore warning so the file is not added.",
+    "test": "The fix adds `tests/basic/test_main.py::TestMain::test_argv_file_respects_git`. It fails on the parent tree (`not_in_git.txt` is in `abs_fnames`) and passes on the fix tree.",
+    "controls": "A tracked file still loads through `--file`, and `--no-gitignore` still opts out of the filter.",
+    "note": "Fix commit bc1272f029 is an ancestor of the default branch (Aider main). Replayed on the parent 0049e78250 and the fix tree bc1272f029."
+  },
+  "AIDER-bfaad12c": {
+    "title": "Diffs from a non-UTF-8 repository cannot be encoded for the model",
+    "what": "`repo.get_diffs()` returns text containing surrogates; encoding it as UTF-8 raises `UnicodeEncodeError`.",
+    "impact": "The turn fails before the model sees the diff, so the user cannot work with the repository.",
+    "steps": [
+      "Create a repository with a file in a single-byte encoding such as latin-1.",
+      "Request diffs from the repository."
+    ],
+    "expected": "Every diff Aider sends to the model must be encodable as UTF-8, whatever encoding the repository uses.",
+    "why": "`git diff` is decoded by GitPython with the default text decoding rather than the repository's `io.encoding`, which leaves surrogate escapes in the string.",
+    "fix": "Request bytes with `stdout_as_string=False` and decode with `self.io.encoding, \"replace\"` in all three diff paths.",
+    "test": "The fix adds `tests/basic/test_repo.py::TestRepo::test_diffs_with_single_byte_encoding`. The parent tree raises `UnicodeEncodeError`; the fix tree passes.",
+    "controls": "UTF-8 repositories produce the same diffs as before; only the decode step changes.",
+    "note": "Fix commit bfaad12cac is an ancestor of the default branch (Aider main). Replayed on the parent 395188043b and the fix tree bfaad12cac."
+  },
+  "AIDER-66e9c383": {
+    "title": "A fenced filename is matched to a truncated name instead of the known path",
+    "what": "`find_filename` returns `file3.py` when the only known file is `dir/file3.py`, so the edit block targets a path that does not exist.",
+    "impact": "The block is applied to the wrong path or fails, and the user has to correct the file name by hand.",
+    "steps": [
+      "Set `valid_fnames` to `dir/file3.py`.",
+      "Call `find_filename` with a fence containing `file3.py`."
+    ],
+    "expected": "When a known file matches the written name, `find_filename` must return that known path.",
+    "why": "The function returns a single candidate immediately, before exact and fuzzy matching, and its fuzzy cutoff is low enough to accept a partial name.",
+    "fix": "Remove the single-candidate fast path, raise the fuzzy cutoff to 0.8, and only fall back to the first candidate after matching.",
+    "test": "The fix updates `tests/basic/test_editblock.py::TestUtils::test_find_filename`. The parent tree returns `file3.py`; the fix tree returns `dir/file3.py`.",
+    "controls": "Exact names and unambiguous fuzzy matches still resolve; an unknown name does not invent a path.",
+    "note": "Fix commit 66e9c3834a is an ancestor of the default branch (Aider main). Replayed on the parent a716fda897 and the fix tree 66e9c3834a."
+  },
+  "OPENCODE-c29392d085": {
+    "title": "Interrupted shell output is dropped from the tool result",
+    "what": "When a bash tool is aborted, the model receives only `Tool execution aborted`; the output produced before the abort is lost.",
+    "impact": "The model loses the evidence it asked for and may repeat the command or draw the wrong conclusion.",
+    "steps": [
+      "Start a long-running shell command.",
+      "Cancel the turn while it runs.",
+      "Inspect the tool part sent back to the model."
+    ],
+    "expected": "Output produced before an abort must remain available to the model, while the turn still reports that it was interrupted.",
+    "why": "Cleanup marks every unfinished tool as an error with no output, and `toModelMessages` maps every error part to `output-error`.",
+    "fix": "Mark interrupted tools in metadata, keep `metadata.output`, and emit `output-available` when the interrupted output is a string.",
+    "test": "The fix adds `session.message-v2.toModelMessage > forwards partial bash output for aborted tool calls` and updates the processor cleanup test. Both fail on the parent tree and pass on the fix tree.",
+    "controls": "An interrupted tool with no captured output still reports an error rather than a fabricated result.",
+    "note": "Fix commit c29392d085 is an ancestor of the default branch (OpenCode dev). Replayed on the parent 46f243fea7 and the fix tree c29392d085."
+  },
+  "OPENCODE-ca28dd02ec": {
+    "title": "Compaction summarises the recent tail instead of keeping it verbatim",
+    "what": "After compaction, the most recent turns are missing or paraphrased; repeated compactions lose more of the tail.",
+    "impact": "The model continues without the latest exchange, and later compactions compound the loss.",
+    "steps": [
+      "Run compaction with `tail_turns` and `preserve_recent_tokens` set.",
+      "Inspect the messages kept after the summary and the summary input."
+    ],
+    "expected": "The configured recent turns must survive compaction verbatim and must not be folded into the summary.",
+    "why": "The tail was serialised into the summary prompt rather than retained, and `filterCompacted` had no stable message ID at which to cut.",
+    "fix": "Record a `tail_start_id` message ID, keep the tail verbatim, filter from that ID, and stop serialising the tail into the summary prompt.",
+    "test": "The fix adds or updates nine tests across `session/compaction.test.ts` and `session/messages-pagination.test.ts`, including `persists tail_start_id for retained recent turns` and `MessageV2.filterCompacted > retains original tail...`. All fail on the parent tree and pass on the fix tree.",
+    "controls": "With `tail_turns` set to zero, no tail is retained; the head is still summarised as before.",
+    "note": "Fix commit ca28dd02ec is an ancestor of the default branch (OpenCode dev). Replayed on the parent 2017dc165c and the fix tree ca28dd02ec."
+  },
+  "OPENCODE-e76cf967e6": {
+    "title": "A cancelled assistant message is never finalised",
+    "what": "If cancellation arrives while the processor is being created, the assistant message keeps no completion time and no error, so later readers see an unfinished turn.",
+    "impact": "The session is left with an assistant message that never completes, and the next turn sees stale state.",
+    "steps": [
+      "Make `SessionProcessor.create` block.",
+      "Cancel the prompt during creation."
+    ],
+    "expected": "Every assistant message that was started must be completed or marked failed before the turn ends.",
+    "why": "Finalization is attached to the processing effect but not to `processor.create`, so an interrupt during creation bypasses it.",
+    "fix": "Wrap `processor.create` and the turn effect with `Effect.onInterrupt(finalizeInterruptedAssistant)`, which sets an abort error and a completion time.",
+    "test": "The fix adds `finalizes assistant when cancelled before processor creation completes` to `session/prompt.test.ts`. It fails on the parent tree (`toBeNumber` on the missing completion time) and passes on the fix tree.",
+    "controls": "A normal turn still completes once and records its own completion time.",
+    "note": "Fix commit e76cf967e6 is an ancestor of the default branch (OpenCode dev). Replayed on the parent c2723b5ea0 and the fix tree e76cf967e6."
+  },
+  "OPENCODE-748fcb7ebd": {
+    "title": "Cleanup-marked interrupted tools keep the run loop alive",
+    "what": "After an abort, the session issues another model request even though the last assistant message contains only tools that cleanup already marked as interrupted.",
+    "impact": "The session loops after an abort, spending another request and re-entering work the user cancelled.",
+    "steps": [
+      "Interrupt a tool call.",
+      "Let the run loop check whether the last assistant message has pending tools."
+    ],
+    "expected": "An interrupted orphan tool must not be treated as work that still needs a model response.",
+    "why": "`hasToolCalls` counts every non-provider tool part, including error parts that cleanup marked with `metadata.interrupted`.",
+    "fix": "Exclude parts whose state is `error` and whose metadata marks them interrupted; log the orphan on exit.",
+    "test": "The fix adds `loop exits without an LLM request for interrupted orphan tool calls` to `session/prompt.test.ts`. It fails on the parent tree and passes on the fix tree.",
+    "controls": "A genuinely pending tool still keeps the loop running so its result can be sent back.",
+    "note": "Fix commit 748fcb7ebd is an ancestor of the default branch (OpenCode dev). Replayed on the parent d5f397a2da and the fix tree 748fcb7ebd."
+  },
+  "OPENCODE-5970c12d90": {
+    "title": "Resuming an interactive run does not replay session history",
+    "what": "When a CLI run reconnects to an existing session, the scrollback starts empty; earlier messages and events buffered during bootstrap never appear.",
+    "impact": "The user sees a blank or partial conversation and cannot tell what happened before reconnecting.",
+    "steps": [
+      "Start an interactive run against a session that already has history.",
+      "Inspect the scrollback after bootstrap."
+    ],
+    "expected": "A resumed session must show the persisted history and must apply every event that arrived during bootstrap exactly once.",
+    "why": "Bootstrap fetched only a small subagent window and did not replay persisted messages or buffer live events until the tab was known.",
+    "fix": "Add `session-replay.ts` to fetch and reduce persisted history, buffer live events during bootstrap, and apply them once the tab is known; the replay limit is configurable.",
+    "test": "The fix adds eight `run stream transport` cases, including `replays persisted main-session history during bootstrap when enabled` and `replays child events buffered during bootstrap once the tab is known`. All fail on the parent tree and pass on the fix tree.",
+    "controls": "A fresh session with no history still starts empty; replay is limited to the configured number of messages.",
+    "note": "Fix commit 5970c12d90 is an ancestor of the default branch (OpenCode dev). Replayed on the parent 116a4e33ba and the fix tree 5970c12d90."
+  },
+  "OPENCODE-42a3cf9645": {
+    "title": "A new prompt is admitted on top of an uncommitted revert",
+    "what": "After a revert is staged, sending a new prompt starts from the old post-boundary history instead of the reverted boundary.",
+    "impact": "The model answers from history the user reverted, and the revert is effectively bypassed.",
+    "steps": [
+      "Stage a revert.",
+      "Call `SessionV2.prompt` without committing the revert."
+    ],
+    "expected": "A staged revert must be committed before new input is admitted, or the prompt must be refused.",
+    "why": "`prompt` fetches the session but ignores `session.revert`, so the staged boundary is not applied before the prompt is resolved.",
+    "fix": "If `session.revert` is present, call `SessionRevert.commit(session)` before resolving the prompt.",
+    "test": "The fix adds `SessionV2.prompt > commits a staged revert before admitting a new prompt`. It fails on the parent tree and passes on the fix tree.",
+    "controls": "A prompt with no staged revert still resolves against the current session.",
+    "note": "Fix commit 42a3cf9645 is an ancestor of the default branch (OpenCode dev). Replayed on the parent 04c6bed240 and the fix tree 42a3cf9645."
+  },
+  "OPENCODE-a2dcf2dff0": {
+    "title": "Recovered shell outcomes do not wake the owning session",
+    "what": "After a restart, a completed or failed background shell is recorded but the session stays idle, so the model never sees the result.",
+    "impact": "The session remains idle after restart, and the background result is never delivered.",
+    "steps": [
+      "Persist a shell outcome before its completion notification.",
+      "Restart and run suspended-session recovery."
+    ],
+    "expected": "A recovered shell outcome must wake the owning session exactly once, and must not bypass a claimed owner's restart budget.",
+    "why": "`recoverShell` always passed `resume: false`, and child claims were released before the suspended set was computed.",
+    "fix": "Include child sessions in the suspended set, release claims after that set is built, admit shell outcomes before subagents, and pass `resume: false` only when the session is suspended.",
+    "test": "The fix adds three cases to `packages/core/test/session-execution.test.ts`, including `wakes the owner for a silent shell failure persisted before its completion notification`. They fail on the parent tree and pass on the fix tree.",
+    "controls": "A session that is still active is not resumed twice; a claimed owner keeps its restart budget.",
+    "note": "Fix commit a2dcf2dff0 is an ancestor of the default branch (OpenCode dev). Replayed on the parent 7477e21b02 and the fix tree a2dcf2dff0."
+  },
+  "OPENCODE-d484f070d1": {
+    "title": "Read fails on a file name that uses a non-breaking space",
+    "what": "Reading `foo bar.txt` fails when the real name contains a non-breaking space; the tool reports the file as missing.",
+    "impact": "The agent cannot read a file the user can see, and may conclude that it does not exist.",
+    "steps": [
+      "Create a file whose name contains a non-breaking space.",
+      "Call `read` with the same name written with an ordinary space."
+    ],
+    "expected": "A unique sibling that differs only in non-breaking spaces may be recovered; an ambiguous match or a directory must not be.",
+    "why": "The read tool resolves the literal path and only handles `NotFound` by reporting a missing file.",
+    "fix": "On `NotFound`, try an alternate path with non-breaking spaces normalised, resolve and authorise it, and return the actual path; reject ambiguous and directory matches.",
+    "test": "The fix adds `recovers a unique file whose non-breaking spaces differ`, `does not recover ambiguous files`, and `does not recover a directory` to `packages/core/test/tool-read.test.ts`. The first fails on the parent tree; all three pass on the fix tree.",
+    "controls": "Ambiguous matches and directories are still reported as missing; no arbitrary file is opened.",
+    "note": "Fix commit d484f070d1 is an ancestor of the default branch (OpenCode dev). Replayed on the parent 8890294bf0 and the fix tree d484f070d1."
+  },
+  "OPENCODE-820c984d47": {
+    "title": "A provider context-overflow error is not recovered by compaction",
+    "what": "When the provider rejects a request because the context is too long, the turn fails instead of compacting once and retrying.",
+    "impact": "Long sessions fail at the first overflow instead of recovering, and the user must start over.",
+    "steps": [
+      "Configure a small context window.",
+      "Run a prompt that exceeds it so the provider returns an overflow error."
+    ],
+    "expected": "A context overflow may trigger one compaction and one retry; a second overflow must be reported, and a failed summary must preserve the original error.",
+    "why": "The v2 runner had no overflow classification and no `compactAfterOverflow` path; provider errors were surfaced as ordinary failures.",
+    "fix": "Add provider-error classification, `compactAfterOverflow`, and a turn transition that rebuilds once after compaction; publish the original overflow when recovery fails.",
+    "test": "The fix adds five `SessionRunnerLLM` cases, including `forces one compaction and retries after provider context overflow` and `persists a second context overflow after one recovery`. The parent tree fails five tests plus one error; the fix tree passes 90 tests.",
+    "controls": "Non-overflow provider errors are still reported without compaction; an interrupted recovery does not publish a summary.",
+    "note": "Fix commit 820c984d47 is an ancestor of the default branch (OpenCode dev). Replayed on the parent c814f84c87 and the fix tree 820c984d47."
+  },
+  "OPENCODE-49593c1ec4": {
+    "title": "Interrupted assistant steps are left unsettled",
+    "what": "When the provider stream is interrupted during partial text, reasoning, or tool input, the step is not closed, so dangling parts remain and no failure event is published.",
+    "impact": "The transcript keeps an open step, and later turns may wait for a step that will never finish.",
+    "steps": [
+      "Abort the provider stream during a partial text, reasoning, or tool-input delta.",
+      "Inspect the step state and events."
+    ],
+    "expected": "An interrupted step must be closed exactly once, with the partial content settled and a failure event recorded.",
+    "why": "`llm.ts` published `Step.Failed` directly without closing the active assistant, and the event publisher did not track an active assistant.",
+    "fix": "Add `failAssistant` to flush and publish `Step.Failed` once, track `assistantActive`, call it on provider error and interruption, and omit empty assistant turns when rebuilding messages.",
+    "test": "The fix adds three interruption cases and `toLLMMessages > omits empty assistant turns`. The parent tree fails four tests; the fix tree passes 94 tests across the two files.",
+    "controls": "A completed step is closed once and does not receive a second failure event.",
+    "note": "Fix commit 49593c1ec4 is an ancestor of the default branch (OpenCode dev). Replayed on the parent ff837fe949 and the fix tree 49593c1ec4."
+  }
+}

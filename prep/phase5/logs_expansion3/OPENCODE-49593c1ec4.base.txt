@@ -1,0 +1,439 @@
+# command: cd packages/core && bun test --timeout 30000 test/session-runner.test.ts test/session-runner-message.test.ts
+# base ff837fe949
+
+== packages/core :: bun test --timeout 30000 test/session-runner.test.ts test/session-runner-message.test.ts (exit 1) ==
+bun test v1.4.5 (a7733435c)
+[07:30:33.541] ERROR (#26903): 541 | 
+542 |     const runner = yield* SessionRunner.Service
+543 |     const fiber = yield* runner.run({ sessionID, force: true }).pipe(Effect.forkChild)
+544 |     yield* Deferred.await(streamed)
+545 |     yield* Fiber.interrupt(fiber)
+546 |     expect(yield* session.context(sessionID)).toMatchObject([
+      ^
+error: expect(received).toMatchObject(expected)
+
+@@ -1,9 +1,17 @@
+  [
+-   {
++   User {
++     "id": "msg_259b60fb40018J3FWi2tuG4jat",
+      "text": "Interrupt after text",
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
++     },
+      "type": "user",
+    },
+-   {
++   Assistant {
++     "agent": "build",
+      "content": [
+-       {
++       AssistantText {
+          "id": "text-interrupted",
+@@ -13,7 +21,13 @@
+      ],
+-     "error": {
+-       "message": "Provider turn interrupted",
+-       "type": "unknown",
++     "id": "msg_259b60fba001PfLOS2MDAaAUL9",
++     "model": {
++       "id": "fake-model",
++       "providerID": "fake",
++     },
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
+      },
+-     "finish": "error",
+      "type": "assistant",
+
+- Expected  - 7
++ Received  + 21
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:546:47
+
+[07:30:33.652] ERROR (#27889): 541 | 
+542 |     const runner = yield* SessionRunner.Service
+543 |     const fiber = yield* runner.run({ sessionID, force: true }).pipe(Effect.forkChild)
+544 |     yield* Deferred.await(streamed)
+545 |     yield* Fiber.interrupt(fiber)
+546 |     expect(yield* session.context(sessionID)).toMatchObject([
+      ^
+error: expect(received).toMatchObject(expected)
+
+@@ -1,9 +1,17 @@
+  [
+-   {
++   User {
++     "id": "msg_259b610260010PZ8wNg3vkNC78",
+      "text": "Interrupt after reasoning",
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
++     },
+      "type": "user",
+    },
+-   {
++   Assistant {
++     "agent": "build",
+      "content": [
+-       {
++       AssistantReasoning {
+          "id": "reasoning-interrupted",
+@@ -13,7 +21,13 @@
+      ],
+-     "error": {
+-       "message": "Provider turn interrupted",
+-       "type": "unknown",
++     "id": "msg_259b6102d001agV0CeRj2Oz9T2",
++     "model": {
++       "id": "fake-model",
++       "providerID": "fake",
++     },
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
+      },
+-     "finish": "error",
+      "type": "assistant",
+
+- Expected  - 7
++ Received  + 21
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:546:47
+
+[07:30:33.754] ERROR (#28875): 541 | 
+542 |     const runner = yield* SessionRunner.Service
+543 |     const fiber = yield* runner.run({ sessionID, force: true }).pipe(Effect.forkChild)
+544 |     yield* Deferred.await(streamed)
+545 |     yield* Fiber.interrupt(fiber)
+546 |     expect(yield* session.context(sessionID)).toMatchObject([
+      ^
+error: expect(received).toMatchObject(expected)
+
+@@ -1,12 +1,41 @@
+  [
+-   {
++   User {
++     "id": "msg_259b61085001z0TWzJXz7yLcMO",
+      "text": "Interrupt after tool input",
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
++     },
+      "type": "user",
+    },
+-   {
++   Assistant {
++     "agent": "build",
+      "content": [
+-       {
++       AssistantTool {
+          "id": "call-interrupted",
+-         "state": {
++         "name": "echo",
++         "provider": {
++           "executed": false,
++         },
++         "state": ToolStateError {
++           "content": [],
++           "error": {
++             "message": "Tool execution interrupted",
++             "type": "unknown",
++           },
++           "input": {},
+            "status": "error",
++           "structured": {},
++         },
++         "time": {
++           "completed": {
++             "epochMilliseconds": 0,
++             "partsUtc": undefined,
++           },
++           "created": {
++             "epochMilliseconds": 0,
++             "partsUtc": undefined,
++           },
+          },
+@@ -15,7 +44,13 @@
+      ],
+-     "error": {
+-       "message": "Provider turn interrupted",
+-       "type": "unknown",
++     "id": "msg_259b6108a001IipaApu6QrNNT9",
++     "model": {
++       "id": "fake-model",
++       "providerID": "fake",
++     },
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
+      },
+-     "finish": "error",
+      "type": "assistant",
+
+- Expected  - 8
++ Received  + 43
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:546:47
+
+
+test\session-runner-message.test.ts:
+42 |         ]),
+43 |       ],
+44 |       model,
+45 |     )
+46 | 
+47 |     expect(messages.map((message) => message.id)).toEqual([id("text"), id("reasoning")])
+                                                       ^
+error: expect(received).toEqual(expected)
+
+@@ -1,2 +1,5 @@
+  [
++   "msg_empty",
++   "msg_empty-text",
++   "msg_empty-reasoning",
+    "msg_text",
+
+- Expected  - 0
++ Received  + 3
+
+      at <anonymous> (C:\Users\Steven\replay2\opencode\packages\core\test\session-runner-message.test.ts:47:51)
+(fail) toLLMMessages > omits empty assistant turns [7.01ms]
+
+test\session-runner.test.ts:
+541 | 
+542 |     const runner = yield* SessionRunner.Service
+543 |     const fiber = yield* runner.run({ sessionID, force: true }).pipe(Effect.forkChild)
+544 |     yield* Deferred.await(streamed)
+545 |     yield* Fiber.interrupt(fiber)
+546 |     expect(yield* session.context(sessionID)).toMatchObject([
+      ^
+error: expect(received).toMatchObject(expected)
+
+@@ -1,9 +1,17 @@
+  [
+-   {
++   User {
++     "id": "msg_259b60fb40018J3FWi2tuG4jat",
+      "text": "Interrupt after text",
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
++     },
+      "type": "user",
+    },
+-   {
++   Assistant {
++     "agent": "build",
+      "content": [
+-       {
++       AssistantText {
+          "id": "text-interrupted",
+@@ -13,7 +21,13 @@
+      ],
+-     "error": {
+-       "message": "Provider turn interrupted",
+-       "type": "unknown",
++     "id": "msg_259b60fba001PfLOS2MDAaAUL9",
++     "model": {
++       "id": "fake-model",
++       "providerID": "fake",
++     },
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
+      },
+-     "finish": "error",
+      "type": "assistant",
+
+- Expected  - 7
++ Received  + 21
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:546:47
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:723:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\Deferred.js:657:20)
+      at ~effect/Effect/evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:625:24)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:412:23)
+(fail) SessionRunnerLLM > durably closes partial text when the provider stream is interrupted [31.95ms]
+541 | 
+542 |     const runner = yield* SessionRunner.Service
+543 |     const fiber = yield* runner.run({ sessionID, force: true }).pipe(Effect.forkChild)
+544 |     yield* Deferred.await(streamed)
+545 |     yield* Fiber.interrupt(fiber)
+546 |     expect(yield* session.context(sessionID)).toMatchObject([
+      ^
+error: expect(received).toMatchObject(expected)
+
+@@ -1,9 +1,17 @@
+  [
+-   {
++   User {
++     "id": "msg_259b610260010PZ8wNg3vkNC78",
+      "text": "Interrupt after reasoning",
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
++     },
+      "type": "user",
+    },
+-   {
++   Assistant {
++     "agent": "build",
+      "content": [
+-       {
++       AssistantReasoning {
+          "id": "reasoning-interrupted",
+@@ -13,7 +21,13 @@
+      ],
+-     "error": {
+-       "message": "Provider turn interrupted",
+-       "type": "unknown",
++     "id": "msg_259b6102d001agV0CeRj2Oz9T2",
++     "model": {
++       "id": "fake-model",
++       "providerID": "fake",
++     },
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
+      },
+-     "finish": "error",
+      "type": "assistant",
+
+- Expected  - 7
++ Received  + 21
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:546:47
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:723:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\Deferred.js:657:20)
+      at ~effect/Effect/evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:625:24)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:412:23)
+(fail) SessionRunnerLLM > durably closes partial reasoning when the provider stream is interrupted [35.83ms]
+541 | 
+542 |     const runner = yield* SessionRunner.Service
+543 |     const fiber = yield* runner.run({ sessionID, force: true }).pipe(Effect.forkChild)
+544 |     yield* Deferred.await(streamed)
+545 |     yield* Fiber.interrupt(fiber)
+546 |     expect(yield* session.context(sessionID)).toMatchObject([
+      ^
+error: expect(received).toMatchObject(expected)
+
+@@ -1,12 +1,41 @@
+  [
+-   {
++   User {
++     "id": "msg_259b61085001z0TWzJXz7yLcMO",
+      "text": "Interrupt after tool input",
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
++     },
+      "type": "user",
+    },
+-   {
++   Assistant {
++     "agent": "build",
+      "content": [
+-       {
++       AssistantTool {
+          "id": "call-interrupted",
+-         "state": {
++         "name": "echo",
++         "provider": {
++           "executed": false,
++         },
++         "state": ToolStateError {
++           "content": [],
++           "error": {
++             "message": "Tool execution interrupted",
++             "type": "unknown",
++           },
++           "input": {},
+            "status": "error",
++           "structured": {},
++         },
++         "time": {
++           "completed": {
++             "epochMilliseconds": 0,
++             "partsUtc": undefined,
++           },
++           "created": {
++             "epochMilliseconds": 0,
++             "partsUtc": undefined,
++           },
+          },
+@@ -15,7 +44,13 @@
+      ],
+-     "error": {
+-       "message": "Provider turn interrupted",
+-       "type": "unknown",
++     "id": "msg_259b6108a001IipaApu6QrNNT9",
++     "model": {
++       "id": "fake-model",
++       "providerID": "fake",
++     },
++     "time": {
++       "created": {
++         "epochMilliseconds": 0,
++         "partsUtc": undefined,
++       },
+      },
+-     "finish": "error",
+      "type": "assistant",
+
+- Expected  - 8
++ Received  + 43
+
+      at toMatchObject (unknown:1:1)
+      at C:\Users\Steven\replay2\opencode\packages\core\test\session-runner.test.ts:546:47
+      at ~effect/Effect/successCont (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:870:26)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:412:23)
+      at C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:723:15
+      at doneUnsafe (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\Deferred.js:657:20)
+      at ~effect/Effect/evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:625:24)
+      at runLoop (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:444:98)
+      at evaluate (C:\Users\Steven\replay2\opencode\node_modules\.bun\effect@4.0.0-beta.83\node_modules\effect\dist\internal\effect.js:412:23)
+(fail) SessionRunnerLLM > durably closes partial tool input when the provider stream is interrupted [33.10ms]
+
+ 90 pass
+ 4 fail
+ 267 expect() calls
+Ran 94 tests across 2 files. [7.66s]
