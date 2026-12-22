@@ -536,12 +536,12 @@ initialize_aider() {
     reset_repo "$AIDER_REPO" "$AIDER_INSTALL_TREE"
     ensure_aider_stub
 
-    run --dir "$AIDER_REPO" "$VENV_PY" -c 'import aider, playwright'
+    run --dir "$AIDER_REPO" "$VENV_PY" -c 'import aider, playwright, pkg_resources'
     if [ "$RUN_CODE" -ne 0 ] || [ "$REINSTALL" -eq 1 ]; then
-        say 'Installing Aider, pytest and playwright (editable)...'
+        say 'Installing Aider, pytest, playwright and setuptools (editable)...'
         run "$VENV_PY" -m pip install -U pip
         [ "$RUN_CODE" -eq 0 ] || warn 'pip upgrade failed; continuing with the existing pip.'
-        run --dir "$AIDER_REPO" "$VENV_PY" -m pip install -e . pytest playwright
+        run --dir "$AIDER_REPO" "$VENV_PY" -m pip install -e . pytest playwright 'setuptools<81'
         if [ "$RUN_CODE" -ne 0 ]; then
             die "pip install -e . failed (exit $RUN_CODE):
 $RUN_OUT"
