@@ -158,7 +158,7 @@ load_aider_case() {
             BASE=85f23b3408191e044079f1d0ad3ab85fc7628371
             FIX=c71a92ac845bea652e6fb29968b8449ec6ee69ea
             FILES=('tests/basic/test_editblock.py')
-            ARGS=('tests/basic/test_editblock.py::TestUtils::test_create_new_file_with_other_file_in_chat')
+            ARGS=('-p' 'replay_llm_guard' 'tests/basic/test_editblock.py::TestUtils::test_create_new_file_with_other_file_in_chat')
             PATTERN='AssertionError|creating a new file'
             ;;
         AIDER-5c92491b)
@@ -431,6 +431,21 @@ def get_language(*args, **kwargs):
     return None
 PY
     fi
+    local guard="$STUB_DIR/replay_llm_guard.py"
+    if [ ! -f "$guard" ]; then
+        cat > "$guard" <<'PY'
+"""Pytest plugin for offline replay. Stops incidental model calls in tests."""
+
+
+def pytest_configure(config):
+    import aider.sendchat as sendchat
+
+    def _no_llm(*args, **kwargs):
+        return None
+
+    sendchat.simple_send_with_retries = _no_llm
+PY
+    fi
     if [ -n "${PYTHONPATH:-}" ]; then
         export PYTHONPATH="$STUB_DIR:$PYTHONPATH"
     else
@@ -521,12 +536,12 @@ initialize_aider() {
     reset_repo "$AIDER_REPO" "$AIDER_INSTALL_TREE"
     ensure_aider_stub
 
-    run --dir "$AIDER_REPO" "$VENV_PY" -c 'import aider'
+    run --dir "$AIDER_REPO" "$VENV_PY" -c 'import aider, playwright'
     if [ "$RUN_CODE" -ne 0 ] || [ "$REINSTALL" -eq 1 ]; then
-        say 'Installing Aider and pytest (editable)...'
+        say 'Installing Aider, pytest and playwright (editable)...'
         run "$VENV_PY" -m pip install -U pip
         [ "$RUN_CODE" -eq 0 ] || warn 'pip upgrade failed; continuing with the existing pip.'
-        run --dir "$AIDER_REPO" "$VENV_PY" -m pip install -e . pytest
+        run --dir "$AIDER_REPO" "$VENV_PY" -m pip install -e . pytest playwright
         if [ "$RUN_CODE" -ne 0 ]; then
             die "pip install -e . failed (exit $RUN_CODE):
 $RUN_OUT"
